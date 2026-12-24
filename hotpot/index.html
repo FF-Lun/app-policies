@@ -217,7 +217,7 @@ function fly(dt){
   S.vx+=(ax-S.vx*.55)*dt;S.vy+=(ay-S.vy*.12)*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;
   if(!pad.on)S.ink=Math.min(1,S.ink+P.refill*dt);
   if(S.y>P.roof&&!S.out){S.out=true;S.shake=calm?0:.7;noise(1200,.4,.5);puff(S.x,P.roof,30,{v:420,r:10,col:'#b8402c',g:-900,life:1,grow:0});pop(T.roof,S.x,S.y+150,'#ffe08a',52)}
-  for(const[k,txt]of[['moon',T.moon],['mars',T.mars],['ufo',T.ufo]])if(S.y>SKY[k]&&!S.seen[k]){S.seen[k]=true;pop(txt,0,215,'#ffe08a',44);S.pops.at(-1).ride=true;tone(660,1320,.25,.14,'triangle');buzz(25)}
+  for(const[k,txt]of[['moon',T.moon],['mars',T.mars],['ufo',T.ufo],['hole',T.hole]])if(S.y>SKY[k]&&!S.seen[k]){S.seen[k]=true;pop(txt,0,215,'#ffe08a',44);S.pops.at(-1).ride=true;tone(660,1320,.25,.14,'triangle');buzz(25)}
   S.peak=Math.max(S.peak,S.y);S.vmax=Math.max(S.vmax,Math.hypot(S.vx,S.vy));
   if(S.vy<0&&S.y<=P.gate&&S.y>P.gate-230){const w=FAM.find(f=>Math.abs(wrap(S.x-f.D))<P.gateHalf);if(w)return hand(w)}
   if(S.vy<0&&S.y<S.hh*1.1)crash();
@@ -351,14 +351,43 @@ function food(f){c.save();c.translate(X(f.x),Y(f.y));c.rotate(f.a);const k=f.k;
   c.restore()}
 function lantern(x,y){c.beginPath();c.moveTo(x,y-160);c.lineTo(x,y-30);L('#0a4442',3);E(x,y,36,30);F('#d5301f');E(x-6,y,17,30);F('#ec5439');c.fillStyle='#ffc94d';c.fillRect(x-14,y-34,28,7);c.fillRect(x-14,y+27,28,7);c.fillRect(x-2,y+34,4,22)}
 // 天空：越高越黑。月亮 4.5 公尺、火星 7.8 公尺、外星人 10.8 公尺起每 3.5 公尺一批
-const SKY={moon:4500,mars:7800,ufo:10800,gap:3500};
+const SKY={moon:4500,mars:7800,ufo:10800,gap:3500,hole:13000};
+// 散在天上的其他東西：[畫法, 左右位置, 高度, 大小]。天空一圈至少 1500 寬，左右飛會遇到不同的東西
+const FAR=[['sat',-125,3650,1],['rocks',430,4000,1],['comet',-430,4900,1],['ice',620,5500,1],['saturn',70,6150,1],['galaxy',-560,6500,1],['sat',330,6900,.8],['rocks',-380,8100,1.1],['comet',470,8300,1.1],['astro',75,9300,1],['saturn',-620,9500,.75],['galaxy',440,10200,1.15],['ice',-420,11300,.8],['rocks',640,11900,1],['astro',-560,12900,.85],['comet',400,13400,1.2]];
+const THING={
+  sat(t){c.rotate(-.35+Math.sin(t*.6)*.08);for(const s of[-1,1]){R(s*42-22,-12,44,24,3);F('#3f78c9');L('#b9d4f5',2);c.beginPath();for(let i=-1;i<2;i++){c.moveTo(s*42+i*11,-12);c.lineTo(s*42+i*11,12)}L('#b9d4f5',1.5)}
+    c.beginPath();c.moveTo(-20,0);c.lineTo(20,0);L('#cdd5ea',4);R(-13,-19,26,38,5);F('#e8edf8');R(-13,4,26,8,0);F('#e5b04a');c.beginPath();c.arc(0,-30,13,.3,2.84);c.closePath();F('#cdd5ea');if(t%1.2<.5){E(0,24,3.5);F('#ff5a4a')}},
+  rocks(t){for(const[a,b,z,k]of[[0,0,30,0],[-58,-34,15,1],[52,-42,19,2],[64,30,12,3],[-44,42,18,4]]){c.save();c.translate(a,b+Math.sin(t*.8+k)*4);c.rotate(k+t*.12*(k%2?1:-1));c.beginPath();for(let i=0;i<8;i++){const q=i*.785,d=z*(.84+.22*((i*5+k*3)%4)/3);c.lineTo(Math.cos(q)*d,Math.sin(q)*d)}c.closePath();F('#8a7a8c');E(z*.2,-z*.2,z*.28);F('#6c5e72');E(-z*.35,z*.25,z*.18);F('#6c5e72');c.restore()}},
+  comet(){c.rotate(-.5);const g=c.createLinearGradient(0,0,190,0);g.addColorStop(0,'#bfeaffc0');g.addColorStop(1,'#bfeaff00');c.beginPath();c.moveTo(0,-19);c.quadraticCurveTo(90,-14,190,-30);c.lineTo(175,8);c.quadraticCurveTo(90,16,0,19);c.closePath();F(g);E(0,0,26);F('#8fd6ff40');E(0,0,19);F('#dff6ff');E(-5,-4,9);F('#fff')},
+  ice(){E(0,0,74);F('#7fd8ff22');E(0,0,60);F('#58b7e8');c.save();E(0,0,60);c.clip();E(20,16,64);F('#3b93cc');E(-9,-7,54);F('#58b7e8');for(const[a,b,w,h]of[[-14,-30,38,7],[10,-6,48,8],[-18,20,36,6],[16,38,30,5]]){E(a,b,w,h,-.18);F('#a5e2fa')}c.restore()},
+  saturn(){c.rotate(-.32);const ring=(a,b)=>{for(const[w,h,l,col]of[[98,27,13,'#d9b777'],[82,22,6,'#f3dca6']]){c.beginPath();c.ellipse(0,0,w,h,0,a,b);L(col,l)}};ring(Math.PI,6.2832);E(0,0,55);F('#eebf73');c.save();E(0,0,55);c.clip();E(18,14,58);F('#d99f52');E(-8,-6,50);F('#eebf73');for(const y of[-26,-6,18]){R(-60,y,120,7,3);F('#c98a4a70')}c.restore();ring(0,Math.PI)},
+  galaxy(t){c.rotate(.5);c.scale(1,.48);c.rotate(t*.05);const g=c.createRadialGradient(0,0,0,0,0,100);g.addColorStop(0,'#fff0d8');g.addColorStop(.2,'#e7a9f5b0');g.addColorStop(1,'#7a5ae000');E(0,0,100);F(g);c.lineCap='round';for(const o of[0,Math.PI])for(let i=0;i<26;i++){const q=o+i*.19,d=14+i*3.3;E(Math.cos(q)*d,Math.sin(q)*d,6-i*.17);F(i%3?'#d9b8ff90':'#ffffffc0')}},
+  // 太空人：拿著筷子飄
+  astro(t){c.rotate(-.25+Math.sin(t*.7)*.16);c.lineCap='round';const limb=(a,b,x,y,w)=>{c.beginPath();c.moveTo(a,b);c.lineTo(x,y);L('#8d96b8',w+4);L('#f2f5fc',w)};
+    R(-28,-12,56,48,10);F('#a9b3cf');limb(-12,34,-22,62,15);limb(12,34,26,58,15);limb(-20,4,-46,20,13);
+    for(const s of[-3,5]){c.beginPath();c.moveTo(48,-20);c.lineTo(62+s*2,-66);L('#c98549',4)}limb(20,4,48,-20,13);
+    R(-22,-14,44,52,15);F('#f2f5fc');L('#8d96b8',2.5);R(-11,8,22,13,4);F('#d5301f');E(0,-34,30,28);F('#f2f5fc');L('#8d96b8',2.5);E(0,-33,22,19);F('#26335f');E(-8,-40,7,4,-.5);F('#ffffffb0');for(const s of[-1,1]){E(s*8,-32,3.4,4.6);F('#ffe08a')}c.beginPath();c.arc(0,-27,5,.2,2.94);L('#ffe08a',2)}};
+// 最高處的黑洞：銀白光環，一道斜光從左下切到右上
+function hole(x,y,t){
+  c.save();c.translate(x,y);let g=c.createRadialGradient(0,0,60,0,0,175);g.addColorStop(0,'#ffffff4a');g.addColorStop(.35,'#c9d4ff22');g.addColorStop(1,'#c9d4ff00');E(0,0,175);F(g);
+  E(0,0,72);F('#000');
+  // 光環兩段月牙，在斜光經過的地方斷開
+  const arc=(a,b,w)=>{c.beginPath();c.arc(0,0,80,a,b);for(let i=30;i>=0;i--){const u=i/30,q=a+(b-a)*u,d=80-w*Math.sin(u*Math.PI);c.lineTo(Math.cos(q)*d,Math.sin(q)*d)}c.closePath();F('#fff')};
+  c.shadowColor='#dfe6ff';c.shadowBlur=calm?14:14+Math.sin(t*2.2)*5;arc(.02,2.12,20);arc(3.16,5.26,20);
+  // 斜光：兩端都尖，中段被黑洞擋住
+  c.rotate(-.785);const cut=e=>{c.beginPath();c.moveTo(e*20,e*7);c.quadraticCurveTo(e*84,-e*15,e*152,0);c.quadraticCurveTo(e*84,e*9,e*20,e*7);c.closePath();F('#fff')};cut(1);cut(-1);c.shadowBlur=0;
+  for(let i=0;i<14;i++){const u=((i*.618+(calm?0:t*.16))%1),q=i*1.3+u*5,d=165-u*88;c.globalAlpha=Math.sin(u*Math.PI)*.9;E(Math.cos(q)*d,Math.sin(q)*d,2.6-u*1.4);F('#fff')}
+  c.restore()}
 const lerpC=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(mix(v,b[i],t)))+')';
 function space(){
   const k=sm((cy-P.roof)/6500),g=c.createLinearGradient(0,0,0,H),t=S.time;
   g.addColorStop(0,lerpC([20,26,74],[6,5,22],k));g.addColorStop(1,lerpC([74,63,140],[26,20,66],k));c.fillStyle=g;c.fillRect(-W,-H,W*3,H*3);
   c.fillStyle='#fff';for(let i=0;i<70;i++){const sx=((i*137.5-cx*.12)%W+W)%W,sy=((i*91.7+cy*.12)%H+H)%H;c.fillRect(sx,sy,1+i%3,1+i%3)}
-  // 天體固定在天上：料往右飛，它們就往左退（上下左右同一個比例），整顆出了畫面才從另一側繞回來
-  const at=a=>H*.3+(cy-a)*.24,off=Math.min(W*.27,190),px=o=>{const L=W+260,d=o-cx*.24;return W/2+d-L*Math.round(d/L)};
+  // 天體固定在天上：料往右飛，它們就往左退（上下左右同一個比例），飛過一整圈（sky）才會再遇到
+  const at=a=>H*.3+(cy-a)*.24,off=Math.min(W*.27,190),sky=Math.max(1500,W+400),px=o=>{const d=o-cx*.24;return W/2+d-sky*Math.round(d/sky)};
+  // 黑洞最遠，跟星星一樣慢，10 公尺左右開始從上面露出來
+  const hy=H*.21+(cy-SKY.hole)*.12;if(hy>-180&&hy<H+180)hole(W/2-cx*.12+sky*Math.round(cx*.12/sky),hy,t);
+  for(const[k,o,a,z]of FAR){const x=px(o),y=at(a);if(y<-200||y>H+200||x<-200||x>W+200)continue;c.save();c.translate(x,y);c.scale(z,z);THING[k](calm?0:t);c.restore()}
   // 月亮
   let x=px(off),y=at(SKY.moon);
   if(y>-130&&y<H+130){E(x,y,104);F('#fff3c422');E(x,y,84);F('#fff3c4');c.save();E(x,y,84);c.clip();E(x+30,y+24,92);F('#f3e0a0');E(x-12,y-8,74);F('#fff3c4');for(const[a,b,r]of[[-34,-26,17],[18,-46,10],[30,8,20],[-22,30,13],[-54,8,8],[8,58,9],[4,-4,7]]){E(x+a,y+b,r);F('#e3cd86');E(x+a+2,y+b+2,r*.8);F('#ecd993')}c.restore()}
