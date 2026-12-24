@@ -5,4 +5,8 @@
 - MD Studio：`https://ff-lun.github.io/app-policies/md-studio/privacy`、`/md-studio/support`
 - Ghost Camera：`https://ff-lun.github.io/app-policies/ghost-camera/privacy`、`/ghost-camera/support`
 
+網頁小遊戲：
+
+- 火鍋夾小管：`https://ff-lun.github.io/app-policies/hotpot/`（單檔 `hotpot/index.html`）
+
 新增 App 的步驟見 `_template/README.md`。
