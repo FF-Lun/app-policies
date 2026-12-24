@@ -110,7 +110,7 @@ function start(){
   const kind=P.force||pick(),kd=KINDS[kind];
   Object.assign(S,{ph:'boil',t:0,s,kind,kd,b:kd.b*s,hh:kd.b*s*kd.h,m:s*kd.mass,splat:false,out:false,vmax:0,seen:{},yum:false,hx0:null,D:0,x:0,y:30,vx:0,vy:0,a:0,ink:1,peak:0,wind:rnd(-55,55),thr:0,
     parts:[],food:[],pops:[],res:null,ts:1,hx:0,hy:0,tx:0,gap:20,tg:20,lid:{x:0,y:62,vx:0,vy:0,a:0,w:0},sq:1,low:false,done:false});
-  S.hx=S.hc=S.tx=0;S.active=false;pad.on=false;pad.x=pad.y=0;
+  S.hx=S.hc=S.tx=0;S.active=false;S.bq=0;pad.on=false;pad.x=pad.y=0;
   $('start').style.display='none';$('slip').classList.remove('on');
 }
 function pop(txt,x,y,col='#fff',size=40){S.pops.push({txt,x,y,col,size,t:0})}
@@ -235,7 +235,7 @@ function end(dt){
     const rest=S.ey-(k==='rescue'?10:3),time=k==='rescue'?.32:.16;
     S.gap=mix(Math.max(r.gap,b),S.kind==='ball'?b*Math.max(.4,Math.sqrt(1-Math.min(1,((rest-S.w.tip)/S.hh)**2))):b*.93,sm(t/.09));
     const y=mix(S.ey,rest,sm(t/time));S.x+=(S.hx-S.x)*(1-Math.exp(-dt*20));
-    const q=sm((t-1.15)/.5),mx=S.D-128*S.dir,my=62;S.hy=mix(0,my-rest,q);if(q){S.hx=mix(S.hx0??=S.hx,mx,q);S.x=S.hx}else S.hx0=S.hx;
+    const q=S.bq=sm((t-1.15)/.5),mx=S.D-128*S.dir,my=62;S.hy=mix(0,my-rest,q);if(q){S.hx=mix(S.hx0??=S.hx,mx,q);S.x=S.hx}else S.hx0=S.hx;
     S.y=y+S.hy;S.sq=1-sm((t-1.6)/.2);S.a=k==='rescue'?Math.sin(t*38)*.16*Math.max(0,1-t):Math.sin(t*14)*.06*Math.max(0,1-t);
     if(t>1.7&&!S.yum){S.yum=true;tone(500,700,.09,.2,'triangle');tone(500,760,.09,.2,'triangle',.18);pop('好呷！',S.D-105*S.dir,200,'#fff',40)}
     if(t>2.35){S.ph='replay';S.t=0;S.parts=[];S.pops=[];S.rung=false;noise(500,.5,.25)}
@@ -404,10 +404,10 @@ const PA={
   dad:{c:[492,586],z:.21,box:[105,217,772,1232],sp:622,e:[[405,540],[578,540]],er:30,m:[492,704]},
   mom:{c:[1287,631],z:.21,box:[955,290,667,1159],sp:682,e:[[1195,610],[1383,610]],er:42,m:[1288,752]},
   gpa:{c:[2085,626],z:.21,box:[1699,282,775,1167],sp:660,e:[[2003,582],[2167,582]],er:30,m:[2086,740]},
+  uncle:{c:[2088,626],z:.18,box:[1699,282,775,1167],sp:660,e:[[2006,582],[2170,582]],er:30,m:[2087,740]},
   sis:{c:[643,724],z:.165,box:[96,276,1096,1014],sp:702,e:[[521,609],[768,609]],er:74,m:[643,800]},
   dog:{c:[1931,770],z:.15,box:[1393,361,1078,929],sp:705,e:[[1780,622],[2083,622]],er:62,m:[1931,850]}};
 function face(id,x,y,mood){
-  if(id==='uncle')return uncle(x,y,mood);
   const o=PA[id],[bx,by,bw,bh]=o.box,D='#4a201c';c.save();c.translate(x,y);c.scale(o.z,o.z);c.translate(-o.c[0],-o.c[1]);c.lineCap=c.lineJoin='round';
   c.drawImage(ART[id],bx,by,bw,bh);
   // 圖片原本的表情：妹妹是驚訝，其他人是開心。其他心情先蓋掉五官再畫
@@ -424,23 +424,15 @@ function face(id,x,y,mood){
   c.restore();
 }
 function dog(x,y,happy){face('dog',x,y+(happy&&!calm?Math.sin(S.time*22)*3:0),happy?'yum':'calm')}
-function uncle(x,y,mood){
-  const r=34,skin='#e8b287',hair='#55474a',shirt='#8fb8c9',D='#4a201c';
-  R(x-r*1.25,y+r*.85,r*2.5,r*3,r*.7);F(shirt);L(D,2.5);
-  E(x,y,r,r*1.06);F(skin);c.save();E(x,y,r,r*1.06);c.clip();c.fillStyle='#0000001a';c.fillRect(x+r*.35,y-r*1.2,r,r*2.4);
-  c.fillStyle=hair;E(x,y-r*.88,r*1.05,r*.32);c.fill();c.restore();E(x,y,r,r*1.06);L(D,2.5);
-  const eye=s=>{const ex=x+s*r*.36,ey=y-r*.05,m=mood;if(m==='calm'||m==='yum'){c.beginPath();c.arc(ex,ey+(m==='yum'?3:-3),r*.15,m==='yum'?Math.PI:0,m==='yum'?0:Math.PI);L('#2a1712',3)}else if(m==='shut'){c.beginPath();c.moveTo(ex+r*.14*s,ey-r*.13);c.lineTo(ex-r*.12*s,ey);c.lineTo(ex+r*.14*s,ey+r*.13);L('#2a1712',3)}else{E(ex,ey,r*(m==='wow'?.24:.16));F('#fff');E(ex,ey-(m==='look'?r*.06:0),r*.09);F('#2a1712')}};
-  eye(-1);eye(1);
-  c.beginPath();if(mood==='wow'){E(x,y+r*.52,r*.2,r*.26);F('#7b1d16')}else if(mood==='look'||mood==='open'){E(x,y+r*.5,r*.25,r*.17);F('#7b1d16')}else if(mood==='shut'){c.moveTo(x-r*.3,y+r*.55);c.quadraticCurveTo(x,y+r*.35,x+r*.3,y+r*.55);L('#7b1d16',3.5)}else{c.arc(x,y+r*.32,r*.3,.2,2.94);L('#7b1d16',3.5)}
-  E(x-r*.62,y+r*.32,r*.16,r*.1);F('#ff7a5c66');E(x+r*.62,y+r*.32,r*.16,r*.1);F('#ff7a5c66');
-}
+// 夾的人跟著餐具左右移動；夾到後手把料送回嘴邊，人回到原位
+const shift=()=>S.bq?(S.hx0-S.D)*(1-S.bq):S.hx-S.D;
 function people(){
   const y=Y(0),k=S.res?.fam,v=victim().id,hit=S.active&&k==='tight'&&S.splat;
   const vm=hit?'shut':S.active&&k==='tight'?'wow':S.active&&k==='loose'&&S.splat?'yum':'calm';
   const seen=x=>x>-120&&x<W+120;
   if(seen(X(-870)))dog(X(-870),y-62,S.active&&v==='dog'&&k==='tight');
   if(seen(X(870)))face('uncle',X(870),y-76,v==='uncle'&&S.active?vm:'calm');
-  for(const f of FAM){const x=X(f.D-138*Math.sign(f.D));if(!seen(x))continue;let m='calm';
+  for(const f of FAM){const mv=S.active&&f===S.w?shift():0,x=X(f.D-138*Math.sign(f.D)+mv);if(!seen(x))continue;let m='calm';
     if(S.active&&f===S.w)m=S.ph==='end'?(k==='loose'&&S.splat?'shut':k==='tight'||k==='off'?'wow':S.yum?'yum':k==='rescue'&&S.t<1?'wow':k==='early'&&S.t<1?'calm':'open'):(S.inside?'open':'look');
     else if(S.active&&f.id===v)m=vm;else if(S.ph==='fly')m='look';
     face(f.id,x,y-(f.id==='sis'?70:84),m);
@@ -462,19 +454,19 @@ function drawReplay(){
   E(W*.8,H-190,62);F('#ffe2a8');
   const base=Math.min(H-140,H*.47+158);c.fillStyle='#8c3f68';for(const[x,w,h0,n]of[[30,46,150,16],[120,58,96,40],[210,38,190,12],[300,66,110,46],[390,42,160,14],[470,60,90,42],[-60,60,110,40],[560,44,170,14],[660,60,100,40]]){const h=h0*.72;R(x+g,base-h,w,h+10,10);c.fill();R(x+g+w/2-n/2,base-h-26,n,34,4);c.fill()}
   // 家人坐在桌邊的椅子上，手越過桌緣，餐具水平伸到桌面上方
-  const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.47,hx=gx-L0,fx=Math.max(hx-78,44),edge=fx+42;
+  const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.47,hx=gx-L0,kid=f.id==='sis',K=kid?1.5:1.4,ed={sis:45,mom:45,dad:50,gpa:52}[f.id],fx=Math.max(hx-90,58),edge=fx+ed*K-6;
   c.fillStyle='#6b3350';c.fillRect(-W,base+8,W*3,H*2);
-  for(const[a,w]of[[-60,13],[-20,9],[14,9]]){R(fx+a-14,gy+4,w,H,5);F('#7a3f1d')}R(fx-80,gy-8,96,22,10);F('#8f4a22');R(fx-80,gy+48,96,14,6);F('#8f4a22');
   const[skin,arm0,shirt]=SK[f.id];
-  // 身體：圖片只到胸口，往下接衣服；伸出去那隻手從圖片裁掉，改畫伸長的手臂
-  const kid=f.id==='sis',fy=gy-62,ed={sis:45,mom:45,dad:50,gpa:52}[f.id],by=gy+(kid?26:112);c.lineCap='round';
-  R(fx-ed-(kid?22:0),by-4,ed*2+(kid?20:0),base+76-by,10);F(f.id==='mom'?'#e99a5e':shirt);L(INK,2.5);
-  c.beginPath();c.moveTo(fx-ed-(kid?8:14),by-6);c.quadraticCurveTo(fx-ed-22,base+10,fx-12,base+40);L(INK,29);L(arm0,24);
-  c.save();c.beginPath();c.moveTo(-W,-H);c.lineTo(W*2,-H);c.lineTo(W*2,gy-(kid?14:4));c.lineTo(fx+ed+(kid?6:12),gy+(kid?0:14));c.lineTo(fx+ed,gy+(kid?20:34));c.lineTo(fx+ed,H);c.lineTo(-W,H);c.closePath();c.clip();
-  face(f.id,fx,gy-62,hit?(t>RT.hit+.5?'yum':res.kind==='rescue'?'wow':'calm'):res.kind==='rescue'?'wow':'look');c.restore();
+  // 人以肩膀高度為準放大 K 倍。身體：圖片只到胸口，往下接衣服；夾的那隻手從圖片裁掉，另外畫
+  const by=gy+(kid?26:112),low=gy+(base+80-gy)/K;c.lineCap='round';c.save();c.translate(fx,gy);c.scale(K,K);c.translate(-fx,-gy);
+  for(const[a,w]of[[-60,11],[-24,8]]){R(fx+a-14,gy+4,w,H,5);F('#7a3f1d')}R(fx-80,gy-8,96,18,9);F('#8f4a22');
+  R(fx-ed-(kid?22:0),by-4,ed*2+(kid?20:0),low-by+4,8);F(f.id==='mom'?'#e99a5e':shirt);L(INK,2.5);
+  c.beginPath();c.moveTo(fx-ed-(kid?8:14),by-6);c.quadraticCurveTo(fx-ed-20,low-14,fx-12,low-6);L(INK,29);L(arm0,24);
+  c.save();c.beginPath();c.moveTo(-W,-H);c.lineTo(W*2,-H);c.lineTo(W*2,gy-18);c.lineTo(fx+ed-3,gy-18);c.lineTo(fx+ed-3,H);c.lineTo(-W,H);c.closePath();c.clip();
+  face(f.id,fx,gy-62,hit?(t>RT.hit+.5?'yum':res.kind==='rescue'?'wow':'calm'):res.kind==='rescue'?'wow':'look');c.restore();c.restore();
   // 餐桌：左緣就在這位家人面前，碗在料的正下方
-  R(fx-72,base+78,130,16,7);F('#8f4a22');R(fx-54,base+36,170,46,22);F({sis:'#5a7fd0',mom:'#4a5a8c',dad:'#3d5a80',gpa:'#6a6258'}[f.id]);
-  R(edge+110,base+20,26,H,4);F('#74390f');R(edge,base,W*3,30,12);F('#a9582a');R(edge,base,W*3,13,6);F('#e19a55');
+  R(fx-96,base+92,180,16,7);F('#8f4a22');R(fx-76,base+36,236,60,28);F({sis:'#5a7fd0',mom:'#4a5a8c',dad:'#3d5a80',gpa:'#6a6258'}[f.id]);
+  R(edge+122,base+20,26,H,4);F('#74390f');R(edge,base,W*3,30,12);F('#a9582a');R(edge,base,W*3,13,6);F('#e19a55');
   c.beginPath();c.moveTo(gx-54,base-36);c.lineTo(gx+54,base-36);c.quadraticCurveTo(gx+44,base+1,gx+22,base+1);c.lineTo(gx-22,base+1);c.quadraticCurveTo(gx-44,base+1,gx-54,base-36);F('#fff8ea');c.fillStyle=UC[f.id][3];c.fillRect(gx-49,base-26,98,5);E(gx,base-36,54,7);F('#f08a3c');
   // 餐具張開量：早早定位＝一開始就用玩家的寬度等著；最後救回＝快到了才甩過來
   const late=res.kind==='rescue',ex=Math.max(8,(res.gap-b)/2),wide=late?mix(46,ex,sm((t-RT.hit+.6)/.45)):ex;
@@ -497,10 +489,10 @@ function drawReplay(){
   const a0=S.a;S.a=lean;hero(x,y,z,burn>.3?1:0);S.a=a0;
   arm(1);
   // 夾的那隻手：上臂垂到手肘，前臂往上握住餐具
-  c.lineCap='round';{const aw=kid?22:27,sx=fx+ed-(kid?10:12),ex=sx+4,ey=gy+(kid?58:70);
-    c.beginPath();c.moveTo(sx,gy+(kid?22:20));c.lineTo(ex,ey);L(INK,aw+5);L(shirt,aw);
-    c.beginPath();c.moveTo(ex,ey);c.lineTo(hx-26,gy+8);L(INK,aw+3);L(arm0,aw-2)}
-  R(hx-44,gy-19,42,38,17);F(skin);L(INK,2);for(let i=0;i<3;i++){R(hx-24,gy-17+i*12,28,12,6);F(skin);L(INK,2)}
+  c.lineCap='round';{const aw=(kid?22:27)*K,sx=fx+(ed-(kid?10:12))*K,ex=sx+4,ey=gy+(kid?56:62)*K;
+    c.beginPath();c.moveTo(sx,gy+20*K);c.lineTo(ex,ey);L(INK,aw+5);L(shirt,aw);
+    c.beginPath();c.moveTo(ex,ey);c.lineTo(hx-22,gy+12);L(INK,aw+1);L(arm0,aw-4)}
+  c.save();c.translate(hx-18,gy);c.scale(1.3,1.3);R(-26,-19,42,38,17);F(skin);L(INK,2);for(let i=0;i<3;i++){R(-6,-17+i*12,28,12,6);F(skin);L(INK,2)}c.restore();
   if(hit){const k=(t-RT.hit)/.55;if(k<1)for(let i=0;i<14;i++){const q=i*.449,d=(b*z*.5+20)+k*95;c.globalAlpha=1-k;E(gx+Math.cos(q)*d,gy+Math.sin(q)*d*.7,5*(1-k)+2);F('#ffe08a')}c.globalAlpha=1}
   c.restore();
   // 轉播黑邊與字幕
@@ -515,7 +507,7 @@ function drawReplay(){
 function utensil(f,x,y,g,on,front){
   const top=y-f.tip-14,bot=y+4,in2=P.base/2,dir=Math.sign(f.D);
   const[skin,arm0]=SK[f.id];
-  if(!front){c.beginPath();c.moveTo(X(f.D)-112*dir,Y(0)+26);c.quadraticCurveTo(x-50*dir,y+92,x-4*dir,y+40);c.lineCap='round';const aw=f.id==='sis'?26:34;L(INK,aw+5);L(arm0,aw);return}
+  if(!front){c.beginPath();c.moveTo(X(f.D+(on?shift():0))-112*dir,Y(0)+26);c.quadraticCurveTo(x-50*dir,y+92,x-4*dir,y+40);c.lineCap='round';const aw=f.id==='sis'?26:34;L(INK,aw+5);L(arm0,aw);return}
   const wob=on&&S.ph==='end'&&S.res.kind==='tight'?Math.sin(S.t*60)*8*Math.max(0,1-S.t*2):0;
   const C=UC[f.id],tw=f.id==='mom'?13:8;
   for(const s of[-1,1]){const ix=s*in2,ox=s*g/2+wob;c.beginPath();c.moveTo(x+ox,top);c.lineTo(x+ox+s*tw,top);c.lineTo(x+ix+s*(tw+5),bot+44);c.lineTo(x+ix,bot+44);c.closePath();F(s<0?C[0]:C[1]);c.beginPath();c.moveTo(x+ox+s*2,top);c.lineTo(x+ix+s*3,bot+20);L(C[2],2.5);
