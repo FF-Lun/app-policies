@@ -148,7 +148,7 @@ function okNow(){return pad.on&&S.gap>=S.b*S.w.tight&&S.gap<=S.b*(S.kd.loose+S.w
 function hand(w){
   S.w=w;S.D=w.D;S.x=S.D+wrap(S.x-S.D);cx=S.D+wrap(cx-S.D);S.dir=Math.sign(w.D);S.active=true;
   // 位置、速度、傾斜全部延續，鏡頭用慢動作從火鍋料轉到筷子
-  Object.assign(S,{ph:'catch',t:0,vy:-cl(-S.vy,240,900),vx:cl(S.vx,-240,240),thr:0,settled:null,last:0,inside:false,rel:9,gap:20,tg:Math.min(60,w.max),cam:[cx,cy]});
+  Object.assign(S,{ph:'catch',t:0,vy:-cl(-S.vy,240,900),vx:cl(S.vx,-240,240),thr:0,settled:null,last:0,inside:false,inT:0,rel:9,gap:20,tg:Math.min(60,w.max),cam:[cx,cy]});
   let x=S.x,vx=S.vx,y=S.y,vy=S.vy;const h=1/120;
   while(y-S.hh>S.w.tip){[x,vx]=drift(x,vx,h);vy-=60*h;y+=vy*h}
   S.xf=x;S.hx=S.hc=S.tx=S.D+(x-S.D)*.7;S.rg=20;
@@ -166,7 +166,7 @@ function judge(k){
   if(!k){ // 放手夾的瞬間，火鍋料正在兩支筷子之間
     const lead=S.settled==null?0:S.T-S.settled,deep=(S.y-S.w.tip)/S.hh; // deep：1 剛進來，-1 快掉出去
     k=S.rg>b*(S.kd.loose+S.w.loose)?'loose':(lead<.2||deep<-.55)?'rescue':lead/S.T>=.4?'early':'good'}
-  finish(k);const g=S.rg;
+  S.q=gripAt();finish(k);const g=S.rg;
   const X=S.hx,Y=S.w.tip;
   if(k==='early'||k==='good'||k==='rescue'){
     const perf=(g-b)/b<.14;S.res.perfect=perf;
@@ -178,9 +178,9 @@ function judge(k){
   else if(k==='loose'||k==='late'){tone(900,180,.5,.2,'triangle');pop(k==='late'?T.pLate:T.pLoose,X,Y+170,'#cfeee8',54)}
   else{S.vx=(d>=0?1:-1)*210;S.vy=230;tone(260,120,.25,.3,'square');pop(k==='soon'?T.pSoon:T.pOff,X,Y+170,'#ffb3a6',56);buzz(60)}
 }
-// 回放：grip 是餐具夾在料身上的位置（離中心多遠），直接用玩家放手那一刻的實際值
+// 夾點高度 0（最底）到 1（最頂）：看放手時機。料還沒到就放手夾下半身，剛到就放手夾中間，越晚放手夾得越高
+const gripAt=()=>{const p=cl((S.w.tip+S.hh-S.y)/(2*S.hh),0,1);return S.inT?.35+.6*(1-(1-p)*Math.exp(-S.inT/.5)):.08+.27*(1-cl(S.rel/P.grace,0,1))};
 const RT={hit:2.3,end:4.3};
-const grip=()=>cl(S.w.tip-S.ey+3,-S.hh*.92,S.hh*.92);
 function replay(){
   const t=S.t;S.thr=t<RT.hit?.5+.5*sm(t/1.4):0;
   if(!S.rung&&t>=RT.hit){S.rung=true;S.shake=calm?0:.35;tone(1568,1560,1.2,.25);tone(2349,2340,1.2,.14,'sine',.06);noise(1500,.2,.3);buzz(40)}
@@ -244,13 +244,13 @@ function grab(dt){
     if(S.rg<S.b*S.w.tight)return judge('tight');
     S.gap=Math.max(S.gap,S.rg);if(!xOk())return judge('off');
     S.inside=true;S.a=0}
-  if(S.inside){const m=Math.max(0,(S.gap-S.b)/2);S.x=cl(S.x,S.hx-m,S.hx+m);
+  if(S.inside){if(pad.on)S.inT+=dt;const m=Math.max(0,(S.gap-S.b)/2);S.x=cl(S.x,S.hx-m,S.hx+m);
     if(!pad.on)judge();else if(S.y+S.hh+22<S.w.tip)judge('late')}
 }
 function end(dt){
   const r=S.res,k=r.fam,t=S.t,b=S.b;S.thr=0;
   if(k==='early'||k==='good'||k==='rescue'){
-    const rest=S.ey-(k==='rescue'?10:3),time=k==='rescue'?.32:.16;
+    const rest=S.w.tip+S.hh*(1-2*S.q),time=k==='rescue'?.32:.16;
     S.gap=mix(Math.max(r.gap,b),S.kind==='ball'?b*Math.max(.4,Math.sqrt(1-Math.min(1,((rest-S.w.tip)/S.hh)**2))):b*.93,sm(t/.09));
     const y=mix(S.ey,rest,sm(t/time));S.x+=(S.hx-S.x)*(1-Math.exp(-dt*20));
     const q=S.bq=sm((t-1.15)/.5),mx=S.D-134*S.dir,my=75;S.hy=mix(0,my-rest,q);if(q){S.hx=mix(S.hx0??=S.hx,mx,q);S.x=S.hx}else S.hx0=S.hx;
@@ -456,7 +456,7 @@ const SK={sis:['#fdd0b0','#ff97b2','#ff97b2'],mom:['#fcd0a5','#fcd0a5','#ee8f78'
 const UC={sis:['#4fb3e8','#2f8dc4','#bfe6ff','#ff7fa6'],mom:['#d3dee0','#a3b4b8','#fff','#e2472a'],dad:['#8a4a22','#74390f','#c98549','#ffd23f'],gpa:['#4a2320','#351512','#8a4a40','#e8e2d0']};
 function drawReplay(){
   const t=S.t,f=S.w,b=S.b,dir=S.dir,res=S.res,z=Math.min(1.5,190/(S.hh*1.3)),u=sm(t/RT.hit),hit=t>=RT.hit;
-  const shut=sm((t-RT.hit+.12)/.16),off=grip(),L0=f.tip,g=W>470?(W-470)/2:0;
+  const shut=sm((t-RT.hit+.12)/.16),off=S.hh*(2*S.q-1),L0=f.tip,g=W>470?(W-470)/2:0;
   c.save();if(S.shake)c.translate(rnd(-1,1)*S.shake*12,rnd(-1,1)*S.shake*12);
   if(dir<0){c.translate(W,0);c.scale(-1,1)}
   const zm=1.02+.07*sm(t/RT.end);c.translate(W/2,H*.46);c.scale(zm,zm);c.rotate(calm?0:mix(-.045,-.015,u));c.translate(-W/2,-H*.46);
@@ -509,7 +509,7 @@ function drawReplay(){
   font(19);c.textAlign='left';c.fillStyle='#fff';c.fillText(T.replay,40,39);
   c.textAlign='right';font(14);c.fillText(T.tap,W-16,38);
   c.textAlign='center';
-  if(hit){const q=(S.hh+off)/(2*S.hh),l=say(T.size,{a:(S.hh/5).toFixed(1)+T.cm,b:((S.hh+off)/10).toFixed(1)+T.cm});font(23);c.fillStyle='#ffe08a';c.fillText(T.q[q>.72?0:q<.28?2:1],W/2,H-62);fitFont(l,15,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-32)}
+  if(hit){const q=S.q,l=say(T.size,{a:(S.hh/5).toFixed(1)+T.cm,b:((S.hh+off)/10).toFixed(1)+T.cm});font(23);c.fillStyle='#ffe08a';c.fillText(T.q[q>.8?0:q<.28?2:1],W/2,H-62);fitFont(l,15,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-32)}
   else{const l=say(late?T.retLate:T.ret);fitFont(l,19,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-46)}
 }
 function utensil(f,x,y,g,on,front){
