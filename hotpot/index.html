@@ -271,10 +271,12 @@ function end(dt){
 }
 
 // ---------- 點菜單評分 ----------
+// 高度、速度滿分 40，定位、寬度滿分 25。5 公尺、2.2 公尺/秒各得 25 分，再往上加到 15 公尺、4 公尺/秒
+const MAX={h:40,v:40,t:25,w:25};
 function score(r){
   const inn=r.kind!=='crash'&&r.kind!=='pot',ok=['early','good','rescue'].includes(r.kind);
   const d=r.gap-r.b;
-  const pt={h:cl(Math.log(r.peak/P.gate)/Math.log(5000/P.gate),0,1),v:cl((r.speed-P.slowest)/(P.fast-P.slowest),0,1),t:ok?cl(.15+r.ratio/.6*.85,0,1):0,
+  const pt={h:cl(Math.log(r.peak/P.gate)/Math.log(5000/P.gate),0,1)+.6*cl((r.peak-5000)/10000,0,1),v:cl((r.speed-P.slowest)/(P.fast-P.slowest),0,1)+.6*cl((r.speed-P.fast)/1800,0,1),t:ok?cl(.15+r.ratio/.6*.85,0,1):0,
     w:!inn?0:d<0?cl(1+d/(r.b*.3),0,1)*.5:cl(1-(d/r.b-.06)/(r.loose-1),0,1)};
   const q=Object.fromEntries(Object.entries(pt).map(([k,v])=>[k,Math.round(v*25)]));
   const sum=q.h+q.v+q.t+q.w;const diff=inn?S.w.diff:1;return{q,ok,inn,d,diff,total:Math.round((ok?sum:sum/2)*diff)};
@@ -286,13 +288,13 @@ function sheet(){
   $('ttl').textContent=T.end[r.kind][0]+(r.perfect?T.tail:'');$('say').textContent=up1(say(r.kind==='tight'&&r.b*S.w.tight>S.w.max?T.toobig:T.end[r.kind][1]));
   const tt=!z.inn?T.none:z.ok?say(T.lead,{x:r.lead.toFixed(1)}):T.miss;
   const wt=!z.inn?T.none:Math.abs(z.d)<1?T.exact:say(z.d<0?T.over:T.under,{x:mm(Math.abs(z.d))});
-  $('rows').innerHTML=[[(r.peak/1000).toFixed(2)+T.m,z.q.h],[(r.speed/1000).toFixed(2)+T.ms,z.q.v],[tt,z.q.t],[wt,z.q.w]].map((v,i)=>[T.rows[i],...v])
-    .map(([a,b,n])=>`<div class="row"><b>${a}</b><span>${b}</span><strong>${n}/25</strong><div class="bar"><i style="width:${n*4}%"></i></div></div>`).join('')+(z.inn?`<div class="row"><b>${T.diff}</b><span>${say(T.of)}</span><strong>×${S.w.diff.toFixed(1)}</strong></div>`:'');
+  $('rows').innerHTML=[[(r.peak/1000).toFixed(2)+T.m,'h'],[(r.speed/1000).toFixed(2)+T.ms,'v'],[tt,'t'],[wt,'w']].map((v,i)=>[T.rows[i],...v])
+    .map(([a,b,k])=>`<div class="row"><b>${a}</b><span>${b}</span><strong>${z.q[k]}/${MAX[k]}</strong><div class="bar"><i style="width:${z.q[k]/MAX[k]*100}%"></i></div></div>`).join('')+(z.inn?`<div class="row"><b>${T.diff}</b><span>${say(T.of)}</span><strong>×${S.w.diff.toFixed(1)}</strong></div>`:'');
   const w=$('wid');w.style.display=z.inn?'':'none';
   if(z.inn){const m=190,k=1.05,B=r.b*k,G=r.gap*k;w.setAttribute('viewBox','0 0 380 50');
     w.innerHTML=`<rect x="${m-B/2}" y="4" width="${B}" height="42" rx="12" fill="${S.kd.fill}" stroke="#2a1712" stroke-width="2"/><g fill="#8a4a22"><rect x="${m-G/2-8}" y="0" width="8" height="50" rx="3"/><rect x="${m+G/2}" y="0" width="8" height="50" rx="3"/></g><g font-size="14" fill="#2a1712" font-weight="700"><text x="2" y="21">${up1(S.kd.n)}</text><text x="2" y="40">${mm(r.b)}</text><text x="378" y="21" text-anchor="end">${up1(S.w.tool)}</text><text x="378" y="40" text-anchor="end">${mm(r.gap)}</text></g>`}
   const rec=z.ok&&z.total>best;if(rec){best=z.total;save('hp.best3',best)}
-  const name=T.rank[!z.ok?0:z.total>=105?4:z.total>=80?3:z.total>=55?2:1];
+  const name=T.rank[!z.ok?0:z.total>=130?4:z.total>=80?3:z.total>=55?2:1];
   $('rank').innerHTML=`<b style="font-size:18px;font-weight:900">${name}</b><br>${rec?T.rec:say(T.best,{x:best})}`;$('tot').textContent=z.total;
   $('slip').classList.add('on');
 }
