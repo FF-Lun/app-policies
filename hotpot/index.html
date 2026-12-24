@@ -401,17 +401,17 @@ function pot(){const x=X(0),y=Y(0),j=S.ph==='boil'&&!calm?Math.sin(S.time*70)*3*
 }
 // 家人：圖片座標。c 對到畫面座標的點、z 縮放、box 圖片範圍、sp 眼睛和嘴巴的分界、e 眼睛、er 眼睛大小、m 嘴巴
 const PA={
-  dad:{c:[492,586],z:.21,box:[105,217,772,1232],sp:622,e:[[405,540],[578,540]],er:30,m:[492,704]},
-  mom:{c:[1287,631],z:.21,box:[955,290,667,1159],sp:682,e:[[1195,610],[1383,610]],er:42,m:[1288,752]},
-  gpa:{c:[2085,626],z:.21,box:[1699,282,775,1167],sp:660,e:[[2003,582],[2167,582]],er:30,m:[2086,740]},
+  dad:{c:[492,586],el:[803,1300],sd:738,aw:34,z:.21,box:[105,217,772,1232],sp:622,e:[[405,540],[578,540]],er:30,m:[492,704]},
+  mom:{c:[1287,631],el:[1556,1310],sd:1478,sb:1508,aw:30,z:.21,box:[955,290,667,1159],sp:682,e:[[1195,610],[1383,610]],er:42,m:[1288,752]},
+  gpa:{c:[2085,626],el:[2408,1330],sd:2348,aw:35,z:.21,box:[1699,282,775,1167],sp:660,e:[[2003,582],[2167,582]],er:30,m:[2086,740]},
   uncle:{c:[2088,626],z:.18,box:[1699,282,775,1167],sp:660,e:[[2006,582],[2170,582]],er:30,m:[2087,740]},
-  sis:{c:[643,724],z:.165,box:[96,276,1096,1014],sp:702,e:[[521,609],[768,609]],er:74,m:[643,800]},
+  sis:{c:[643,724],el:[992,1400],sd:940,aw:32,z:.165,box:[96,276,1096,1014],sp:702,e:[[521,609],[768,609]],er:74,m:[643,800]},
   dog:{c:[1931,770],z:.15,box:[1393,361,1078,929],sp:705,e:[[1780,622],[2083,622]],er:62,m:[1931,850]}};
 function face(id,x,y,mood,ext=0){
   const o=PA[id],[bx,by,bw,bh]=o.box,D='#4a201c';c.save();c.translate(x,y);c.scale(o.z,o.z);c.translate(-o.c[0],-o.c[1]);c.lineCap=c.lineJoin='round';
   c.drawImage(ART[id],bx,by,bw,bh);
   // ext：把圖片最下面一排往下拉長，讓衣服接到畫面外
-  if(ext){const q=ART[id];c.drawImage(q,0,q.naturalHeight-3,q.naturalWidth,2,bx,by+bh-3,bw,ext/o.z)}
+  if(ext){const q=ART[id+'_b'];c.drawImage(q,0,0,q.naturalWidth,1,bx,by+bh-3,bw,ext/o.z)}
   // 圖片原本的表情：妹妹是驚訝，其他人是開心。其他心情先蓋掉五官再畫
   const kid=id==='sis',dogy=id==='dog',eye=mood==='yum'||mood==='shut'||(mood==='wow'&&!kid&&!dogy),mou=!dogy&&(mood==='shut'||(kid?mood==='yum'||mood==='calm':mood==='wow'));
   if(eye||mou){const q=ART[id+'_m'],k=q.naturalHeight/bh,sy=(o.sp-by)*k;
@@ -460,10 +460,12 @@ function drawReplay(){
   const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.5,hx=gx-L0,kid=f.id==='sis',K=kid?1.5:1.4,ed={sis:45,mom:45,dad:50,gpa:52}[f.id],fx=Math.max(hx-90,58),edge=fx+ed*K-6;
   c.fillStyle='#6b3350';c.fillRect(-W,base+8,W*3,H*2);
   const[skin,arm0,shirt]=SK[f.id];
-  // 人以肩膀高度為準放大 K 倍。身體往下延伸到畫面外；夾的那隻手從圖片裁掉，另外畫
+  // 人以肩膀高度為準放大 K 倍。身體往下延伸到畫面外。
+  // 夾的那隻手：肩膀和上臂用原圖，手肘以下裁掉，改畫往上舉的前臂。el：手肘、sd、sb：軀幹右緣在手肘處和圖片底的位置（圖片座標）
   c.lineCap='round';c.save();c.translate(fx,gy);c.scale(K,K);c.translate(-fx,-gy);
   for(const[a,w]of[[-60,11],[-24,8]]){R(fx+a-14,gy+4,w,H,5);F('#7a3f1d')}R(fx-80,gy-8,96,18,9);F('#8f4a22');
-  c.save();c.beginPath();c.moveTo(-W,-H);c.lineTo(W*2,-H);c.lineTo(W*2,gy-18);c.lineTo(fx+ed-3,gy-18);c.lineTo(fx+ed-3,H);c.lineTo(-W,H);c.closePath();c.clip();
+  const o=PA[f.id],[elx,ely]=[(o.el[0]-o.c[0])*o.z,(o.el[1]-o.c[1])*o.z-62],sd=(o.sd-o.c[0])*o.z,sb=((o.sb??o.sd)-o.c[0])*o.z,yb=gy-62+(o.box[1]+o.box[3]-o.c[1])*o.z;
+  c.save();c.beginPath();c.moveTo(-W,-H);c.lineTo(W*2,-H);c.lineTo(W*2,gy+ely);c.lineTo(fx+sd,gy+ely);c.lineTo(fx+sb,yb);c.lineTo(fx+sb,H);c.lineTo(-W,H);c.closePath();c.clip();
   face(f.id,fx,gy-62,hit?(t>RT.hit+.5?'yum':res.kind==='rescue'?'wow':'calm'):res.kind==='rescue'?'wow':'look',H);c.restore();c.restore();
   // 餐桌：左緣就在這位家人面前，碗在料的正下方
   R(edge+122,base+20,26,H,4);F('#74390f');R(edge,base,W*3,30,12);F('#a9582a');R(edge,base,W*3,13,6);F('#e19a55');
@@ -488,10 +490,8 @@ function drawReplay(){
     for(const[w,l,col]of[[.42,1,S.kd.col],[.27,.72,'#ffffffa0'],[.13,.42,'#fff']]){c.beginPath();c.moveTo(-b*z*w*.6,n);c.quadraticCurveTo(-b*z*w,n+len*l*.45,0,n+len*l);c.quadraticCurveTo(b*z*w,n+len*l*.45,b*z*w*.6,n);F(col)}c.restore()}
   const a0=S.a;S.a=lean;hero(x,y,z,burn>.3?1:0);S.a=a0;
   arm(1);
-  // 夾的那隻手：上臂垂到手肘，前臂往上握住餐具
-  c.lineCap='round';{const aw=(kid?22:27)*K,sx=fx+(ed-(kid?10:12))*K,ex=sx+4,ey=gy+(kid?56:62)*K;
-    c.beginPath();c.moveTo(sx,gy+20*K);c.lineTo(ex,ey);L(INK,aw+5);L(shirt,aw);
-    c.beginPath();c.moveTo(ex,ey);c.lineTo(hx-22,gy+12);L(INK,aw+1);L(arm0,aw-4)}
+  // 前臂：從手肘往上握住餐具
+  c.lineCap='round';c.beginPath();c.moveTo(fx+elx*K,gy+ely*K);c.lineTo(hx-20,gy+14);L(INK,o.aw+5);L(arm0,o.aw);
   c.save();c.translate(hx-18,gy);c.scale(1.3,1.3);R(-26,-19,42,38,17);F(skin);L(INK,2);for(let i=0;i<3;i++){R(-6,-17+i*12,28,12,6);F(skin);L(INK,2)}c.restore();
   if(hit){const k=(t-RT.hit)/.55;if(k<1)for(let i=0;i<14;i++){const q=i*.449,d=(b*z*.5+20)+k*95;c.globalAlpha=1-k;E(gx+Math.cos(q)*d,gy+Math.sin(q)*d*.7,5*(1-k)+2);F('#ffe08a')}c.globalAlpha=1}
   c.restore();
@@ -582,7 +582,7 @@ function draw(){
 let prev=0;
 function frame(now){const dt=Math.min(.034,(now-prev)/1000||0);prev=now;if(!game.stop){for(let i=0;i<2;i++)step(dt/2);draw()}requestAnimationFrame(frame)}
 const game=window.game={FAM,S,P,KINDS,pad,step,draw,start,press,move,score,stop:false};
-Promise.all([...Object.keys(SPR),'pot',...Object.keys(PA),...Object.keys(PA).map(n=>n+'_m')].map(loadArt)).then(()=>{ready=true;$('go').textContent='開鍋'},()=>{$('go').textContent='圖片沒載到，點我重試'}).finally(()=>{$('go').disabled=false});
+Promise.all([...Object.keys(SPR),'pot',...Object.keys(PA),...Object.keys(PA).map(n=>n+'_m'),...FAM.map(f=>f.id+'_b')].map(loadArt)).then(()=>{ready=true;$('go').textContent='開鍋'},()=>{$('go').textContent='圖片沒載到，點我重試'}).finally(()=>{$('go').disabled=false});
 requestAnimationFrame(frame);
 }
 </script>
