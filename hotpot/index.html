@@ -487,7 +487,8 @@ function goal(){
   for(const f of FAM){const x=X(f.D);
     if(x<30){if(!l||x>X(l.D))l=f}else if(x>W-30){if(!rr||x<X(rr.D))rr=f}
     else if(!vis)arrow(f,cl(x,110,W-110),y>0?GY()-70:110,y>0?Math.PI/2:-Math.PI/2);
-    if(vis&&x>-160&&x<W+160){c.save();c.setLineDash([14,10]);c.lineDashOffset=-S.time*40;E(x,y,P.gateHalf,26);L('#ffe08a',6);c.restore();c.fillStyle='#ffe08a';tag(f,x,y+54)}}
+    if(vis&&x>-160&&x<W+160){c.save();c.setLineDash([14,10]);c.lineDashOffset=-S.time*40;E(x,y,P.gateHalf,26);L('#ffe08a',6);c.restore();c.fillStyle='#ffe08a';tag(f,x,y+54);
+      const n=calm?0:Math.sin(S.time*7)*6;if(FAM.every(o=>Math.abs(S.x-f.D)<=Math.abs(S.x-o.D)))for(const s of[-1,1]){c.save();c.translate(x+s*(P.gateHalf-14),y-52+n);E(0,0,22);F('#d5301f');c.beginPath();c.moveTo(0,14);c.lineTo(-11,-5);c.lineTo(11,-5);F('#fff');c.restore()}}}
   const ay=vis?Math.max(100,y-120):cl(y,130,GY()-150);if(l)arrow(l,42,ay,Math.PI);if(rr)arrow(rr,W-42,ay,0);
 }
 function draw(){
