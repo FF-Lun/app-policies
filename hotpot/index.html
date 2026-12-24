@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>火鍋夾小管</title>
-<meta name="claude:search" content="火鍋夾小管 is a one-thumb arcade game prototype in Traditional Chinese. A hot pot explodes, the player steers a juice-jetting squid, sausage or other hot pot ingredient with a round thumb pad, then picks one of four family members, each with a different utensil and difficulty, holds it open in slow motion and lets go to grab the food. A good catch gets a side-view slow-motion replay at dusk. A restaurant order slip scores height, speed, how early the chopsticks were set and the width gap. Teal diner scene, red lanterns; a rocket booster catch parody.">
+<meta name="claude:search" content="火鍋夾小管 is a one-thumb arcade game prototype in Traditional Chinese, English, Japanese and Korean. A hot pot explodes, the player steers a juice-jetting squid, sausage or other hot pot ingredient with a round thumb pad, then picks one of four family members, each with a different utensil and difficulty, holds it open in slow motion and lets go to grab the food. A good catch gets a side-view slow-motion replay at dusk. A restaurant order slip scores height, speed, how early the chopsticks were set and the width gap. Teal diner scene, red lanterns; a rocket booster catch parody.">
 <meta name="description" content="火鍋爆炸了！操控噴汁的小管飛向家人，再用筷子慢動作夾回來。">
 <meta property="og:title" content="火鍋夾小管">
 <meta property="og:description" content="火鍋爆炸了！操控噴汁的小管飛向家人，再用筷子慢動作夾回來。">
@@ -26,7 +26,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #start>*{pointer-events:auto;width:100%;max-width:380px}
 h1{margin:0;color:#fff;text-align:center;font:900 clamp(40px,13vw,56px)/1.05 "Noto Sans TC","PingFang TC",sans-serif;text-shadow:0 4px 0 #083c3a}
 .how{margin:14px 0 0;color:#eafaf4;text-align:center;font-size:16px;line-height:1.6}
-.opts{display:flex;gap:10px;margin-top:16px}.opts button{flex:1;font-size:15px;padding:0 10px}
+.opts{display:flex;gap:10px;margin-top:16px}.opts>*{flex:1;font-size:15px;padding:0 10px}
+select{appearance:none;-webkit-appearance:none;font:900 16px/1 "Noto Sans TC","PingFang TC",sans-serif;min-height:48px;border:0;border-radius:24px;text-align:center;text-align-last:center;color:var(--ink);background:#ffdf9e;cursor:pointer}
+select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+:lang(ja){--f:"Hiragino Sans","Noto Sans JP"}:lang(ko){--f:"Apple SD Gothic Neo","Noto Sans KR"}
+:is(:lang(ja),:lang(ko)):is(body,button,select,h1,#slip h2,.row strong){font-family:var(--f),"Noto Sans TC",sans-serif}
+:is(:lang(en),:lang(ko)) h1{font-size:clamp(34px,11vw,48px)}:lang(ja) h1{font-size:clamp(30px,9.6vw,40px)}
+:lang(ko) :is(.how,#say){word-break:keep-all}
 #slip{position:absolute;left:50%;bottom:0;width:min(100%,430px);transform:translate(-50%,105%);visibility:hidden;transition:transform .45s cubic-bezier(.2,1.1,.4,1),visibility 0s .45s;background:var(--paper);border-radius:14px 14px 0 0;padding:16px 20px 20px;box-shadow:0 -8px 0 #0003}
 #slip.on{transform:translate(-50%,0);visibility:visible;transition:transform .45s cubic-bezier(.2,1.1,.4,1)}
 #slip h2{margin:0;font:700 27px/1.15 "LXGW WenKai TC","Noto Sans TC",sans-serif;color:var(--red)}
@@ -44,17 +50,18 @@ h1{margin:0;color:#fff;text-align:center;font:900 clamp(40px,13vw,56px)/1.05 "No
 <body>
 <canvas id="c" aria-label="火鍋夾小管遊戲畫面"></canvas>
 <div id="start">
-  <div><h1>火鍋夾小管</h1>
-  <p class="how">圓盤往哪拖就往哪噴，料往反方向飛。<br>穿過誰的圈，就由誰來夾。<br>長按或往上拖會開更大，放手就夾。<br>先看料有多粗，再決定飛向誰！</p></div>
-  <div><button id="go" disabled>備料中</button>
-  <div class="opts"><button id="snd"></button></div></div>
+  <div><h1 id="name">火鍋夾小管</h1>
+  <p class="how" id="how">圓盤往哪拖就往哪噴，料往反方向飛。<br>穿過誰的圈，就由誰來夾。<br>長按或往上拖會開更大，放手就夾。<br>先看料有多粗，再決定飛向誰！</p></div>
+  <div><button id="go" disabled></button>
+  <div class="opts"><button id="snd"></button><select id="lng"><option value="zh">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div></div>
 </div>
 <section id="slip" aria-live="polite">
   <h2 id="ttl"></h2><p id="say"></p><div id="rows"></div>
-  <svg id="wid" role="img" aria-label="小管寬度與筷子寬度比較"></svg>
+  <svg id="wid" role="img" aria-hidden="true"></svg>
   <div class="sum"><div id="rank"></div><strong id="tot"></strong></div>
-  <button id="again">再炸一鍋</button>
+  <button id="again"></button>
 </section>
+<script src="lang.js"></script>
 <script>
 {
 // ---------- 手感參數：1 px = 1 mm ----------
@@ -64,21 +71,21 @@ const P={
   base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, grow:38, growWait:.35,
   sizes:[.6,1,1.55]
 };
-// 一家人：D 座位、tool 餐具、diff 難度倍率、tip 餐具長度、max 最大開口、tight 可以多緊、loose 多容許多鬆、xt 左右容許、shake 手抖
+// 一家人：D 座位、diff 難度倍率、tip 餐具長度、max 最大開口、tight 可以多緊、loose 多容許多鬆、xt 左右容許、shake 手抖
 const FAM=[
-  {id:'sis',n:'妹妹',D:-720,tool:'兒童短筷',note:'開口小',diff:1.4,tip:135,max:84,tight:.86,loose:.15,xt:.34,shake:0},
-  {id:'mom',n:'媽媽',D:-410,tool:'食物夾',note:'最好夾',diff:1,tip:165,max:150,tight:.78,loose:.6,xt:.55,shake:0},
-  {id:'dad',n:'爸爸',D:410,tool:'筷子',note:'標準',diff:1.2,tip:170,max:150,tight:.88,loose:.25,xt:.4,shake:0},
-  {id:'gpa',n:'阿公',D:720,tool:'超長筷',note:'手會抖',diff:1.6,tip:225,max:150,tight:.88,loose:.2,xt:.36,shake:13}];
-// 火鍋料：n 名稱、p 出現機率、b 標準寬度、h 半高比例、loose 寬度上限倍數、mass 重量、juice 噴什麼、col 噴射顏色、ring 圓盤顏色
+  {id:'sis',D:-720,diff:1.4,tip:135,max:84,tight:.86,loose:.15,xt:.34,shake:0},
+  {id:'mom',D:-410,diff:1,tip:165,max:150,tight:.78,loose:.6,xt:.55,shake:0},
+  {id:'dad',D:410,diff:1.2,tip:170,max:150,tight:.88,loose:.25,xt:.4,shake:0},
+  {id:'gpa',D:720,diff:1.6,tip:225,max:150,tight:.88,loose:.2,xt:.36,shake:13}];
+// 火鍋料：p 出現機率、b 標準寬度、h 半高比例、loose 寬度上限倍數、mass 重量、col 噴射顏色、ring 圓盤顏色
 const KINDS={
-  squid:{fill:'#f4929c',n:'小管',p:32,b:46,h:1.05,loose:1.6,mass:1,juice:'海鮮湯',col:'#ffd9e8d0',ring:'#d9679f'},
-  sausage:{fill:'#b93a12',n:'香腸',p:32,b:42,h:1.4,loose:1.45,mass:1.05,juice:'肉汁',col:'#ff5a2ec0',ring:'#d5301f'},
-  ball:{fill:'#d0a385',n:'貢丸',p:9,b:52,h:.5,loose:1.4,mass:1,juice:'大骨湯',col:'#fff3d6d0',ring:'#b98a4e'},
-  blood:{fill:'#4a3228',n:'米血',p:9,b:46,h:1.08,loose:1.4,mass:1.25,juice:'醬油膏',col:'#5a2a12d0',ring:'#5a2a12'},
-  dump:{fill:'#fff',n:'魚餃',p:9,b:54,h:.45,loose:1.45,mass:.75,juice:'柴魚湯',col:'#ffae42d0',ring:'#e08a1e'},
-  corn:{fill:'#f7c52c',n:'玉米',p:9,b:54,h:.49,loose:1.4,mass:1.15,juice:'玉米汁',col:'#ffe94ed0',ring:'#c99a00'},
-  scal:{fill:'#e8694a',n:'扇貝',p:9,b:56,h:.44,loose:1.4,mass:1,juice:'干貝高湯',col:'#fff0c8d0',ring:'#d9603f'}};
+  squid:{fill:'#f4929c',p:32,b:46,h:1.05,loose:1.6,mass:1,col:'#ffd9e8d0',ring:'#d9679f'},
+  sausage:{fill:'#b93a12',p:32,b:42,h:1.4,loose:1.45,mass:1.05,col:'#ff5a2ec0',ring:'#d5301f'},
+  ball:{fill:'#d0a385',p:9,b:52,h:.5,loose:1.4,mass:1,col:'#fff3d6d0',ring:'#b98a4e'},
+  blood:{fill:'#4a3228',p:9,b:46,h:1.08,loose:1.4,mass:1.25,col:'#5a2a12d0',ring:'#5a2a12'},
+  dump:{fill:'#fff',p:9,b:54,h:.45,loose:1.45,mass:.75,col:'#ffae42d0',ring:'#e08a1e'},
+  corn:{fill:'#f7c52c',p:9,b:54,h:.49,loose:1.4,mass:1.15,col:'#ffe94ed0',ring:'#c99a00'},
+  scal:{fill:'#e8694a',p:9,b:56,h:.44,loose:1.4,mass:1,col:'#fff0c8d0',ring:'#d9603f'}};
 const pick=()=>{let r=Math.random()*Object.values(KINDS).reduce((s,k)=>s+k.p,0);for(const k in KINDS)if((r-=KINDS[k].p)<0)return k;return'squid'};
 const LOOP=1900,wrap=d=>d-LOOP*Math.round(d/LOOP); // 圓桌一圈的長度；wrap 取最近的那一側
 const $=i=>document.getElementById(i),cv=$('c'),c=cv.getContext('2d');
@@ -88,6 +95,17 @@ const load=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},save=(
 let W=400,H=760,K=1,mute=load('hp.mute','0')==='1',best=+load('hp.best3','0')||0;
 function fit(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,3);K=Math.min(h/760,w/360);W=w/K;H=h/K;cv.width=w*d;cv.height=h*d;K*=d}
 addEventListener('resize',fit);fit();
+// ---------- 語言：記住的選擇 → 手機語言 → 英文 ----------
+let T,lng=load('hp.lang','');
+if(!LANG[lng])lng=(navigator.languages||[navigator.language||'']).map(l=>l.slice(0,2).toLowerCase()).find(l=>LANG[l])||'en';
+const up1=w=>w[0].toUpperCase()+w.slice(1),jong=w=>{const k=w.charCodeAt(w.length-1)-0xac00;return k>=0&&k<11172&&k%28>0};
+// 把 {w} {t} {n}… 換成現在的人、餐具和料；{n|이|가} 依收尾音選助詞
+const say=(t,o={})=>t.replace(/\{(\w)(?:\|(.*?)\|(.*?))?\}/g,(_,k,a,b)=>{const f=S.w,d=S.kd,v=o[k]??{n:d?.n,N:d&&up1(d.n),j:d?.juice,w:f?.n,t:f?.tool,o:f?.note,v:f&&victim().n}[k];return a==null?v:v+(jong(v)?a:b)});
+function setLang(l){lng=l;T=LANG[l];document.documentElement.lang=T.html;document.title=T.title;
+  for(const f of FAM)[f.n,f.tool,f.note]=T.fam[f.id];for(const k in KINDS)[KINDS[k].n,KINDS[k].juice]=T.kind[k];
+  $('name').textContent=T.title;$('how').innerHTML=T.how;$('again').textContent=T.again;$('lng').value=l;$('lng').setAttribute('aria-label',T.lang);$('go').textContent=T[state];cv.setAttribute('aria-label',T.title);lab()}
+let state='load';const lab=()=>{$('snd').textContent=mute?T.snd0:T.snd1};
+$('lng').onchange=e=>{setLang(e.target.value);save('hp.lang',lng)};setLang(lng);
 
 // ---------- 聲音 ----------
 let ac,hiss;
@@ -122,7 +140,7 @@ function boom(){
   Object.assign(S.lid,{vx:-190,vy:1150,w:7});
   for(let i=0;i<16;i++)S.food.push({k:FOOD[i%6],x:rnd(-60,60),y:60,vx:rnd(-330,330),vy:rnd(520,1250),a:rnd(0,6),w:rnd(-8,8)});
   puff(0,60,60,{a:0,sp:1.1,v:780,r:30,life:1.4,grow:1.8});puff(0,60,50,{a:0,sp:1.2,v:900,r:9,col:'#e2472a',g:-900,life:1.5,grow:0});
-  noise(900,1.1,.8);tone(120,35,.7,.6);buzz([60,30,90]);pop('砰！',0,250,'#ffe08a',84);pop(S.kd.n+'升空！',0,370,'#fff',40);
+  noise(900,1.1,.8);tone(120,35,.7,.6);buzz([60,30,90]);pop(T.boom,0,250,'#ffe08a',84);pop(say(T.lift),0,370,'#fff',40);
 }
 function vec(){return{x:-pad.x*1.1,u:cl(.55+pad.y*.75,-.25,1.1)}}
 const xOk=()=>Math.abs(S.hx-S.x)<=(S.gap-S.b)/2+S.b*S.w.xt+6;
@@ -135,7 +153,7 @@ function hand(w){
   while(y-S.hh>S.w.tip){[x,vx]=drift(x,vx,h);vy-=60*h;y+=vy*h}
   S.xf=x;S.hx=S.hc=S.tx=S.D+(x-S.D)*.7;S.rg=20;
   S.xin=S.x-S.D;pad.sx=pad.cx;pad.sy=pad.cy;pad.x=pad.y=0;pad.bx=S.tx;pad.bg=S.tg;pad.drag=false;pad.held=0;
-  tone(700,180,.9,.14,'triangle');buzz(20);S.told=false;pop(w.n+'來夾！',S.x,S.y-150,'#ffe08a',48);
+  tone(700,180,.9,.14,'triangle');buzz(20);S.told=false;pop(say(T.grab),S.x,S.y-150,'#ffe08a',48);
 }
 function drift(x,vx,h){x+=vx*h;vx*=Math.exp(-h/.45);const L=S.D-140,R=S.D+140;if(x<L){x=L;vx=Math.abs(vx)*.5}if(x>R){x=R;vx=-Math.abs(vx)*.5}return[x,vx]}
 function finish(kind){
@@ -152,13 +170,13 @@ function judge(k){
   const X=S.hx,Y=S.w.tip;
   if(k==='early'||k==='good'||k==='rescue'){
     const perf=(g-b)/b<.14;S.res.perfect=perf;
-    if(k==='rescue'){S.shake=calm?0:.7;noise(2500,.18,.3);tone(300,1300,.35,.2,'triangle');tone(1568,1560,.9,.22,'sine',.35);pop('救回來了！',X,Y+190,'#ffd23f',58);buzz([40,40,120])}
-    else{tone(1568,1560,1.1,.28);tone(2349,2340,1.1,.16,'sine',.06);pop(k==='early'?'早就等你了':'夾到！',X,Y+190,'#fff',k==='early'?50:58);buzz(35)}
-    if(perf)pop('剛剛好！',X,Y+255,'#ffd23f',34);
+    if(k==='rescue'){S.shake=calm?0:.7;noise(2500,.18,.3);tone(300,1300,.35,.2,'triangle');tone(1568,1560,.9,.22,'sine',.35);pop(T.saved,X,Y+190,'#ffd23f',58);buzz([40,40,120])}
+    else{tone(1568,1560,1.1,.28);tone(2349,2340,1.1,.16,'sine',.06);pop(k==='early'?T.waited:T.got,X,Y+190,'#fff',k==='early'?50:58);buzz(35)}
+    if(perf)pop(T.perfect,X,Y+255,'#ffd23f',34);
     puff(X,Y,26,{v:330,r:7,col:'#ffd23f',g:-250,life:.9,grow:0});
-  }else if(k==='tight'){S.vx=300*S.dir;S.vy=560;S.shake=calm?0:.6;tone(180,620,.28,.35,'square');noise(1600,.15,.4);pop('彈開！',X,Y+150,'#ffb3a6',62);buzz(90)}
-  else if(k==='loose'||k==='late'){tone(900,180,.5,.2,'triangle');pop(k==='late'?'放太晚！':'太鬆了！',X,Y+170,'#cfeee8',54)}
-  else{S.vx=(d>=0?1:-1)*210;S.vy=230;tone(260,120,.25,.3,'square');pop(k==='soon'?'夾太早！':'夾歪了！',X,Y+170,'#ffb3a6',56);buzz(60)}
+  }else if(k==='tight'){S.vx=300*S.dir;S.vy=560;S.shake=calm?0:.6;tone(180,620,.28,.35,'square');noise(1600,.15,.4);pop(T.bounce,X,Y+150,'#ffb3a6',62);buzz(90)}
+  else if(k==='loose'||k==='late'){tone(900,180,.5,.2,'triangle');pop(k==='late'?T.pLate:T.pLoose,X,Y+170,'#cfeee8',54)}
+  else{S.vx=(d>=0?1:-1)*210;S.vy=230;tone(260,120,.25,.3,'square');pop(k==='soon'?T.pSoon:T.pOff,X,Y+170,'#ffb3a6',56);buzz(60)}
 }
 // 回放：grip 是餐具夾在料身上的位置（離中心多遠），直接用玩家放手那一刻的實際值
 const RT={hit:2.3,end:4.3};
@@ -170,9 +188,9 @@ function replay(){
 }
 function crash(){
   S.y=Math.max(S.y,S.hh*.6);const pot=Math.abs(wrap(S.x))<80;finish(pot?'pot':'crash');S.splat=true;S.shake=calm?0:.6;
-  noise(700,.5,.6);puff(S.x,20,40,{a:0,sp:1.2,v:520,r:9,col:pot?'#e2472a':'#f4e2ff',g:-900,life:1,grow:0});pop(pot?'回鍋了':'啪嘰！',S.x,190,'#ffb3a6',62);buzz(120);
+  noise(700,.5,.6);puff(S.x,20,40,{a:0,sp:1.2,v:520,r:9,col:pot?'#e2472a':'#f4e2ff',g:-900,life:1,grow:0});pop(pot?T.pPot:T.splat,S.x,190,'#ffb3a6',62);buzz(120);
 }
-function splash(){S.splat=true;S.shake=calm?0:.8;noise(800,.7,.7);puff(S.x,30,60,{a:0,sp:.9,v:680,r:11,col:'#f08a3c',g:-1000,life:1.1,grow:0});pop('噗通！',S.D+20,260,'#ffb066',64);buzz(120)}
+function splash(){S.splat=true;S.shake=calm?0:.8;noise(800,.7,.7);puff(S.x,30,60,{a:0,sp:.9,v:680,r:11,col:'#f08a3c',g:-1000,life:1.1,grow:0});pop(T.plop,S.D+20,260,'#ffb066',64);buzz(120)}
 
 // ---------- 模擬 ----------
 function step(dt){
@@ -195,11 +213,11 @@ function fly(dt){
   let ax=S.wind/S.m,ay=-P.g;
   if(S.thr){const A=P.thrust*S.thr*mix(1.12,.86,cl((S.m-.5)/1.3,0,1));ax+=Math.sin(S.a)*A;ay+=Math.cos(S.a)*A;S.ink=Math.max(0,S.ink-S.thr*dt/P.ink);
     const n=S.kind==='squid'?S.b*1.7:S.hh;puff(S.x-Math.sin(S.a)*n,S.y-Math.cos(S.a)*n,2,{a:S.a+Math.PI,sp:.22,v:430,vx:S.vx*.5,vy:S.vy*.5,r:7*S.s+3,col:S.kd.col,g:0,life:.5,grow:1.4});
-    if(!S.ink){pop('沒'+S.kd.juice+'了！',S.x,S.y+120,'#ffb3a6',42);tone(300,90,.3,.2,'square')}}
+    if(!S.ink){pop(say(T.dry),S.x,S.y+120,'#ffb3a6',42);tone(300,90,.3,.2,'square')}}
   S.vx+=(ax-S.vx*.55)*dt;S.vy+=(ay-S.vy*.12)*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;
   if(!pad.on)S.ink=Math.min(1,S.ink+P.refill*dt);
-  if(S.y>P.roof&&!S.out){S.out=true;S.shake=calm?0:.7;noise(1200,.4,.5);puff(S.x,P.roof,30,{v:420,r:10,col:'#b8402c',g:-900,life:1,grow:0});pop('衝破屋頂！',S.x,S.y+150,'#ffe08a',52)}
-  for(const[k,txt]of[['moon','飛到月亮了！'],['mars','火星到了！'],['ufo','外星人也想吃！']])if(S.y>SKY[k]&&!S.seen[k]){S.seen[k]=true;pop(txt,0,215,'#ffe08a',44);S.pops.at(-1).ride=true;tone(660,1320,.25,.14,'triangle');buzz(25)}
+  if(S.y>P.roof&&!S.out){S.out=true;S.shake=calm?0:.7;noise(1200,.4,.5);puff(S.x,P.roof,30,{v:420,r:10,col:'#b8402c',g:-900,life:1,grow:0});pop(T.roof,S.x,S.y+150,'#ffe08a',52)}
+  for(const[k,txt]of[['moon',T.moon],['mars',T.mars],['ufo',T.ufo]])if(S.y>SKY[k]&&!S.seen[k]){S.seen[k]=true;pop(txt,0,215,'#ffe08a',44);S.pops.at(-1).ride=true;tone(660,1320,.25,.14,'triangle');buzz(25)}
   S.peak=Math.max(S.peak,S.y);S.vmax=Math.max(S.vmax,Math.hypot(S.vx,S.vy));
   if(S.vy<0&&S.y<=P.gate&&S.y>P.gate-230){const w=FAM.find(f=>Math.abs(wrap(S.x-f.D))<P.gateHalf);if(w)return hand(w)}
   if(S.vy<0&&S.y<S.hh*1.1)crash();
@@ -210,7 +228,7 @@ function grab(dt){
     if(!pad.drag&&Math.hypot(mx,my)>9)pad.drag=true;
     if(!pad.drag&&S.t>P.turn){pad.held+=dt;if(pad.held>P.growWait)pad.bg=Math.min(S.w.max,pad.bg+P.grow*dt)}
     S.tx=pad.bx+mx*.8;S.tg=pad.bg-my*1.1}
-  if(!S.told&&S.t>P.turn*.8){S.told=true;pop('長按越開越大，放手夾！',S.D,S.w.tip+190,'#ffe08a',34)}
+  if(!S.told&&S.t>P.turn*.8){S.told=true;pop(T.hold,S.D,S.w.tip+190,'#ffe08a',34)}
   S.tx=cl(S.tx,S.D-170,S.D+170);S.tg=cl(S.tg,22,S.w.max);
   // 按住＝張開，放手＝夾；太早放手可以再按住重新張開
   if(pad.on){S.rel=0;S.rg=S.gap}else{if(S.rel===0)tone(900,500,.06,.12,'square');S.rel+=dt}
@@ -237,7 +255,7 @@ function end(dt){
     const y=mix(S.ey,rest,sm(t/time));S.x+=(S.hx-S.x)*(1-Math.exp(-dt*20));
     const q=S.bq=sm((t-1.15)/.5),mx=S.D-134*S.dir,my=75;S.hy=mix(0,my-rest,q);if(q){S.hx=mix(S.hx0??=S.hx,mx,q);S.x=S.hx}else S.hx0=S.hx;
     S.y=y+S.hy;S.sq=1-sm((t-1.6)/.2);S.a=k==='rescue'?Math.sin(t*38)*.16*Math.max(0,1-t):Math.sin(t*14)*.06*Math.max(0,1-t);
-    if(t>1.7&&!S.yum){S.yum=true;tone(500,700,.09,.2,'triangle');tone(500,760,.09,.2,'triangle',.18);pop('好呷！',S.D-105*S.dir,200,'#fff',40)}
+    if(t>1.7&&!S.yum){S.yum=true;tone(500,700,.09,.2,'triangle');tone(500,760,.09,.2,'triangle',.18);pop(T.yum,S.D-105*S.dir,200,'#fff',40)}
     if(t>2.35){S.ph='replay';S.t=0;S.parts=[];S.pops=[];S.rung=false;noise(500,.5,.25)}
   }else if(k==='tight'){
     const tx=S.D+(S.w.id==='dad'||S.w.id==='mom'?172:150)*S.dir,ty=victim().id==='dog'?95:126,q=cl((t-.08)/.75,0,1);
@@ -247,23 +265,12 @@ function end(dt){
   }else{
     if(k==='loose')S.gap+=(8-S.gap)*(1-Math.exp(-dt/.05))*(t>.12?1:0);
     if(!S.splat){S.vy-=(k==='loose'?900:P.g*1.4)*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;if(k==='off')S.a+=8*dt*Math.sign(S.vx);
-      if(S.y<(k==='loose'?0:30)){if(k==='loose')splash();else{S.splat=true;noise(600,.35,.5);pop('啪嘰！',S.x,170,'#fff',40);puff(S.x,20,20,{a:0,sp:1.2,v:330,r:7,col:'#f4e2ff',g:-800,life:.8,grow:0})}}}
+      if(S.y<(k==='loose'?0:30)){if(k==='loose')splash();else{S.splat=true;noise(600,.35,.5);pop(T.splat,S.x,170,'#fff',40);puff(S.x,20,20,{a:0,sp:1.2,v:330,r:7,col:'#f4e2ff',g:-800,life:.8,grow:0})}}}
     if(t>(k==='pot'||k==='crash'?1.3:1.9))sheet();
   }
 }
 
 // ---------- 點菜單評分 ----------
-const TXT={
-  early:['早早定位','{w}的{t}早就擺好，{n}自己掉進來，超從容。'],
-  good:['夾到了','位置對了、寬度也對了，穩穩送進嘴裡。'],
-  rescue:['最後一刻救回來','都快掉下去了，{w}硬是在最後把它撈回來。'],
-  tight:['夾太緊','{w}的{t}張得比{n}還窄，它直接彈到{v}臉上。'],
-  loose:['夾太鬆','{t}張太開，{n}從中間滑過去，湯噴了一臉。'],
-  soon:['夾太早','{t}先合起來了，{n}撞到尖端就彈走。早放手沒關係，記得再按住張開。'],
-  late:['放太晚','{n}都穿過去了你還沒放手，直接掉進碗裡。'],
-  off:['夾歪了','寬度先不說，{w}的{t}根本沒對到{n}。'],
-  crash:['墜毀在桌上','還沒飛到家人那邊就掉下來了，{j}省著點噴。'],
-  pot:['又掉回鍋裡','飛了一圈回到原點，再煮一下吧。']};
 function score(r){
   const inn=r.kind!=='crash'&&r.kind!=='pot',ok=['early','good','rescue'].includes(r.kind);
   const d=r.gap-r.b;
@@ -272,22 +279,21 @@ function score(r){
   const q=Object.fromEntries(Object.entries(pt).map(([k,v])=>[k,Math.round(v*25)]));
   const sum=q.h+q.v+q.t+q.w;const diff=inn?S.w.diff:1;return{q,ok,inn,d,diff,total:Math.round((ok?sum:sum/2)*diff)};
 }
-const victim=()=>({sis:{id:'dog',n:'狗狗',say:'汪！賺到！'},mom:{id:'sis',n:'妹妹',say:'啊！我的臉！'},dad:{id:'gpa',n:'阿公',say:'哎唷！'},gpa:{id:'uncle',n:'隔壁桌阿伯',say:'啊！我的臉！'}})[S.w.id];
+const victim=()=>{const id={sis:'dog',mom:'sis',dad:'gpa',gpa:'uncle'}[S.w.id];return{id,n:T.who[id],say:T.say[id]}};
 function sheet(){
   if(S.done)return;S.done=true;S.thr=0;
-  const r=S.res,z=score(r),mm=v=>(v/10).toFixed(1)+' 公分';S.score=z;
-  $('ttl').textContent=TXT[r.kind][0]+(r.perfect?'，剛剛好！':'');$('say').textContent=TXT[r.kind][1].replace(/\{(.)\}/g,(_,k)=>({n:S.kd.n,j:S.kd.juice,w:S.w.n,t:S.w.tool,v:victim().n})[k]);
-  if(r.kind==='tight'&&r.b*S.w.tight>S.w.max)$('say').textContent=`${S.w.n}的${S.w.tool}開到最大也裝不下這麼大的${S.kd.n}，下次換別人夾。`;
-  const tt=!z.inn?'沒進場':z.ok?`提早 ${r.lead.toFixed(1)} 秒`:'沒對到';
-  const wt=!z.inn?'沒進場':Math.abs(z.d)<1?'分毫不差':(z.d<0?'太緊 ':'多出 ')+mm(Math.abs(z.d));
-  $('rows').innerHTML=[['飛行高度',(r.peak/1000).toFixed(2)+' 公尺',z.q.h],['最高速度',(r.speed/1000).toFixed(2)+' 公尺/秒',z.q.v],['餐具定位',tt,z.q.t],['寬度差距',wt,z.q.w]]
-    .map(([a,b,n])=>`<div class="row"><b>${a}</b><span>${b}</span><strong>${n}/25</strong><div class="bar"><i style="width:${n*4}%"></i></div></div>`).join('')+(z.inn?`<div class="row"><b>難度</b><span>${S.w.n}的${S.w.tool}</span><strong>×${S.w.diff.toFixed(1)}</strong></div>`:'');
+  const r=S.res,z=score(r),mm=v=>(v/10).toFixed(1)+T.cm;S.score=z;
+  $('ttl').textContent=T.end[r.kind][0]+(r.perfect?T.tail:'');$('say').textContent=up1(say(r.kind==='tight'&&r.b*S.w.tight>S.w.max?T.toobig:T.end[r.kind][1]));
+  const tt=!z.inn?T.none:z.ok?say(T.lead,{x:r.lead.toFixed(1)}):T.miss;
+  const wt=!z.inn?T.none:Math.abs(z.d)<1?T.exact:say(z.d<0?T.over:T.under,{x:mm(Math.abs(z.d))});
+  $('rows').innerHTML=[[(r.peak/1000).toFixed(2)+T.m,z.q.h],[(r.speed/1000).toFixed(2)+T.ms,z.q.v],[tt,z.q.t],[wt,z.q.w]].map((v,i)=>[T.rows[i],...v])
+    .map(([a,b,n])=>`<div class="row"><b>${a}</b><span>${b}</span><strong>${n}/25</strong><div class="bar"><i style="width:${n*4}%"></i></div></div>`).join('')+(z.inn?`<div class="row"><b>${T.diff}</b><span>${say(T.of)}</span><strong>×${S.w.diff.toFixed(1)}</strong></div>`:'');
   const w=$('wid');w.style.display=z.inn?'':'none';
   if(z.inn){const m=190,k=1.05,B=r.b*k,G=r.gap*k;w.setAttribute('viewBox','0 0 380 50');
-    w.innerHTML=`<rect x="${m-B/2}" y="4" width="${B}" height="42" rx="12" fill="${S.kd.fill}" stroke="#2a1712" stroke-width="2"/><g fill="#8a4a22"><rect x="${m-G/2-8}" y="0" width="8" height="50" rx="3"/><rect x="${m+G/2}" y="0" width="8" height="50" rx="3"/></g><g font-size="14" fill="#2a1712" font-weight="700"><text x="2" y="21">${S.kd.n}</text><text x="2" y="40">${mm(r.b)}</text><text x="378" y="21" text-anchor="end">${S.w.tool}</text><text x="378" y="40" text-anchor="end">${mm(r.gap)}</text></g>`}
+    w.innerHTML=`<rect x="${m-B/2}" y="4" width="${B}" height="42" rx="12" fill="${S.kd.fill}" stroke="#2a1712" stroke-width="2"/><g fill="#8a4a22"><rect x="${m-G/2-8}" y="0" width="8" height="50" rx="3"/><rect x="${m+G/2}" y="0" width="8" height="50" rx="3"/></g><g font-size="14" fill="#2a1712" font-weight="700"><text x="2" y="21">${up1(S.kd.n)}</text><text x="2" y="40">${mm(r.b)}</text><text x="378" y="21" text-anchor="end">${up1(S.w.tool)}</text><text x="378" y="40" text-anchor="end">${mm(r.gap)}</text></g>`}
   const rec=z.ok&&z.total>best;if(rec){best=z.total;save('hp.best3',best)}
-  const name=!z.ok?'沒夾到，總分減半':z.total>=105?'米其林三星':z.total>=80?'資深老饕':z.total>=55?'家常口味':'勉強入口';
-  $('rank').innerHTML=`<b style="font-size:18px;font-weight:900">${name}</b><br>${rec?'新紀錄！':'最高分 '+best}`;$('tot').textContent=z.total;
+  const name=T.rank[!z.ok?0:z.total>=105?4:z.total>=80?3:z.total>=55?2:1];
+  $('rank').innerHTML=`<b style="font-size:18px;font-weight:900">${name}</b><br>${rec?T.rec:say(T.best,{x:best})}`;$('tot').textContent=z.total;
   $('slip').classList.add('on');
 }
 
@@ -306,12 +312,13 @@ addEventListener('keyup',e=>{const k=KEY[e.key];if(!k)return;keys[k]=false;if(!(
 function keyPad(dt){const x=(keys.r?1:0)-(keys.l?1:0),y=(keys.d?1:0)-(keys.u?1:0);if(S.ph==='catch'){pad.on=!!keys.s;S.tx+=x*200*dt;S.tg-=y*150*dt}else{pad.on=true;pad.x=cl(pad.x+x*3*dt,-1,1);pad.y=cl(pad.y+y*3*dt,-1,1)}}
 let ready=false;$('go').onclick=()=>ready?start():location.reload();
 $('again').onclick=start;
-const lab=()=>{$('snd').textContent=mute?'聲音：關':'聲音：開'};lab();
 $('snd').onclick=()=>{mute=!mute;save('hp.mute',mute?1:0);lab()};
 
 // ---------- 繪圖 ----------
 const E=(x,y,a,b=a,r=0)=>{c.beginPath();c.ellipse(x,y,a,b,r,0,7)},F=s=>{c.fillStyle=s;c.fill()},L=(s,w)=>{c.strokeStyle=s;c.lineWidth=w;c.stroke()},R=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
-const font=(s,w=900)=>c.font=`${w} ${s}px "Noto Sans TC","PingFang TC",sans-serif`;
+const FF={zh:'',en:'',ja:'"Hiragino Sans","Noto Sans JP",',ko:'"Apple SD Gothic Neo","Noto Sans KR",'},font=(s,w=900)=>c.font=`${w} ${s}px ${FF[lng]}"Noto Sans TC","PingFang TC",sans-serif`;
+// 字太長就縮小字級，不讓它超出 max
+const fitFont=(t,s,max)=>{font(s);const w=c.measureText(t).width;if(w>max)font(s=Math.max(9,s*max/w));return s};
 // 圖片素材（art/*.webp）。w：圖片寬度是料身寬度的幾倍；ox、oy：料身中心在圖片裡的位置
 const ART={},loadArt=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(ART[n]=i);i.onerror=no;i.src=`art/${n}.webp`});
 const SPR={squid:{w:1.8,ox:.5,oy:.314},sausage:{w:1.02,ox:.5,oy:.503},ball:{w:1,ox:.5,oy:.5,e:[0,.1,.17,.12]},blood:{w:1,ox:.5,oy:.5,e:[-.09,-.3,.17,.12]},corn:{w:1,ox:.5,oy:.5,e:[0,.2,.17,.12]},scal:{w:1,ox:.5,oy:.5,e:[-.02,.02,.12,.1]}};
@@ -383,10 +390,11 @@ function wall(){
     c.save();c.beginPath();c.rect(-W,y0,W*3,H*3);c.clip();c.strokeStyle='#0f736d';c.lineWidth=2;c.beginPath();const px=((cx*.6)%60+60)%60,py=((cy*.6)%60+60)%60;
     for(let x=-px-120;x<W+120;x+=60){c.moveTo(x,-H);c.lineTo(x,H*2)}for(let y=GY()%60+py-180;y<H+120;y+=60){c.moveTo(-W,y);c.lineTo(W*2,y)}c.stroke();c.restore();
     if(top>-60){c.fillStyle='#8e2418';c.fillRect(-W,top-8,W*3,30);c.fillStyle='#c23a2b';for(let x=-(((cx%44)+44)%44)-88;x<W+88;x+=44){E(x,top-8,22,16);c.fill()}}}
-  font(17,900);c.textAlign='left';const st=cy>P.roof?1000:500;for(let m=Math.max(st,Math.floor((cy-300)/st)*st);m<cy+H;m+=st){const y=Y(m);if(y<-20||y>GY()+10)continue;c.fillStyle='#ffffff40';c.fillRect(-W,y,W*3,3);c.fillStyle='#fff';c.fillText((m/1000).toFixed(1)+' 公尺',12,y-8)}
+  font(17,900);c.textAlign='left';const st=cy>P.roof?1000:500;for(let m=Math.max(st,Math.floor((cy-300)/st)*st);m<cy+H;m+=st){const y=Y(m);if(y<-20||y>GY()+10)continue;c.fillStyle='#ffffff40';c.fillRect(-W,y,W*3,3);c.fillStyle='#fff';c.fillText((m/1000).toFixed(1)+T.m,12,y-8)}
   for(const[x,y]of[[-260,640],[60,980],[330,1300],[640,820],[-120,1560],[520,1700],[880,1200]])lantern(X(x),Y(y));
-  const menu=['小管','貢丸','米血','魚餃','高麗菜'];font(20);c.textAlign='center';
-  if(S.ph!=='ready')menu.forEach((s,i)=>{const x=X(-150+i*190),y=Y(430);if(x<-40||x>W+40||y<-140||y>H)return;R(x-19,y-14,38,[...s].length*25+18,3);F('#fff3dc');c.fillStyle='#d5301f';[...s].forEach((q,j)=>c.fillText(q,x,y+12+j*25))});
+  font(20);c.textAlign='center';
+  if(S.ph!=='ready')T.menu.forEach((s,i)=>{const x=X(-150+i*190),y=Y(430);if(x<-40||x>W+40||y<-140||y>H)return;if(lng==='en'){const w=c.measureText(s).width+24;R(x-w/2,y-4,w,38,3);F('#fff3dc');c.fillStyle='#d5301f';c.fillText(s,x,y+22);return}
+    R(x-19,y-14,38,[...s].length*25+18,3);F('#fff3dc');c.fillStyle='#d5301f';[...s].forEach((q,j)=>c.fillText(q,x,y+12+j*25))});
 }
 function tableTop(){const y=Y(0);if(y>H+20)return;c.fillStyle='#b9662f';c.fillRect(-W,y,W*3,H*2);c.fillStyle='#e19a55';c.fillRect(-W,y,W*3,16);c.fillStyle='#a45524';for(let i=0;i<5;i++)c.fillRect(-W,y+52+i*46,W*3,3)}
 function pot(){const x=X(0),y=Y(0),j=S.ph==='boil'&&!calm?Math.sin(S.time*70)*3*S.t*2:0;if(x<-140||x>W+140)return;
@@ -498,11 +506,11 @@ function drawReplay(){
   // 轉播黑邊與字幕
   c.fillStyle='#1c1220';c.fillRect(0,0,W,62);c.fillRect(0,H-104,W,104);
   if(t%1<.6||calm){E(24,32,7);F('#ff4a36')}
-  font(19);c.textAlign='left';c.fillStyle='#fff';c.fillText('慢動作回放',40,39);
-  c.textAlign='right';font(14);c.fillText('點一下看分數',W-16,38);
+  font(19);c.textAlign='left';c.fillStyle='#fff';c.fillText(T.replay,40,39);
+  c.textAlign='right';font(14);c.fillText(T.tap,W-16,38);
   c.textAlign='center';
-  if(hit){const q=(S.hh+off)/(2*S.hh);font(23);c.fillStyle='#ffe08a';c.fillText(q>.72?'夾在最上面，差點溜走！':q<.28?'一進來就夾住！':'正中腰身！',W/2,H-62);font(15);c.fillStyle='#fff';c.fillText(`${S.kd.n}身長 ${(S.hh/5).toFixed(1)} 公分，夾點離底 ${((S.hh+off)/10).toFixed(1)} 公分`,W/2,H-32)}
-  else{font(19);c.fillStyle='#fff';c.fillText(`${S.kd.n}返場，${f.n}的${f.tool}${late?'來得及嗎？':'就定位'}`,W/2,H-46)}
+  if(hit){const q=(S.hh+off)/(2*S.hh),l=say(T.size,{a:(S.hh/5).toFixed(1)+T.cm,b:((S.hh+off)/10).toFixed(1)+T.cm});font(23);c.fillStyle='#ffe08a';c.fillText(T.q[q>.72?0:q<.28?2:1],W/2,H-62);fitFont(l,15,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-32)}
+  else{const l=say(late?T.retLate:T.ret);fitFont(l,19,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-46)}
 }
 function utensil(f,x,y,g,on,front){
   // 手停在桌緣上方；送進嘴裡時手不再往下，餐具看起來變短
@@ -533,11 +541,12 @@ function disc(){
   font(15);c.fillStyle='#fff3dc';c.textAlign='center';
   const side=W/2>165?1:0,hx=side?(W/2-90)/2:0;
   if(S.ph==='end')return;
-  if(ca){c.fillText('左右微調',hx,d.y-14);if(S.tg>=S.w.max-1){c.fillStyle='#ffe08a';c.fillText('已開到最大',hx,d.y+8)}else c.fillText('往上更開',hx,d.y+8);c.fillStyle='#fff3dc';c.fillText('往下收窄',hx,d.y+30);if(S.ph==='catch'&&!pad.on)c.fillStyle='#ffe08a';c.fillText(pad.on?'放手':'按住',W-hx,d.y-4);c.fillText(pad.on?'就夾':'張開',W-hx,d.y+16)}
-  else{c.fillText('往哪拖',hx,d.y-4);c.fillText('往哪噴',hx,d.y+16);c.fillText(S.kd.juice,W-hx,d.y-4);c.fillText(Math.round((S.ink??1)*100)+'%',W-hx,d.y+16)}
+  const put=(t,x,y,col='#fff3dc')=>{c.fillStyle=col;fitFont(t,15,W/2-98);c.fillText(t,x,y)};
+  if(ca){const g=pad.on?T.drop:T.press,m=S.tg>=S.w.max-1,k=S.ph==='catch'&&!pad.on?'#ffe08a':'#fff3dc';put(T.side,hx,d.y-14);put(m?T.max:T.wide,hx,d.y+8,m?'#ffe08a':'#fff3dc');put(T.narrow,hx,d.y+30);put(g[0],W-hx,d.y-4,k);put(g[1],W-hx,d.y+16,k)}
+  else{put(T.aim[0],hx,d.y-4);put(T.aim[1],hx,d.y+16);put(up1(S.kd.juice),W-hx,d.y-4);put(Math.round((S.ink??1)*100)+'%',W-hx,d.y+16)}
 }
 function goal(){
-  const y=Y(P.gate),vis=y>40&&y<GY()-60,tag=(f,x,yy)=>{font(20);c.fillText(f.n,x,yy);font(14);c.fillText(f.tool+'，'+f.note+' ×'+f.diff.toFixed(1),x,yy+20)};
+  const y=Y(P.gate),vis=y>40&&y<GY()-60,tag=(f,x,yy)=>{font(20);c.fillText(f.n,x,yy);const l=say(T.tag,{t:f.tool,o:f.note,x:f.diff.toFixed(1)});fitFont(l,14,P.gateHalf*2-4);c.fillText(l,x,yy+20)};
   c.textAlign='center';c.lineJoin='round';
   const arrow=(x,yy,a,col,t1,t2)=>{c.save();c.translate(x,yy);E(0,0,27);F(col);c.rotate(a);c.beginPath();c.moveTo(18,0);c.lineTo(-6,-13);c.lineTo(-6,13);F('#fff');c.restore();
     c.strokeStyle='#083c3a';c.lineWidth=4;font(17);c.strokeText(t1,x,yy+46);c.fillStyle='#fff';c.fillText(t1,x,yy+46);font(14);c.strokeText(t2,x,yy+64);c.fillText(t2,x,yy+64)};
@@ -547,11 +556,11 @@ function goal(){
     if(f!==under){if(to(f)<0){if(!l||to(f)>to(l))l=f}else if(!rr||to(f)<to(rr))rr=f}
     if(vis&&x>-160&&x<W+160){c.save();c.setLineDash([14,10]);c.lineDashOffset=-S.time*40;E(x,y,P.gateHalf,26);L('#ffe08a',6);c.restore();c.fillStyle='#ffe08a';tag(f,x,y+54);
       const n=calm?0:Math.sin(S.time*7)*6;if(FAM.every(o=>Math.abs(to(f))<=Math.abs(to(o))))for(const s of[-1,1]){c.save();c.translate(x+s*(P.gateHalf-14),y-52+n);E(0,0,22);F('#d5301f');c.beginPath();c.moveTo(0,14);c.lineTo(-11,-5);c.lineTo(11,-5);F('#fff');c.restore()}}}
-  const ay=vis?Math.max(100,y-120):cl(y,130,GY()-150),far=f=>'還差 '+Math.round((Math.abs(to(f))-P.gateHalf)/10)+' 公分';
+  const ay=vis?Math.max(100,y-120):cl(y,130,GY()-150),far=f=>say(T.far,{x:Math.round((Math.abs(to(f))-P.gateHalf)/10)+T.cm});
   if(l)arrow(46,ay,Math.PI,'#d5301f',l.n,far(l));if(rr)arrow(W-46,ay,0,'#d5301f',rr.n,far(rr));
   const ux=cl(X(S.x),130,W-130);
-  if(under){if(!vis)arrow(ux,y>0?GY()-58:110,y>0?Math.PI/2:-Math.PI/2,'#d5301f',(y>0?'正下方：':'正上方：')+under.n,under.tool+' ×'+under.diff.toFixed(1))}
-  else arrow(ux,GY()-58,Math.PI/2,'#5c4a63','正下方：'+(Math.abs(wrap(S.x))<120?'火鍋':'空桌'),'這裡沒人接');
+  if(under){if(!vis)arrow(ux,y>0?GY()-58:110,y>0?Math.PI/2:-Math.PI/2,'#d5301f',say(y>0?T.below:T.above,{x:under.n}),up1(under.tool)+' ×'+under.diff.toFixed(1))}
+  else arrow(ux,GY()-58,Math.PI/2,'#5c4a63',say(T.below,{x:Math.abs(wrap(S.x))<120?T.pot:T.table}),T.nobody);
 }
 function draw(){
   if(!ready)return;
@@ -574,15 +583,15 @@ function draw(){
     for(let i=0;i<9;i++){E(i*W/8,14-(1-tr)*130+Math.sin(S.time*1.5+i*2)*8,58,44);F('#f4fffb')}
     const x=X(S.x);if(tr===1&&Y(S.y)<20){const n=Math.sin(S.time*14)*5;c.beginPath();c.moveTo(x-17,72+n);c.lineTo(x+17,72+n);c.lineTo(x,98+n);F('#d5301f')}
   }
-  for(const p of S.pops){const px=X(p.ride?S.x:p.x),py=Y(p.ride?S.y+p.y:p.y);const k=p.t<.14?p.t/.14*1.15:1+.15*Math.max(0,1-(p.t-.14)/.1);c.save();c.globalAlpha=cl((1.25-p.t)*4,0,1);const w=[...p.txt].length*p.size*.5+14;c.translate(W>2*w?cl(px,w,W-w):W/2,Math.max(p.size+70,py-p.t*22));c.scale(k,k);c.rotate(-.05);font(p.size);c.textAlign='center';c.lineJoin='round';c.strokeStyle='#2a1712';c.lineWidth=p.size*.2;c.strokeText(p.txt,0,0);c.fillStyle=p.col;c.fillText(p.txt,0,0);c.restore()}
+  for(const p of S.pops){const px=X(p.ride?S.x:p.x),py=Y(p.ride?S.y+p.y:p.y);const k=p.t<.14?p.t/.14*1.15:1+.15*Math.max(0,1-(p.t-.14)/.1);c.save();c.globalAlpha=cl((1.25-p.t)*4,0,1);const z=fitFont(p.txt,p.size,W-36),w=c.measureText(p.txt).width/2+14;c.translate(W>2*w?cl(px,w,W-w):W/2,Math.max(p.size+70,py-p.t*22));c.scale(k,k);c.rotate(-.05);c.textAlign='center';c.lineJoin='round';c.strokeStyle='#2a1712';c.lineWidth=z*.2;c.strokeText(p.txt,0,0);c.fillStyle=p.col;c.fillText(p.txt,0,0);c.restore()}
   c.restore();
-  if(S.ph==='fly'){font(26);c.textAlign='left';c.lineWidth=6;c.strokeStyle='#083c3a';c.fillStyle='#fff';const s=(S.y/1000).toFixed(2)+' 公尺',v=(S.vy<0?'下降 ':'上升 ')+Math.abs(Math.round(S.vy/10)),bad=S.vy<-450;c.lineJoin='round';c.strokeText(s,14,42);c.fillText(s,14,42);c.textAlign='right';c.fillStyle=bad?'#ffb3a6':'#fff';c.strokeText(v,W-14,42);c.fillText(v,W-14,42)}
+  if(S.ph==='fly'){font(26);c.textAlign='left';c.lineWidth=6;c.strokeStyle='#083c3a';c.fillStyle='#fff';const s=(S.y/1000).toFixed(2)+T.m,v=say(S.vy<0?T.down:T.up,{x:Math.abs(Math.round(S.vy/10))}),bad=S.vy<-450;c.lineJoin='round';c.strokeText(s,14,42);c.fillText(s,14,42);c.textAlign='right';c.fillStyle=bad?'#ffb3a6':'#fff';c.strokeText(v,W-14,42);c.fillText(v,W-14,42)}
   if(S.ph!=='ready')disc();
 }
 let prev=0;
 function frame(now){const dt=Math.min(.034,(now-prev)/1000||0);prev=now;if(!game.stop){for(let i=0;i<2;i++)step(dt/2);draw()}requestAnimationFrame(frame)}
-const game=window.game={FAM,S,P,KINDS,pad,step,draw,start,press,move,score,stop:false};
-Promise.all([...Object.keys(SPR),'pot',...Object.keys(PA),...Object.keys(PA).map(n=>n+'_m'),...FAM.map(f=>f.id+'_b')].map(loadArt)).then(()=>{ready=true;$('go').textContent='開鍋'},()=>{$('go').textContent='圖片沒載到，點我重試'}).finally(()=>{$('go').disabled=false});
+const game=window.game={setLang,FAM,S,P,KINDS,pad,step,draw,start,press,move,score,stop:false};
+Promise.all([...Object.keys(SPR),'pot',...Object.keys(PA),...Object.keys(PA).map(n=>n+'_m'),...FAM.map(f=>f.id+'_b')].map(loadArt)).then(()=>{ready=true;state='go'},()=>{state='retry'}).finally(()=>{$('go').textContent=T[state];$('go').disabled=false});
 requestAnimationFrame(frame);
 }
 </script>
