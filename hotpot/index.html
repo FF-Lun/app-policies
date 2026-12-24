@@ -482,14 +482,19 @@ function disc(){
 function goal(){
   const y=Y(P.gate),vis=y>40&&y<GY()-60,tag=(f,x,yy)=>{font(20);c.fillText(f.n,x,yy);font(14);c.fillText(f.tool+'，'+f.note+' ×'+f.diff.toFixed(1),x,yy+20)};
   c.textAlign='center';c.lineJoin='round';
-  const arrow=(f,x,yy,a)=>{c.save();c.translate(x,yy);E(0,0,27);F('#d5301f');c.rotate(a);c.beginPath();c.moveTo(18,0);c.lineTo(-6,-13);c.lineTo(-6,13);F('#fff');c.restore();font(17);c.fillStyle='#fff';c.fillText(f.n,x,yy+46);font(14);c.fillText('×'+f.diff.toFixed(1),x,yy+63)};
-  let l=null,rr=null;
+  const arrow=(x,yy,a,col,t1,t2)=>{c.save();c.translate(x,yy);E(0,0,27);F(col);c.rotate(a);c.beginPath();c.moveTo(18,0);c.lineTo(-6,-13);c.lineTo(-6,13);F('#fff');c.restore();
+    c.strokeStyle='#083c3a';c.lineWidth=4;font(17);c.strokeText(t1,x,yy+46);c.fillStyle='#fff';c.fillText(t1,x,yy+46);font(14);c.strokeText(t2,x,yy+64);c.fillText(t2,x,yy+64)};
+  // under：現在正對著誰；左右箭頭永遠指向兩側最近的家人，並顯示還差多遠
+  const under=FAM.find(f=>Math.abs(S.x-f.D)<P.gateHalf);let l=null,rr=null;
   for(const f of FAM){const x=X(f.D);
-    if(x<30){if(!l||x>X(l.D))l=f}else if(x>W-30){if(!rr||x<X(rr.D))rr=f}
-    else if(!vis)arrow(f,cl(x,110,W-110),y>0?GY()-70:110,y>0?Math.PI/2:-Math.PI/2);
+    if(f!==under){if(f.D<S.x){if(!l||f.D>l.D)l=f}else if(!rr||f.D<rr.D)rr=f}
     if(vis&&x>-160&&x<W+160){c.save();c.setLineDash([14,10]);c.lineDashOffset=-S.time*40;E(x,y,P.gateHalf,26);L('#ffe08a',6);c.restore();c.fillStyle='#ffe08a';tag(f,x,y+54);
       const n=calm?0:Math.sin(S.time*7)*6;if(FAM.every(o=>Math.abs(S.x-f.D)<=Math.abs(S.x-o.D)))for(const s of[-1,1]){c.save();c.translate(x+s*(P.gateHalf-14),y-52+n);E(0,0,22);F('#d5301f');c.beginPath();c.moveTo(0,14);c.lineTo(-11,-5);c.lineTo(11,-5);F('#fff');c.restore()}}}
-  const ay=vis?Math.max(100,y-120):cl(y,130,GY()-150);if(l)arrow(l,42,ay,Math.PI);if(rr)arrow(rr,W-42,ay,0);
+  const ay=vis?Math.max(100,y-120):cl(y,130,GY()-150),far=f=>'還差 '+Math.round((Math.abs(f.D-S.x)-P.gateHalf)/10)+' 公分';
+  if(l)arrow(46,ay,Math.PI,'#d5301f',l.n,far(l));if(rr)arrow(W-46,ay,0,'#d5301f',rr.n,far(rr));
+  const ux=cl(X(S.x),130,W-130);
+  if(under){if(!vis)arrow(ux,y>0?GY()-58:110,y>0?Math.PI/2:-Math.PI/2,'#d5301f',(y>0?'正下方：':'正上方：')+under.n,under.tool+' ×'+under.diff.toFixed(1))}
+  else arrow(ux,GY()-58,Math.PI/2,'#5c4a63','正下方：'+(Math.abs(S.x)<120?'火鍋':'空桌'),'這裡沒人接');
 }
 function draw(){
   const q=cv.width/W;c.setTransform(q,0,0,q,0,0);
