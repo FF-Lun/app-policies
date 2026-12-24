@@ -448,13 +448,18 @@ function drawReplay(){
   // 黃昏天空、遠方調味罐天際線、桌面
   const sky=c.createLinearGradient(0,0,0,H-140);sky.addColorStop(0,'#27306e');sky.addColorStop(.55,'#c4587c');sky.addColorStop(1,'#ffb884');c.fillStyle=sky;c.fillRect(-W,-H,W*3,H*3);
   E(W*.8,H-190,62);F('#ffe2a8');
-  const base=H-140;c.fillStyle='#8c3f68';for(const[x,w,h,n]of[[30,46,150,16],[120,58,96,40],[210,38,190,12],[300,66,110,46],[390,42,160,14],[470,60,90,42],[-60,60,110,40],[560,44,170,14],[660,60,100,40]]){R(x+g,base-h,w,h+10,10);c.fill();R(x+g+w/2-n/2,base-h-26,n,34,4);c.fill()}
-  c.fillStyle='#8f4a22';c.fillRect(-W,base,W*3,H*2);c.fillStyle='#d98a4e';c.fillRect(-W,base,W*3,12);
-  // 家人坐在蒸籠塔上，餐具水平伸出
-  const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.47,hx=gx-L0,fx=Math.max(hx-78,44);
-  for(let y=gy+70;y<base+14;y+=36){R(fx-66,y,132,33,7);F('#d9a867');c.fillStyle='#b27c3f';c.fillRect(fx-66,y+22,132,6);c.fillStyle='#f0cd95';c.fillRect(fx-60,y+5,120,4)}
+  const base=Math.min(H-140,H*.47+158);c.fillStyle='#8c3f68';for(const[x,w,h0,n]of[[30,46,150,16],[120,58,96,40],[210,38,190,12],[300,66,110,46],[390,42,160,14],[470,60,90,42],[-60,60,110,40],[560,44,170,14],[660,60,100,40]]){const h=h0*.72;R(x+g,base-h,w,h+10,10);c.fill();R(x+g+w/2-n/2,base-h-26,n,34,4);c.fill()}
+  // 家人坐在桌邊的椅子上，手越過桌緣，餐具水平伸到桌面上方
+  const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.47,hx=gx-L0,fx=Math.max(hx-78,44),edge=fx+42;
+  c.fillStyle='#6b3350';c.fillRect(-W,base+8,W*3,H*2);
+  for(const[a,w]of[[-60,13],[-20,9],[14,9]]){R(fx+a-14,gy+4,w,H,5);F('#7a3f1d')}R(fx-80,gy-8,96,22,10);F('#8f4a22');R(fx-80,gy+48,96,14,6);F('#8f4a22');
   const[skin,shirt]={sis:['#ffdcc0','#ff9dbb'],mom:['#ffd9b8','#f0705a'],dad:['#ffd0a6','#ffc94d'],gpa:['#efb98d','#e8e2d0']}[f.id];
-  c.save();c.beginPath();c.rect(-W,-H,W*3,H+gy+74);c.clip();face(f.id,fx,gy-62,hit?(t>RT.hit+.5?'yum':res.kind==='rescue'?'wow':'calm'):res.kind==='rescue'?'wow':'look');c.restore();
+  c.beginPath();c.moveTo(fx-40,gy+10);c.quadraticCurveTo(fx-58,gy+60,fx-54,base+72);c.lineTo(fx+46,base+72);c.quadraticCurveTo(fx+54,gy+60,fx+40,gy+10);c.closePath();F(shirt);
+  face(f.id,fx,gy-62,hit?(t>RT.hit+.5?'yum':res.kind==='rescue'?'wow':'calm'):res.kind==='rescue'?'wow':'look');
+  // 餐桌：左緣就在這位家人面前，碗在料的正下方
+  R(fx-72,base+78,130,16,7);F('#8f4a22');R(fx-54,base+36,170,46,22);F({sis:'#5a7fd0',mom:'#4a5a8c',dad:'#3d5a80',gpa:'#6a6258'}[f.id]);
+  R(edge+110,base+20,26,H,4);F('#74390f');R(edge,base,W*3,30,12);F('#a9582a');R(edge,base,W*3,13,6);F('#e19a55');
+  c.beginPath();c.moveTo(gx-54,base-36);c.lineTo(gx+54,base-36);c.quadraticCurveTo(gx+44,base+1,gx+22,base+1);c.lineTo(gx-22,base+1);c.quadraticCurveTo(gx-44,base+1,gx-54,base-36);F('#fff8ea');c.fillStyle=UC[f.id][3];c.fillRect(gx-49,base-26,98,5);E(gx,base-36,54,7);F('#f08a3c');
   // 餐具張開量：早早定位＝一開始就用玩家的寬度等著；最後救回＝快到了才甩過來
   const late=res.kind==='rescue',ex=Math.max(8,(res.gap-b)/2),wide=late?mix(46,ex,sm((t-RT.hit+.6)/.45)):ex;
   const open=mix(wide,0,shut),half=b*z*.17,dep=half+open*z*.75,sw=late?mix(-34,0,sm((t-RT.hit+.6)/.45)):0;
@@ -469,7 +474,7 @@ function drawReplay(){
   const fall=1-(1-cl(t/RT.hit,0,1))**2,x=gx+cl(S.xin,-120,120)*dir*.7*(1-fall)+bob*.5,y=gy+off*z-(1-fall)*(H*.47+S.hh*z)+(hit?4:0)+Math.abs(bob)*.4;
   const lean=(cl(S.xin,-120,120)*dir/120)*.22*(1-fall)+bob*.008,burn=hit?Math.max(0,1-(t-RT.hit)/.25):1;
   const cloud=sm((t-.7)/1.6),fade=1-.55*sm((t-RT.hit)/1.6);
-  for(let i=0;i<13;i++){const k=(i-6)/6,w=calm?0:Math.sin(t*2+i)*6;c.globalAlpha=.85*cloud*fade;E(gx+k*(60+190*cloud),base+6-w-(1-Math.abs(k))*26*cloud,(26+20*((i*7)%3))*(.4+.6*cloud),(20+14*((i*5)%3))*(.4+.6*cloud));F(i%2?'#ffe9d2':'#ffd2b8')}c.globalAlpha=1;
+  for(let i=0;i<13;i++){const k=(i-6)/6,w=calm?0:Math.sin(t*2+i)*6;c.globalAlpha=.6*cloud*fade;E(Math.max(edge+34,gx+k*(60+190*cloud)),base-8-w*.5-(1-Math.abs(k))*22*cloud,(16+9*((i*7)%3))*(.4+.6*cloud),(12+6*((i*5)%3))*(.4+.6*cloud));F(i%2?'#ffe9d2':'#ffd2b8')}c.globalAlpha=1;
   arm(-1);
   if(burn>0){const n=(S.kind==='squid'?S.b*1.75:S.hh*.96)*z,len=(150+Math.sin(t*50)*14)*burn;c.save();c.translate(x,y);c.rotate(lean);
     for(const[w,l,col]of[[.42,1,S.kd.col],[.27,.72,'#ffffffa0'],[.13,.42,'#fff']]){c.beginPath();c.moveTo(-b*z*w*.6,n);c.quadraticCurveTo(-b*z*w,n+len*l*.45,0,n+len*l);c.quadraticCurveTo(b*z*w,n+len*l*.45,b*z*w*.6,n);F(col)}c.restore()}
