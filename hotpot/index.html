@@ -44,7 +44,7 @@ h1{margin:0;color:#fff;text-align:center;font:900 clamp(40px,13vw,56px)/1.05 "No
 <canvas id="c" aria-label="火鍋夾小管遊戲畫面"></canvas>
 <div id="start">
   <div><h1>火鍋夾小管</h1>
-  <p class="how">圓盤往哪拖就往哪噴，料往反方向飛。<br>穿過誰的圈，就由誰來夾；按住張開，放手夾。<br>先看料有多粗，再決定飛向誰！</p></div>
+  <p class="how">圓盤往哪拖就往哪噴，料往反方向飛。<br>穿過誰的圈，就由誰來夾。<br>長按或往上拖會開更大，放手就夾。<br>先看料有多粗，再決定飛向誰！</p></div>
   <div><button id="go">開鍋</button>
   <div class="opts"><button id="snd"></button></div></div>
 </div>
@@ -60,12 +60,12 @@ h1{margin:0;color:#fff;text-align:center;font:900 clamp(40px,13vw,56px)/1.05 "No
 const P={
   g:520, launch:1000, thrust:1600, ink:2.7, refill:.16, back:.85,
   gate:850, gateHalf:140, roof:2600,
-  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3,
+  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, grow:38, growWait:.35,
   sizes:[.6,1,1.55]
 };
 // 一家人：D 座位、tool 餐具、diff 難度倍率、tip 餐具長度、max 最大開口、tight 可以多緊、loose 多容許多鬆、xt 左右容許、shake 手抖
 const FAM=[
-  {id:'sis',n:'妹妹',D:-720,tool:'兒童短筷',note:'開口小',diff:1.4,tip:135,max:66,tight:.9,loose:.15,xt:.34,shake:0},
+  {id:'sis',n:'妹妹',D:-720,tool:'兒童短筷',note:'開口小',diff:1.4,tip:135,max:84,tight:.86,loose:.15,xt:.34,shake:0},
   {id:'mom',n:'媽媽',D:-410,tool:'食物夾',note:'最好夾',diff:1,tip:165,max:150,tight:.78,loose:.6,xt:.55,shake:0},
   {id:'dad',n:'爸爸',D:410,tool:'筷子',note:'標準',diff:1.2,tip:170,max:150,tight:.88,loose:.25,xt:.4,shake:0},
   {id:'gpa',n:'阿公',D:720,tool:'超長筷',note:'手會抖',diff:1.6,tip:225,max:150,tight:.88,loose:.2,xt:.36,shake:13}];
@@ -98,7 +98,7 @@ const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
 
 // ---------- 狀態 ----------
 const S={ph:'ready',w:FAM[2],dir:1,D:0,t:0,time:0,shake:0,parts:[],food:[],pops:[]};
-const pad={on:false,id:null,x:0,y:0,sx:0,sy:0,cx:0,cy:0,bx:0,bg:70,ox:0,oy:0};
+const pad={on:false,id:null,x:0,y:0,sx:0,sy:0,cx:0,cy:0,bx:0,bg:70,drag:false,held:0,ox:0,oy:0};
 const keys={};
 const DISC=()=>({x:W/2,y:H-98,r:54});
 function start(){
@@ -131,7 +131,7 @@ function hand(w){
   let x=S.x,vx=S.vx,y=S.y,vy=S.vy;const h=1/120;
   while(y-S.hh>S.w.tip){[x,vx]=drift(x,vx,h);vy-=60*h;y+=vy*h}
   S.xf=x;S.hx=S.hc=S.tx=S.D+(x-S.D)*.7;S.rg=20;
-  S.xin=S.x-S.D;pad.sx=pad.cx;pad.sy=pad.cy;pad.x=pad.y=0;pad.bx=S.tx;pad.bg=S.tg;
+  S.xin=S.x-S.D;pad.sx=pad.cx;pad.sy=pad.cy;pad.x=pad.y=0;pad.bx=S.tx;pad.bg=S.tg;pad.drag=false;pad.held=0;
   tone(700,180,.9,.14,'triangle');buzz(20);S.told=false;pop(w.n+'來夾！',S.x,S.y-150,'#ffe08a',48);
 }
 function drift(x,vx,h){x+=vx*h;vx*=Math.exp(-h/.45);const L=S.D-140,R=S.D+140;if(x<L){x=L;vx=Math.abs(vx)*.5}if(x>R){x=R;vx=-Math.abs(vx)*.5}return[x,vx]}
@@ -202,8 +202,12 @@ function fly(dt){
   if(S.vy<0&&S.y<S.hh*1.1)crash();
 }
 function grab(dt){
-  if(pad.on&&!keys.on){S.tx=pad.bx+(pad.cx-pad.sx)*.8;S.tg=pad.bg-(pad.cy-pad.sy)*.95}
-  if(!S.told&&S.t>P.turn*.8){S.told=true;pop('按住張開，放手夾！',S.D,S.w.tip+190,'#ffe08a',34)}
+  if(pad.on&&!keys.on){
+    const mx=pad.cx-pad.sx,my=pad.cy-pad.sy;
+    if(!pad.drag&&Math.hypot(mx,my)>9)pad.drag=true;
+    if(!pad.drag&&S.t>P.turn){pad.held+=dt;if(pad.held>P.growWait)pad.bg=Math.min(S.w.max,pad.bg+P.grow*dt)}
+    S.tx=pad.bx+mx*.8;S.tg=pad.bg-my*1.1}
+  if(!S.told&&S.t>P.turn*.8){S.told=true;pop('長按越開越大，放手夾！',S.D,S.w.tip+190,'#ffe08a',34)}
   S.tx=cl(S.tx,S.D-170,S.D+170);S.tg=cl(S.tg,22,S.w.max);
   // 按住＝張開，放手＝夾；太早放手可以再按住重新張開
   if(pad.on){S.rel=0;S.rg=S.gap}else{if(S.rel===0)tone(900,500,.06,.12,'square');S.rel+=dt}
@@ -287,7 +291,7 @@ function sheet(){
 
 // ---------- 操作 ----------
 const pt=e=>{const k=innerHeight/H;return[e.clientX/k,e.clientY/k]};
-function press(x,y){pad.on=true;pad.cx=pad.sx=x;pad.cy=pad.sy=y;pad.ox=pad.x;pad.oy=pad.y;pad.bx=S.tx;pad.bg=S.tg}
+function press(x,y){pad.on=true;pad.drag=false;pad.held=0;pad.cx=pad.sx=x;pad.cy=pad.sy=y;pad.ox=pad.x;pad.oy=pad.y;pad.bx=S.tx;pad.bg=S.tg}
 function move(x,y){pad.cx=x;pad.cy=y;if(S.ph==='fly'||S.ph==='boil'){const r=DISC().r;let a=pad.ox+(x-pad.sx)/r,b=pad.oy+(y-pad.sy)/r;const m=Math.hypot(a,b);if(m>1){a/=m;b/=m}pad.x=a;pad.y=b}}
 cv.addEventListener('pointerdown',e=>{wake();if(S.ph==='replay'){if(S.t>.4)sheet();return}if(pad.on)return;const[x,y]=pt(e),d=DISC();if(S.ph!=='catch'&&Math.hypot(x-d.x,y-d.y)>130)return;pad.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch{}press(x,y);e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(pad.on&&e.pointerId===pad.id)move(...pt(e))});
@@ -476,7 +480,7 @@ function disc(){
   font(15);c.fillStyle='#fff3dc';c.textAlign='center';
   const side=W/2>165?1:0,hx=side?(W/2-90)/2:0;
   if(S.ph==='end')return;
-  if(ca){c.fillText('左右微調',hx,d.y-4);c.fillText('上下開合',hx,d.y+16);if(S.ph==='catch'&&!pad.on)c.fillStyle='#ffe08a';c.fillText(pad.on?'放手':'按住',W-hx,d.y-4);c.fillText(pad.on?'就夾':'張開',W-hx,d.y+16)}
+  if(ca){c.fillText('左右微調',hx,d.y-14);if(S.tg>=S.w.max-1){c.fillStyle='#ffe08a';c.fillText('已開到最大',hx,d.y+8)}else c.fillText('往上更開',hx,d.y+8);c.fillStyle='#fff3dc';c.fillText('往下收窄',hx,d.y+30);if(S.ph==='catch'&&!pad.on)c.fillStyle='#ffe08a';c.fillText(pad.on?'放手':'按住',W-hx,d.y-4);c.fillText(pad.on?'就夾':'張開',W-hx,d.y+16)}
   else{c.fillText('往哪拖',hx,d.y-4);c.fillText('往哪噴',hx,d.y+16);c.fillText(S.kd.juice,W-hx,d.y-4);c.fillText(Math.round((S.ink??1)*100)+'%',W-hx,d.y+16)}
 }
 function goal(){
