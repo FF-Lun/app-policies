@@ -364,12 +364,12 @@ function card(){
       c.fillStyle=red;c.fillRect(20,y,w-40,3);font(20);txt($('rank').querySelector('b').textContent,20,y+38);hand(50);txt($('tot').textContent,w-20,y+48,'right',red);y+=64;
       c.fillStyle='#1c1220';c.fillRect(0,y,w,40);font(14);txt(URL_.slice(8),w/2,y+25,'center','#ffe08a');end=y+40};
     shoot(w,10,1,paint);const out=shoot(w,Math.ceil(end),q,paint);
-    out.toBlob(b=>{if(b&&S.res===r){shared={file:new File([b],'hotpot.png',{type:'image/png'}),text:say(T.brag,{a:(r.peak/1000).toFixed(2)+T.m,b:S.score.total})+' '+URL_};$('share').disabled=false}},'image/png');
+    out.toBlob(b=>{if(b&&S.res===r){shared=new File([b],'hotpot.png',{type:'image/png'});$('share').disabled=false}},'image/png');
   }catch(e){console.warn('share image',e)}
 }
-$('share').onclick=()=>{if(!shared)return;const d={files:[shared.file],text:shared.text};
+$('share').onclick=()=>{if(!shared)return;const d={files:[shared]}; // 只送圖片：iPhone 上一附文字或網址，就會變成分享連結
   // 不能直接分享的瀏覽器：把圖打開，讓人長按或下載
-  const show=()=>{$('shot').src=$('dl').href=URL.createObjectURL(shared.file);$('pic').hidden=false};
+  const show=()=>{$('shot').src=$('dl').href=URL.createObjectURL(shared);$('pic').hidden=false};
   if(navigator.canShare?.(d))navigator.share(d).catch(e=>{if(e.name!=='AbortError')show()});else show()};
 $('shut').onclick=()=>{$('pic').hidden=true;URL.revokeObjectURL($('dl').href)};
 $('snd').onclick=()=>{mute=!mute;save('hp.mute',mute?1:0);lab()};
