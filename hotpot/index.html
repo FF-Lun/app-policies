@@ -81,7 +81,7 @@ const FAM=[
   {id:'sis',good:['sausage','corn'],size:0,D:-720,diff:1.4,tip:135,max:84,tight:.86,loose:.15,xt:.34,shake:0},
   {id:'mom',good:['dump','scal'],size:2,D:-410,diff:1,tip:165,max:150,tight:.78,loose:.6,xt:.55,shake:0},
   {id:'dad',good:['ball','blood'],size:1,D:410,diff:1.2,tip:170,max:150,tight:.88,loose:.25,xt:.4,shake:0},
-  {id:'gpa',good:['squid'],size:0,D:720,diff:1.6,tip:225,max:150,tight:.88,loose:.2,xt:.36,shake:13}];
+  {id:'gpa',good:['squid','chiku'],size:0,D:720,diff:1.6,tip:225,max:150,tight:.88,loose:.2,xt:.36,shake:13}];
 // 火鍋料：p 出現機率、b 標準寬度、h 半高比例、loose 寬度上限倍數、mass 重量、col 噴射顏色、ring 圓盤顏色
 const KINDS={
   squid:{fill:'#f4929c',p:32,b:46,h:1.05,loose:1.6,mass:1,col:'#ffd9e8d0',ring:'#d9679f'},
@@ -90,7 +90,8 @@ const KINDS={
   blood:{fill:'#4a3228',p:9,b:46,h:1.08,loose:1.4,mass:1.25,col:'#5a2a12d0',ring:'#5a2a12'},
   dump:{fill:'#fff',p:9,b:54,h:.45,loose:1.45,mass:.75,col:'#ffae42d0',ring:'#e08a1e'},
   corn:{fill:'#f7c52c',p:9,b:54,h:.49,loose:1.4,mass:1.15,col:'#ffe94ed0',ring:'#c99a00'},
-  scal:{fill:'#e8694a',p:9,b:56,h:.44,loose:1.4,mass:1,col:'#fff0c8d0',ring:'#d9603f'}};
+  scal:{fill:'#e8694a',p:9,b:56,h:.44,loose:1.4,mass:1,col:'#fff0c8d0',ring:'#d9603f'},
+  chiku:{fill:'#e3b06a',p:9,b:43,h:1.42,loose:1.45,mass:.9,col:'#e0a050d0',ring:'#a8642a'}};
 const pick=()=>{let r=Math.random()*Object.values(KINDS).reduce((s,k)=>s+k.p,0);for(const k in KINDS)if((r-=KINDS[k].p)<0)return k;return'squid'};
 // 擅長：料對、大小對各算一顆星。每顆星讓太緊、太鬆、左右偏的判定都放寬，手也比較不抖
 const stars=f=>f.good.includes(S.kind)+(f.size===S.sz);
@@ -142,11 +143,11 @@ function start(){
 function pop(txt,x,y,col='#fff',size=40){S.pops.push({txt,x,y,col,size,t:0})}
 function puff(x,y,n,o={}){for(let i=0;i<n&&S.parts.length<260;i++){const a=o.a==null?rnd(0,6.28):o.a+rnd(-(o.sp??.3),o.sp??.3),v=rnd(.4,1)*(o.v??200);
   S.parts.push({x:x+rnd(-6,6),y:y+rnd(-4,4),vx:Math.sin(a)*v+(o.vx||0),vy:Math.cos(a)*v+(o.vy||0),r:rnd(.5,1)*(o.r??12),col:o.col??'#fff8',g:o.g??-30,life:rnd(.6,1)*(o.life??.9),t:0,grow:o.grow??1})}}
-const FOOD=['ball','blood','sausage','dump','corn','scal','leaf'];
+const FOOD=['ball','blood','sausage','dump','corn','scal','chiku','leaf'];
 function boom(){
   S.ph='fly';S.t=0;S.y=70;S.vy=P.launch;S.shake=calm?0:1;
   Object.assign(S.lid,{vx:-190,vy:1150,w:7});
-  for(let i=0;i<16;i++)S.food.push({k:FOOD[i%6],x:rnd(-60,60),y:60,vx:rnd(-330,330),vy:rnd(520,1250),a:rnd(0,6),w:rnd(-8,8)});
+  for(let i=0;i<16;i++)S.food.push({k:FOOD[i%7],x:rnd(-60,60),y:60,vx:rnd(-330,330),vy:rnd(520,1250),a:rnd(0,6),w:rnd(-8,8)});
   puff(0,60,60,{a:0,sp:1.1,v:780,r:30,life:1.4,grow:1.8});puff(0,60,50,{a:0,sp:1.2,v:900,r:9,col:'#e2472a',g:-900,life:1.5,grow:0});
   noise(900,1.1,.8);tone(120,35,.7,.6);buzz([60,30,90]);pop(T.boom,0,250,'#ffe08a',84);pop(say(T.lift),0,370,'#fff',40);
 }
@@ -386,7 +387,7 @@ const FF={zh:'',en:'',ja:'"Hiragino Sans","Noto Sans JP",',ko:'"Apple SD Gothic 
 const fitFont=(t,s,max)=>{font(s);const w=c.measureText(t).width;if(w>max)font(s=Math.max(9,s*max/w));return s};
 // 圖片素材（art/*.webp）。w：圖片寬度是料身寬度的幾倍；ox、oy：料身中心在圖片裡的位置
 const ART={},loadArt=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(ART[n]=i);i.onerror=no;i.src=`art/${n}.webp`});
-const SPR={squid:{w:1.8,ox:.5,oy:.314},sausage:{w:1.02,ox:.5,oy:.503},ball:{w:1,ox:.5,oy:.5,e:[0,.1,.17,.12]},blood:{w:1,ox:.5,oy:.5,e:[-.09,-.3,.17,.12]},corn:{w:1,ox:.5,oy:.5,e:[0,.2,.17,.12]},scal:{w:1,ox:.5,oy:.5,e:[-.02,.02,.12,.1]}};
+const SPR={squid:{w:1.8,ox:.5,oy:.314},sausage:{w:1.02,ox:.5,oy:.503},ball:{w:1,ox:.5,oy:.5,e:[0,.1,.17,.12]},blood:{w:1,ox:.5,oy:.5,e:[-.09,-.3,.17,.12]},corn:{w:1,ox:.5,oy:.5,e:[0,.2,.17,.12]},scal:{w:1,ox:.5,oy:.5,e:[-.02,.02,.12,.1]},chiku:{w:1.02,ox:.5,oy:.5,e:[0,-.72,.2,.14]}};
 SPR.sausage.e=[0,-.5,.2,.14];
 function sprite(k,b){const i=ART[k],o=SPR[k],w=b*o.w,h=w*i.naturalHeight/i.naturalWidth;c.drawImage(i,-w*o.ox,-h*o.oy,w,h);return[w,h]}
 let cx=0,cy=0;const X=x=>W/2+wrap(x-cx),GY=()=>H-245,Y=y=>GY()-(y-cy);
@@ -408,7 +409,7 @@ function hero(x,y,q,thr){
   c.restore();
 }
 function food(f){c.save();c.translate(X(f.x),Y(f.y));c.rotate(f.a);const k=f.k;
-  if(SPR[k]){c.rotate(k==='sausage'||k==='blood'?1.57:0);sprite(k,{ball:36,blood:24,sausage:24,corn:38,scal:46}[k])}
+  if(SPR[k]){c.rotate(['sausage','blood','chiku'].includes(k)?1.57:0);sprite(k,{ball:36,blood:24,sausage:24,corn:38,scal:46,chiku:25}[k])}
   else if(k==='dump'){c.beginPath();c.moveTo(-22,8);c.quadraticCurveTo(0,-30,22,8);c.quadraticCurveTo(0,16,-22,8);F('#fff0d2');L('#5a3418',2.5)}
   else{c.beginPath();c.moveTo(-24,0);c.quadraticCurveTo(0,-22,26,0);c.quadraticCurveTo(0,18,-24,0);F('#6fae3e');c.beginPath();c.moveTo(-22,0);c.lineTo(20,0);L('#dff0b8',3)}
   c.restore()}
