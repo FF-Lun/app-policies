@@ -44,6 +44,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .sum{display:flex;justify-content:space-between;align-items:center;border-top:3px solid var(--red);padding:8px 0 10px}
 .sum div{font-size:14px}.sum strong{font:700 46px/1 "LXGW WenKai TC","Noto Sans TC",sans-serif;color:var(--red)}
 .btns{display:flex;gap:10px}.btns #again{flex:1;padding:0 10px}#share{min-height:58px;border-radius:29px;padding:0 20px;box-shadow:0 5px 0 #d9a94e}#share:active{transform:translateY(4px);box-shadow:0 1px 0 #d9a94e}#share:disabled{opacity:.5}:lang(en) #again{font-size:18px}
+#tip{position:absolute;left:50%;top:14px;z-index:3;transform:translate(-50%,-80px);margin:0;width:max-content;max-width:calc(100% - 28px);padding:11px 18px;border-radius:22px;background:#1c1220;color:#ffe08a;font-size:15px;font-weight:900;line-height:1.35;text-align:center;opacity:0;pointer-events:none;transition:transform .3s,opacity .3s}#tip.on{transform:translate(-50%,0);opacity:1}
 #pic{position:absolute;inset:0;z-index:2;background:#1c1220f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff}#pic[hidden]{display:none}
 #shot{max-width:100%;max-height:calc(100% - 110px);border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}#keep{margin:0;font-size:15px}
 #dl{display:flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;background:var(--red);color:#fff;font-weight:900;text-decoration:none}
@@ -65,6 +66,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="sum"><div id="rank"></div><strong id="tot"></strong></div>
   <div class="btns"><button id="again"></button><button id="share" disabled></button></div>
 </section>
+<p id="tip" role="status"></p>
 <div id="pic" hidden><img id="shot" alt=""><p id="keep"></p><div class="btns"><a id="dl" download="hotpot.png"></a><button id="shut"></button></div></div>
 <script src="lang.js"></script>
 <script>
@@ -335,7 +337,7 @@ function keyPad(dt){const x=(keys.r?1:0)-(keys.l?1:0),y=(keys.d?1:0)-(keys.u?1:0
 let ready=false;$('go').onclick=()=>ready?start():location.reload();
 $('again').onclick=start;
 // ---------- 分享：返場照＋評分單合成一張圖 ----------
-const URL_='https://ff-lun.github.io/app-policies/hotpot/';let shared=null;
+const URL_='https://ff-lun.github.io/app-policies/hotpot/';let shared=null,brag='',tipT;
 // 用指定大小把現在的遊戲畫面畫到另一張畫布
 function shoot(w,h,q,fn){
   const o=document.createElement('canvas');o.width=w*q;o.height=h*q;const old=[cv,c,W,H,S.t,S.shake,cx,cy];
@@ -364,13 +366,16 @@ function card(){
       c.fillStyle=red;c.fillRect(20,y,w-40,3);font(20);txt($('rank').querySelector('b').textContent,20,y+38);hand(50);txt($('tot').textContent,w-20,y+48,'right',red);y+=64;
       c.fillStyle='#1c1220';c.fillRect(0,y,w,40);font(14);txt(URL_.slice(8),w/2,y+25,'center','#ffe08a');end=y+40};
     shoot(w,10,1,paint);const out=shoot(w,Math.ceil(end),q,paint);
-    out.toBlob(b=>{if(b&&S.res===r){shared=new File([b],'hotpot.png',{type:'image/png'});$('share').disabled=false}},'image/png');
+    out.toBlob(b=>{if(b&&S.res===r){shared=new File([b],'hotpot.png',{type:'image/png'});brag=say(T.brag,{a:(r.peak/1000).toFixed(2)+T.m,b:S.score.total})+' '+URL_;$('share').disabled=false}},'image/png');
   }catch(e){console.warn('share image',e)}
 }
 $('share').onclick=()=>{if(!shared)return;const d={files:[shared]}; // 只送圖片：iPhone 上一附文字或網址，就會變成分享連結
   // 不能直接分享的瀏覽器：把圖打開，讓人長按或下載
   const show=()=>{$('shot').src=$('dl').href=URL.createObjectURL(shared);$('pic').hidden=false};
-  if(navigator.canShare?.(d))navigator.share(d).catch(e=>{if(e.name!=='AbortError')show()});else show()};
+  // 戰績和網址先放進剪貼簿，分享完圖片直接貼上就有連結。提示留到分享選單關掉後 4 秒
+  const tip=$('tip'),bye=()=>{clearTimeout(tipT);tipT=setTimeout(()=>tip.classList.remove('on'),4000)};
+  navigator.clipboard?.writeText(brag).then(()=>{tip.textContent=T.copied;tip.classList.add('on');bye()},()=>{});
+  if(navigator.canShare?.(d))navigator.share(d).catch(e=>{if(e.name!=='AbortError')show()}).finally(bye);else show()};
 $('shut').onclick=()=>{$('pic').hidden=true;URL.revokeObjectURL($('dl').href)};
 $('snd').onclick=()=>{mute=!mute;save('hp.mute',mute?1:0);lab()};
 
