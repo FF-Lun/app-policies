@@ -43,6 +43,10 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #wid{display:block;width:100%;height:50px;margin:2px 0 4px}
 .sum{display:flex;justify-content:space-between;align-items:center;border-top:3px solid var(--red);padding:8px 0 10px}
 .sum div{font-size:14px}.sum strong{font:700 46px/1 "LXGW WenKai TC","Noto Sans TC",sans-serif;color:var(--red)}
+.btns{display:flex;gap:10px}.btns #again{flex:1;padding:0 10px}#share{min-height:58px;border-radius:29px;padding:0 20px;box-shadow:0 5px 0 #d9a94e}#share:active{transform:translateY(4px);box-shadow:0 1px 0 #d9a94e}#share:disabled{opacity:.5}:lang(en) #again{font-size:18px}
+#pic{position:absolute;inset:0;z-index:2;background:#1c1220f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff}#pic[hidden]{display:none}
+#shot{max-width:100%;max-height:calc(100% - 110px);border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}#keep{margin:0;font-size:15px}
+#dl{display:flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;background:var(--red);color:#fff;font-weight:900;text-decoration:none}
 @media(max-height:640px){.row{padding:3px 0 5px}#slip{padding:10px 20px 12px}.how{font-size:14px;margin-top:8px}.bar{margin-top:2px}#wid{height:40px}}
 @media(prefers-reduced-motion:reduce){#slip,#slip.on{transition:none}}
 </style>
@@ -59,8 +63,9 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <h2 id="ttl"></h2><p id="say"></p><div id="rows"></div>
   <svg id="wid" role="img" aria-hidden="true"></svg>
   <div class="sum"><div id="rank"></div><strong id="tot"></strong></div>
-  <button id="again"></button>
+  <div class="btns"><button id="again"></button><button id="share" disabled></button></div>
 </section>
+<div id="pic" hidden><img id="shot" alt=""><p id="keep"></p><div class="btns"><a id="dl" download="hotpot.png"></a><button id="shut"></button></div></div>
 <script src="lang.js"></script>
 <script>
 {
@@ -91,7 +96,7 @@ const pick=()=>{let r=Math.random()*Object.values(KINDS).reduce((s,k)=>s+k.p,0);
 const stars=f=>f.good.includes(S.kind)+(f.size===S.sz);
 const skill=f=>{const k=stars(f);return{tight:f.tight-.06*k,loose:f.loose+.3*k,xt:f.xt+.15*k,near:6+5*k,shake:f.shake*(1-.35*k)}};
 const LOOP=1900,wrap=d=>d-LOOP*Math.round(d/LOOP); // 圓桌一圈的長度；wrap 取最近的那一側
-const $=i=>document.getElementById(i),cv=$('c'),c=cv.getContext('2d');
+const $=i=>document.getElementById(i);let cv=$('c'),c=cv.getContext('2d'); // 做分享圖時會暫時換成另一張畫布
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -106,7 +111,7 @@ const up1=w=>w[0].toUpperCase()+w.slice(1),jong=w=>{const k=w.charCodeAt(w.lengt
 const say=(t,o={})=>t.replace(/\{(\w)(?:\|(.*?)\|(.*?))?\}/g,(_,k,a,b)=>{const f=S.w,d=S.kd,v=o[k]??{n:d?.n,N:d&&up1(d.n),j:d?.juice,w:f?.n,t:f?.tool,o:f?.note,v:f&&victim().n}[k];return a==null?v:v+(jong(v)?a:b)});
 function setLang(l){lng=l;T=LANG[l];document.documentElement.lang=T.html;document.title=T.title;
   for(const f of FAM)[f.n,f.tool,f.note]=T.fam[f.id];for(const k in KINDS)[KINDS[k].n,KINDS[k].juice]=T.kind[k];
-  $('name').textContent=T.title;$('how').innerHTML=T.how;$('again').textContent=T.again;$('lng').value=l;$('lng').setAttribute('aria-label',T.lang);$('go').textContent=T[state];cv.setAttribute('aria-label',T.title);lab()}
+  $('name').textContent=T.title;$('how').innerHTML=T.how;$('again').textContent=T.again;$('share').textContent=T.share;$('keep').textContent=T.keep;$('dl').textContent=T.dl;$('shut').textContent=T.shut;$('lng').value=l;$('lng').setAttribute('aria-label',T.lang);$('go').textContent=T[state];cv.setAttribute('aria-label',T.title);lab()}
 let state='load';const lab=()=>{$('snd').textContent=mute?T.snd0:T.snd1};
 $('lng').onchange=e=>{setLang(e.target.value);save('hp.lang',lng)};setLang(lng);
 
@@ -307,6 +312,11 @@ function sheet(){
   const name=T.rank[!z.ok?0:z.total>=130?4:z.total>=80?3:z.total>=55?2:1];
   $('rank').innerHTML=`<b style="font-size:18px;font-weight:900">${name}</b><br>${rec?T.rec:say(T.best,{x:best})}`;$('tot').textContent=z.total;
   $('slip').classList.add('on');
+  // 等評分單滑上來再做分享圖，按下分享時就能馬上送出
+  shared=null;$('share').disabled=true;setTimeout(()=>{
+    // 等這張單用到的字型載完（最多 2 秒），圖上的字才會跟畫面一樣
+    const t=$('slip').textContent+T.title,go=()=>{if(S.res===r&&S.done&&!shared)card()};
+    Promise.race([Promise.all(['700 29px "LXGW WenKai TC"','900 16px "Noto Sans TC"','500 15px "Noto Sans TC"'].map(f=>document.fonts.load(f,t))),new Promise(ok=>setTimeout(ok,2000))]).then(go,go)},500);
 }
 
 // ---------- 操作 ----------
@@ -324,6 +334,44 @@ addEventListener('keyup',e=>{const k=KEY[e.key];if(!k)return;keys[k]=false;if(!(
 function keyPad(dt){const x=(keys.r?1:0)-(keys.l?1:0),y=(keys.d?1:0)-(keys.u?1:0);if(S.ph==='catch'){pad.on=!!keys.s;S.tx+=x*200*dt;S.tg-=y*150*dt}else{pad.on=true;pad.x=cl(pad.x+x*3*dt,-1,1);pad.y=cl(pad.y+y*3*dt,-1,1)}}
 let ready=false;$('go').onclick=()=>ready?start():location.reload();
 $('again').onclick=start;
+// ---------- 分享：返場照＋評分單合成一張圖 ----------
+const URL_='https://ff-lun.github.io/app-policies/hotpot/';let shared=null;
+// 用指定大小把現在的遊戲畫面畫到另一張畫布
+function shoot(w,h,q,fn){
+  const o=document.createElement('canvas');o.width=w*q;o.height=h*q;const old=[cv,c,W,H,S.t,S.shake,cx,cy];
+  cv=o;c=o.getContext('2d');W=w;H=h;S.shake=0;c.setTransform(q,0,0,q,0,0);
+  try{fn()}finally{[cv,c,W,H,S.t,S.shake,cx,cy]=old}
+  return o;
+}
+function card(){
+  const r=S.res,q=2.7,w=400,ok=['early','good','rescue'].includes(r.kind),[y0,y1]=ok?[62,600]:[160,576];
+  try{
+    const pic=shoot(w,ok?600:760,q,()=>{if(ok){S.t=RT.hit+1.1;drawReplay()}else draw()}),head=54,top=head+y1-y0;
+    // 先排版算高度，再真的畫
+    let end=0;const paint=()=>{
+      const hand=s=>c.font=`700 ${s}px ${FF[lng]}"LXGW WenKai TC","Noto Sans TC",sans-serif`,ink='#2a1712',red='#d5301f',txt=(t,x,y,a='left',col=ink)=>{c.textAlign=a;c.fillStyle=col;c.fillText(t,x,y)};
+      c.textBaseline='alphabetic';c.fillStyle='#fff3dc';c.fillRect(0,0,w,2000);c.fillStyle='#1c1220';c.fillRect(0,0,w,head);
+      font(25);txt(T.title,20,36,'left','#fff');c.drawImage(pic,0,y0*q,w*q,(y1-y0)*q,0,head,w,y1-y0);
+      let y=top+40;hand(29);txt($('ttl').textContent,20,y,'left',red);y+=10;
+      font(15,500);let line='';const words=lng==='en'||lng==='ko'?$('say').textContent.split(/(?<= )/):[...$('say').textContent];
+      for(const k of words){if(line&&c.measureText(line+k).width>w-40&&!'，。、！？'.includes(k)){y+=21;txt(line,20,y);line=''}line+=k}y+=21;txt(line,20,y);y+=12;
+      for(const e of $('rows').children){
+        c.fillStyle='#e9b9a4';c.fillRect(20,y,w-40,1.5);const g=n=>e.querySelector(n)?.textContent;
+        font(16);txt(g('b'),20,y+24);font(14,500);txt(g('span'),w-94,y+24,'right');hand(23);txt(g('strong'),w-20,y+25,'right');
+        const bar=e.querySelector('i');if(bar){R(20,y+32,w-40,6,3);F('#f0d5bd');const v=parseFloat(bar.style.width)/100*(w-40);if(v>3){R(20,y+32,v,6,3);F(red)}y+=45}else y+=36}
+      const z=S.score;if(z.inn){const m=w/2,B=r.b*1.05,G=r.gap*1.05,cm=v=>(v/10).toFixed(1)+T.cm;R(m-B/2,y+4,B,42,12);F(S.kd.fill);L(ink,2);for(const x of[m-G/2-8,m+G/2]){R(x,y,8,50,3);F('#8a4a22')}
+        font(14,700);txt(up1(S.kd.n),22,y+21);txt(cm(r.b),22,y+40);txt(up1(S.w.tool),w-22,y+21,'right');txt(cm(r.gap),w-22,y+40,'right');y+=56}
+      c.fillStyle=red;c.fillRect(20,y,w-40,3);font(20);txt($('rank').querySelector('b').textContent,20,y+38);hand(50);txt($('tot').textContent,w-20,y+48,'right',red);y+=64;
+      c.fillStyle='#1c1220';c.fillRect(0,y,w,40);font(14);txt(URL_.slice(8),w/2,y+25,'center','#ffe08a');end=y+40};
+    shoot(w,10,1,paint);const out=shoot(w,Math.ceil(end),q,paint);
+    out.toBlob(b=>{if(b&&S.res===r){shared={file:new File([b],'hotpot.png',{type:'image/png'}),text:say(T.brag,{a:(r.peak/1000).toFixed(2)+T.m,b:S.score.total})+' '+URL_};$('share').disabled=false}},'image/png');
+  }catch(e){console.warn('share image',e)}
+}
+$('share').onclick=()=>{if(!shared)return;const d={files:[shared.file],text:shared.text};
+  // 不能直接分享的瀏覽器：把圖打開，讓人長按或下載
+  const show=()=>{$('shot').src=$('dl').href=URL.createObjectURL(shared.file);$('pic').hidden=false};
+  if(navigator.canShare?.(d))navigator.share(d).catch(e=>{if(e.name!=='AbortError')show()});else show()};
+$('shut').onclick=()=>{$('pic').hidden=true;URL.revokeObjectURL($('dl').href)};
 $('snd').onclick=()=>{mute=!mute;save('hp.mute',mute?1:0);lab()};
 
 // ---------- 繪圖 ----------
