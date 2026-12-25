@@ -68,7 +68,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 const P={
   g:520, launch:1000, slowest:700, fast:2200, thrust:1600, ink:2.7, refill:.16, back:.85,
   gate:850, gateHalf:140, roof:2600,
-  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, grow:38, growWait:.35,
+  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, close:460, grow:38, growWait:.35,
   sizes:[.6,1,1.55]
 };
 // 一家人：D 座位、diff 難度倍率、tip 餐具長度、max 最大開口、tight 可以多緊、loose 多容許多鬆、xt 左右容許、shake 手抖、good 擅長的料、size 擅長的大小（0 小 1 中 2 大）
@@ -151,7 +151,7 @@ function okNow(){return pad.on&&S.gap>=S.b*S.j.tight&&S.gap<=S.b*(S.kd.loose+S.j
 function hand(w){
   S.w=w;S.j=skill(w);S.D=w.D;S.x=S.D+wrap(S.x-S.D);cx=S.D+wrap(cx-S.D);S.dir=Math.sign(w.D);S.active=true;
   // 位置、速度、傾斜全部延續，鏡頭用慢動作從火鍋料轉到筷子
-  Object.assign(S,{ph:'catch',t:0,vy:-cl(-S.vy,240,900),vx:cl(S.vx,-240,240),thr:0,settled:null,last:0,inside:false,inT:0,rel:9,gap:20,tg:Math.min(60,w.max),cam:[cx,cy]});
+  Object.assign(S,{ph:'catch',t:0,vy:-cl(-S.vy,240,900),vx:cl(S.vx,-240,240),thr:0,settled:null,last:0,inside:false,inT:0,shut:0,rel:9,gap:20,tg:Math.min(60,w.max),cam:[cx,cy]});
   let x=S.x,vx=S.vx,y=S.y,vy=S.vy;const h=1/120;
   while(y-S.hh>S.w.tip){[x,vx]=drift(x,vx,h);vy-=60*h;y+=vy*h}
   S.xf=x;S.hx=S.hc=S.tx=S.D+(x-S.D)*.7;S.rg=20;
@@ -166,10 +166,10 @@ function finish(kind){
 }
 function judge(k){
   const d=S.x-S.hx,b=S.b;
-  if(!k){ // 放手夾的瞬間，火鍋料正在兩支筷子之間
+  if(!k){ // 夾到的瞬間，火鍋料正在兩支筷子之間
     const lead=S.settled==null?0:S.T-S.settled,deep=(S.y-S.w.tip)/S.hh; // deep：1 剛進來，-1 快掉出去
-    k=S.rg>b*(S.kd.loose+S.j.loose)?'loose':(lead<.2||deep<-.55)?'rescue':lead/S.T>=.4?'early':'good'}
-  S.q=gripAt();finish(k);const g=S.rg;
+    k=deep<-.55||(lead<.2&&!S.shut)?'rescue':lead/S.T>=.4?'early':'good'}
+  S.q=gripAt();finish(k);S.res.wide=S.shut>0;const g=S.rg;
   const X=S.hx,Y=S.w.tip;
   if(k==='early'||k==='good'||k==='rescue'){
     const perf=(g-b)/b<.14;S.res.perfect=perf;
@@ -236,10 +236,10 @@ function grab(dt){
   if(!S.told&&S.t>P.turn*.8){S.told=true;pop(T.hold,S.D,S.w.tip+190,'#ffe08a',34)}
   S.tx=cl(S.tx,S.D-170,S.D+170);S.tg=cl(S.tg,22,S.w.max);
   // 按住＝張開，放手＝夾；太早放手可以再按住重新張開
-  if(pad.on){S.rel=0;S.rg=S.gap}else{if(S.rel===0)tone(900,500,.06,.12,'square');S.rel+=dt}
+  if(S.shut);else if(pad.on){S.rel=0;S.rg=S.gap}else{if(S.rel===0)tone(900,500,.06,.12,'square');S.rel+=dt}
   S.hc+=(S.tx-S.hc)*(1-Math.exp(-dt/P.stick));S.hx=S.hc+S.j.shake*(Math.sin(S.t*5.3)+.5*Math.sin(S.t*9.1));
   const low=S.inside?S.b*.97:8;S.gap+=((pad.on?Math.max(S.tg,low):low)-S.gap)*(1-Math.exp(-dt/(pad.on?P.stick:P.shut)));
-  S.ts=S.t<P.turn?P.tsTurn:S.inside?P.tsIn:P.ts;
+  S.ts=S.t<P.turn?P.tsTurn:S.shut?.5:S.inside?P.tsIn:P.ts;
   const h=dt*S.ts;S.last+=h;
   if(!S.inside){if(okNow()){if(S.settled==null)S.settled=S.last}else if(pad.on||S.rel>P.grace)S.settled=null}
   [S.x,S.vx]=drift(S.x,S.vx,h);S.vy-=60*h;S.y+=S.vy*h;S.a=Math.atan2(Math.sin(S.a),Math.cos(S.a))*Math.exp(-h/.35);
@@ -249,14 +249,19 @@ function grab(dt){
     if(S.rg<S.b*S.j.tight)return judge('tight');
     S.gap=Math.max(S.gap,S.rg);if(!xOk())return judge('off');
     S.inside=true;S.a=0}
-  if(S.inside){if(pad.on)S.inT+=dt;const m=Math.max(0,(S.gap-S.b)/2);S.x=cl(S.x,S.hx-m,S.hx+m);
-    if(!pad.on)judge();else if(S.y+S.hh+22<S.w.tip)judge('late')}
+  if(S.inside){if(pad.on&&!S.shut)S.inT+=dt;const m=Math.max(0,(S.gap-S.b)/2);S.x=cl(S.x,S.hx-m,S.hx+m);
+    if(!pad.on||S.shut){
+      // 寬度在容許範圍內：馬上夾到。張太開：餐具往回收，料完全穿過去之前碰到就算夾到
+      if(!S.shut){if(S.rg<=S.b*(S.kd.loose+S.j.loose))return judge();S.shut=S.rg}
+      S.shut-=P.close*(1+S.j.loose)*h;S.gap=Math.max(S.shut,S.b);
+      if(S.shut<=S.b){S.shut=1;judge()}else if(S.y+S.hh<S.w.tip)judge('loose')
+    }else if(S.y+S.hh+22<S.w.tip)judge('late')}
 }
 function end(dt){
   const r=S.res,k=r.fam,t=S.t,b=S.b;S.thr=0;
   if(k==='early'||k==='good'||k==='rescue'){
     const rest=S.w.tip+S.hh*(1-2*S.q),time=k==='rescue'?.32:.16;
-    S.gap=mix(Math.max(r.gap,b),S.kind==='ball'?b*Math.max(.4,Math.sqrt(1-Math.min(1,((rest-S.w.tip)/S.hh)**2))):b*.93,sm(t/.09));
+    S.gap=mix(r.wide?b:Math.max(r.gap,b),S.kind==='ball'?b*Math.max(.4,Math.sqrt(1-Math.min(1,((rest-S.w.tip)/S.hh)**2))):b*.93,sm(t/.09));
     const y=mix(S.ey,rest,sm(t/time));S.x+=(S.hx-S.x)*(1-Math.exp(-dt*20));
     const q=S.bq=sm((t-1.15)/.5),mx=S.D-134*S.dir,my=75;S.hy=mix(0,my-rest,q);if(q){S.hx=mix(S.hx0??=S.hx,mx,q);S.x=S.hx}else S.hx0=S.hx;
     S.y=y+S.hy;S.sq=1-sm((t-1.6)/.2);S.a=k==='rescue'?Math.sin(t*38)*.16*Math.max(0,1-t):Math.sin(t*14)*.06*Math.max(0,1-t);
@@ -290,7 +295,7 @@ const victim=()=>{const id={sis:'dog',mom:'sis',dad:'gpa',gpa:'uncle'}[S.w.id];r
 function sheet(){
   if(S.done)return;S.done=true;S.thr=0;
   const r=S.res,z=score(r),mm=v=>(v/10).toFixed(1)+T.cm;S.score=z;
-  $('ttl').textContent=T.end[r.kind][0]+(r.perfect?T.tail:'');$('say').textContent=up1(say(r.kind==='tight'&&r.b*S.j.tight>S.w.max?T.toobig:T.end[r.kind][1]));
+  $('ttl').textContent=(r.wide&&r.kind==='good'?T.snap:T.end[r.kind])[0]+(r.perfect?T.tail:'');$('say').textContent=up1(say(r.kind==='tight'&&r.b*S.j.tight>S.w.max?T.toobig:(r.wide&&r.kind==='good'?T.snap:T.end[r.kind])[1]));
   const tt=!z.inn?T.none:z.ok?say(T.lead,{x:r.lead.toFixed(1)}):T.miss;
   const wt=!z.inn?T.none:Math.abs(z.d)<1?T.exact:say(z.d<0?T.over:T.under,{x:mm(Math.abs(z.d))});
   $('rows').innerHTML=[[(r.peak/1000).toFixed(2)+T.m,'h'],[(r.speed/1000).toFixed(2)+T.ms,'v'],[say(T.turns,{x:r.spins}),'s'],[tt,'t'],[wt,'w']].map((v,i)=>[T.rows[i],...v])
