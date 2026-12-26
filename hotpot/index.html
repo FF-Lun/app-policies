@@ -47,7 +47,15 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #pic{position:absolute;inset:0;z-index:2;background:#1c1220f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff}#pic[hidden]{display:none}
 #shot{max-width:100%;max-height:calc(100% - 110px);border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}#keep{margin:0;font-size:15px}
 #dl{display:flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;background:var(--red);color:#fff;font-weight:900;text-decoration:none}
-@media(max-height:640px){.row{padding:3px 0 5px}#slip{padding:10px 20px 12px}.how{font-size:14px;margin-top:8px}.bar{margin-top:2px}#wid{height:40px}}
+#tot{flex:none}:is(:lang(en),:lang(ja)) #rank b{font-size:15px!important}
+#mine{flex:none;min-height:44px;margin:0 10px 0 auto;padding:5px 14px;font-size:14px;line-height:1.3}#mine i{display:block;font-style:normal;color:var(--red)}
+#top{position:absolute;inset:0;z-index:2;background:#1c1220e0;display:flex;align-items:center;justify-content:center;padding:12px}#top[hidden],#tops[hidden]{display:none}
+#top>div{width:100%;max-width:400px;background:var(--paper);border-radius:14px;padding:14px 16px 16px}
+#top h2{margin:0;font-size:24px;font-weight:900;line-height:1.2;color:var(--red)}#top p{margin:2px 0 8px;font-size:13px}
+#list{margin:0 0 12px;padding:0;list-style:none}#list li{display:grid;grid-template-columns:22px 48px minmax(0,1fr) auto;gap:0 8px;align-items:center;border-top:1.5px solid #e9b9a4;padding:4px 6px;font-size:13px;line-height:1.3}
+#list li.now{background:#ffdf9e}#list strong{font-size:21px;font-weight:900;line-height:1.2;color:var(--red);text-align:right}#list b{display:block;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list time{text-align:right}
+#bye{width:100%}
+@media(max-height:640px){#list li{padding:2px 6px;line-height:1.2}#top h2{font-size:20px}#top p{margin-bottom:4px}#top>div{padding:10px 14px 12px}#list{margin-bottom:8px}.row{padding:3px 0 5px}#slip{padding:10px 20px 12px}.how{font-size:14px;margin-top:8px}.bar{margin-top:2px}#wid{height:40px}}
 @media(prefers-reduced-motion:reduce){#slip,#slip.on{transition:none}}
 </style>
 </head>
@@ -57,15 +65,16 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div><h1 id="name">火鍋夾小管</h1>
   <p class="how" id="how">圓盤往哪拖就往哪噴，料往反方向飛。<br>穿過誰的圈，就由誰來夾。<br>長按或往上拖會開更大，放手就夾。<br>先看料有多粗，再決定飛向誰！</p></div>
   <div><button id="go" disabled></button>
-  <div class="opts"><button id="snd"></button><select id="lng"><option value="zh">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div></div>
+  <div class="opts"><button id="snd"></button><select id="lng"><option value="zh">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select><button id="tops" hidden></button></div></div>
 </div>
 <section id="slip" aria-live="polite">
   <h2 id="ttl"></h2><p id="say"></p><div id="rows"></div>
   <svg id="wid" role="img" aria-hidden="true"></svg>
-  <div class="sum"><div id="rank"></div><strong id="tot"></strong></div>
+  <div class="sum"><div id="rank"></div><button id="mine"></button><strong id="tot"></strong></div>
   <div class="btns"><button id="again"></button><button id="share" disabled></button></div>
 </section>
 <div id="pic" hidden><img id="shot" alt=""><p id="keep"></p><div class="btns"><a id="dl" download="hotpot.png"></a><button id="shut"></button></div></div>
+<div id="top" role="dialog" aria-modal="true" aria-labelledby="topt" hidden><div><h2 id="topt"></h2><p id="topn"></p><ol id="list"></ol><button id="bye"></button></div></div>
 <script src="lang.js"></script>
 <script>
 {
@@ -102,6 +111,9 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random(
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let W=400,H=760,K=1,mute=load('hp.mute','0')==='1',best=+load('hp.best3','0')||0;
+// 我的排行：只存在這個瀏覽器，夾到才記，留前 10 名。p 分數、k 料、w 誰夾、h 最高點（公釐）、t 時間。以前只存了最高分，就先放進來當第一筆
+let tops;try{tops=JSON.parse(load('hp.top',''))}catch{}
+tops=Array.isArray(tops)?tops.filter(e=>e&&e.p>0):best?[{p:best}]:[];
 function fit(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,3);K=Math.min(h/760,w/360);W=w/K;H=h/K;cv.width=w*d;cv.height=h*d;K*=d}
 addEventListener('resize',fit);fit();
 // ---------- 語言：記住的選擇 → 手機語言 → 英文 ----------
@@ -112,7 +124,7 @@ const up1=w=>w[0].toUpperCase()+w.slice(1),jong=w=>{const k=w.charCodeAt(w.lengt
 const say=(t,o={})=>t.replace(/\{(\w)(?:\|(.*?)\|(.*?))?\}/g,(_,k,a,b)=>{const f=S.w,d=S.kd,v=o[k]??{n:d?.n,N:d&&up1(d.n),j:d?.juice,w:f?.n,t:f?.tool,o:f?.note,v:f&&victim().n}[k];return a==null?v:v+(jong(v)?a:b)});
 function setLang(l){lng=l;T=LANG[l];document.documentElement.lang=T.html;document.title=T.title;
   for(const f of FAM)[f.n,f.tool,f.note]=T.fam[f.id];for(const k in KINDS)[KINDS[k].n,KINDS[k].juice]=T.kind[k];
-  $('name').textContent=T.title;$('how').innerHTML=T.how;$('again').textContent=T.again;$('share').textContent=T.share;$('keep').textContent=T.keep;$('dl').textContent=T.dl;$('shut').textContent=T.shut;$('lng').value=l;$('lng').setAttribute('aria-label',T.lang);$('go').textContent=T[state];cv.setAttribute('aria-label',T.title);lab()}
+  $('name').textContent=T.title;$('how').innerHTML=T.how;$('again').textContent=T.again;$('share').textContent=T.share;$('keep').textContent=T.keep;$('dl').textContent=T.dl;$('shut').textContent=T.shut;$('lng').value=l;$('lng').setAttribute('aria-label',T.lang);$('tops').textContent=T.tops[0];$('go').textContent=T[state];cv.setAttribute('aria-label',T.title);lab()}
 let state='load';const lab=()=>{$('snd').textContent=mute?T.snd0:T.snd1};
 $('lng').onchange=e=>{setLang(e.target.value);save('hp.lang',lng)};setLang(lng);
 
@@ -310,6 +322,9 @@ function sheet(){
   if(z.inn){const m=190,k=1.05,B=r.b*k,G=r.gap*k;w.setAttribute('viewBox','0 0 380 50');
     w.innerHTML=`<rect x="${m-B/2}" y="4" width="${B}" height="42" rx="12" fill="${S.kd.fill}" stroke="#2a1712" stroke-width="2"/><g fill="#8a4a22"><rect x="${m-G/2-8}" y="0" width="8" height="50" rx="3"/><rect x="${m+G/2}" y="0" width="8" height="50" rx="3"/></g><g font-size="14" fill="#2a1712" font-weight="700"><text x="2" y="21">${up1(S.kd.n)}</text><text x="2" y="40">${mm(r.b)}</text><text x="378" y="21" text-anchor="end">${up1(S.w.tool)}</text><text x="378" y="40" text-anchor="end">${mm(r.gap)}</text></g>`}
   const rec=z.ok&&z.total>best;if(rec){best=z.total;save('hp.best3',best)}
+  // 同分時先到的排前面
+  let at=-1;if(z.ok&&z.total>0){at=tops.findIndex(e=>e.p<z.total);if(at<0)at=tops.length;if(at<10){tops.splice(at,0,{p:z.total,k:S.kind,w:S.w.id,h:Math.round(r.peak),t:Date.now()});tops.length=Math.min(tops.length,10);save('hp.top',JSON.stringify(tops))}else at=-1}
+  S.at=at;$('mine').innerHTML=T.tops[0]+(at<0?'':`<i>${say(T.tops[1],{x:at+1})}</i>`);
   const name=T.rank[!z.ok?0:z.total>=130?4:z.total>=80?3:z.total>=55?2:1];
   $('rank').innerHTML=`<b style="font-size:18px;font-weight:900">${name}</b><br>${rec?T.rec:say(T.best,{x:best})}`;$('tot').textContent=z.total;
   $('slip').classList.add('on');
@@ -335,6 +350,13 @@ addEventListener('keyup',e=>{const k=KEY[e.key];if(!k)return;keys[k]=false;if(!(
 function keyPad(dt){const x=(keys.r?1:0)-(keys.l?1:0),y=(keys.d?1:0)-(keys.u?1:0);if(S.ph==='catch'){pad.on=!!keys.s;S.tx+=x*200*dt;S.tg-=y*150*dt}else{pad.on=true;pad.x=cl(pad.x+x*3*dt,-1,1);pad.y=cl(pad.y+y*3*dt,-1,1)}}
 let ready=false;$('go').onclick=()=>ready?start():location.reload();
 $('again').onclick=start;
+// ---------- 我的排行 ----------
+function board(now){
+  const y=new Date().getFullYear(),day=t=>{const d=new Date(t);return d.toLocaleDateString(T.html,{...(d.getFullYear()===y?{}:{year:'numeric'}),month:'numeric',day:'numeric'})+'<br>'+d.toLocaleTimeString(T.html,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
+  $('topt').textContent=T.tops[0];$('topn').textContent=tops.length?T.tops[2]:T.tops[4];$('bye').textContent=T.shut;
+  $('list').innerHTML=tops.map((e,i)=>{const k=KINDS[e.k],f=FAM.find(f=>f.id===e.w);return`<li${i===now?' class="now"':''}><span>${i+1}</span><strong>${+e.p}</strong><span>${k&&f?`<b>${up1(k.n)}</b>${f.n}${T.sep}${(e.h/1000).toFixed(2)+T.m}`:`<b>${T.tops[3]}</b>`}</span><time>${e.t?day(e.t):''}</time></li>`}).join('');
+  $('top').hidden=false;$('bye').focus({preventScroll:true})}
+$('tops').hidden=!tops.length;$('tops').onclick=()=>board(-1);$('mine').onclick=()=>board(S.at);$('bye').onclick=()=>{$('top').hidden=true};
 // ---------- 分享：返場照＋評分單合成一張圖 ----------
 const URL_='https://ff-lun.github.io/app-policies/hotpot/';let shared=null;
 // URL_ 的 QR code（版本 4、容錯 M），每列 33 格寫成一個 16 進位數。網址改了要重新產生
