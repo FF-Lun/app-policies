@@ -55,8 +55,8 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #list{margin:0 0 12px;padding:0;list-style:none}#list li{display:grid;grid-template-columns:18px var(--v) minmax(0,1fr) auto;gap:0 8px;align-items:center;border-top:1.5px solid #e9b9a4;padding:4px 6px;font-size:13px;line-height:1.3}
 #list li.now{background:#ffdf9e}#list small{font-size:12px;font-weight:900}#list strong{white-space:nowrap;font-size:21px;font-weight:900;line-height:1.2;color:var(--red);text-align:right}#list b{display:block;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list time{text-align:right}#list span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:3px;margin-bottom:-3px}
 #sort{display:flex;gap:4px;margin-bottom:8px}#sort button{flex:1 1 auto;min-height:44px;padding:0 4px;border-radius:12px;font-size:14px;background:#f0d5bd}#sort [aria-pressed=true]{background:var(--red);color:#fff}
-#bye{width:100%}
-@media(max-height:720px){#list li{padding:1px 6px;font-size:12px;line-height:1.15}#list strong{font-size:19px;line-height:1}#list b{font-size:14px}#top h2{font-size:18px}#top p{margin:0 0 4px;font-size:12px}#sort{margin-bottom:4px}#bye{min-height:44px}#top>div{padding:8px 12px 10px}#top{padding:6px 12px}}
+#bye{flex:1}#wipe{padding:0 16px;font-size:15px;background:#f0d5bd}#wipe.sure{background:var(--red);color:#fff}#wipe[hidden]{display:none}
+@media(max-height:720px){#list li{padding:1px 6px;font-size:12px;line-height:1.15}#list strong{font-size:19px;line-height:1}#list b{font-size:14px}#top h2{font-size:18px}#top p{margin:0 0 4px;font-size:12px}#sort{margin-bottom:4px}#bye,#wipe{min-height:44px}#top>div{padding:8px 12px 10px}#top{padding:6px 12px}}
 @media(max-height:640px){#list{margin-bottom:8px}.row{padding:3px 0 5px}#slip{padding:10px 20px 12px}.how{font-size:14px;margin-top:8px}.bar{margin-top:2px}#wid{height:40px}}
 @media(prefers-reduced-motion:reduce){#slip,#slip.on{transition:none}}
 </style>
@@ -76,7 +76,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="btns"><button id="again"></button><button id="share" disabled></button></div>
 </section>
 <div id="pic" hidden><img id="shot" alt=""><p id="keep"></p><div class="btns"><a id="dl" download="hotpot.png"></a><button id="shut"></button></div></div>
-<div id="top" role="dialog" aria-modal="true" aria-labelledby="topt" hidden><div><h2 id="topt"></h2><p id="topn"></p><div id="sort"></div><ol id="list"></ol><button id="bye"></button></div></div>
+<div id="top" role="dialog" aria-modal="true" aria-labelledby="topt" hidden><div><h2 id="topt"></h2><p id="topn"></p><div id="sort"></div><ol id="list"></ol><div class="btns"><button id="wipe"></button><button id="bye"></button></div></div></div>
 <script src="lang.js"></script>
 <script>
 {
@@ -357,12 +357,15 @@ let ready=false;$('go').onclick=()=>ready?start():location.reload();
 $('again').onclick=start;
 // ---------- 我的排行 ----------
 const val=(e,q)=>({p:()=>say(T.pts,{x:e.p}),h:()=>(e.h/1000).toFixed(2)+T.m,v:()=>(e.v/1000).toFixed(2)+T.ms,s:()=>say(T.turns,{x:e.s}),l:()=>e.l.toFixed(1)+T.sec,d:()=>(e.d/10).toFixed(1)+T.cm})[q]();
+// 清空：第一下先問，3 秒內再按一次才真的清掉（連點不算），最高分也一起歸零
+let sureT,sureAt;const sure=on=>{sureAt=Date.now();clearTimeout(sureT);$('wipe').className=on?'sure':'';$('wipe').textContent=T.wipe[+on];if(on)sureT=setTimeout(sure,3000,false)};
+$('wipe').onclick=()=>{if(!$('wipe').className)return sure(true);if(Date.now()-sureAt<400)return;tops=[];best=0;S.me=null;save('hp.top','[]');save('hp.best3',0);$('tops').hidden=true;$('mine').textContent=T.tops[0];const l=$('rank').lastChild;if(l?.nodeType===3)l.textContent='';board();$('bye').focus({preventScroll:true})};
 function board(q=sortBy){
   sortBy=q;const y=new Date().getFullYear(),day=t=>{const d=new Date(t);return d.toLocaleDateString(T.html,{...(d.getFullYear()===y?{}:{year:'numeric'}),month:'numeric',day:'numeric'})+'<br>'+d.toLocaleTimeString(T.html,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
   const all=topBy(q);$('topt').textContent=T.tops[0];$('topn').textContent=all.length?T.tops[2]:T.tops[4];$('bye').textContent=T.shut;
   $('sort').innerHTML=SORT.map((k,i)=>`<button data-k="${k}" aria-pressed="${k===q}">${T.sorts[i]}</button>`).join('');
   $('list').innerHTML=all.map((e,i)=>{const k=KINDS[e.k],f=FAM.find(f=>f.id===e.w);return`<li${e===S.me?' class="now"':''}><span>${i+1}</span><strong>${val(e,q).replace(/[^\d.-]+/g,u=>`<small>${u}</small>`)}</strong><span>${k&&f?`<b>${up1(k.n)}</b>${f.n}${T.sep}${val(e,q==='p'?'h':'p')}`:`<b>${T.tops[3]}</b>`}</span><time>${e.t?day(e.t):''}</time></li>`}).join('');
-  $('list').style.setProperty('--v',{p:58,h:80,v:lng==='zh'?92:78,s:66,l:66,d:66}[q]+'px');$('top').hidden=false}
+  sure(false);$('wipe').hidden=!tops.length;$('list').style.setProperty('--v',{p:58,h:80,v:lng==='zh'?92:78,s:66,l:66,d:66}[q]+'px');$('top').hidden=false}
 $('sort').onclick=e=>{const k=e.target.dataset.k;if(k){board(k);$('sort').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('tops').hidden=!tops.length;$('tops').onclick=$('mine').onclick=()=>{board();$('bye').focus({preventScroll:true})};$('bye').onclick=()=>{$('top').hidden=true};
 // ---------- 分享：返場照＋評分單合成一張圖 ----------
