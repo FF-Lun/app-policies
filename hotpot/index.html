@@ -84,7 +84,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 const P={
   g:520, launch:1000, slowest:700, fast:2200, thrust:1600, ink:2.7, refill:.16, back:.85,
   gate:850, gateHalf:140, roof:2600,
-  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, close:460, grow:38, growWait:.35,
+  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, slip:.25, close:460, grow:38, growWait:.35,
   sizes:[.6,1,1.55]
 };
 // 一家人：D 座位、diff 難度倍率、tip 餐具長度、max 最大開口、tight 可以多緊、loose 多容許多鬆、xt 左右容許、shake 手抖、good 擅長的料、size 擅長的大小（0 小 1 中 2 大）
@@ -173,7 +173,7 @@ function okNow(){return pad.on&&S.gap>=S.b*S.j.tight&&S.gap<=S.b*(S.kd.loose+S.j
 function hand(w){
   S.w=w;S.j=skill(w);S.D=w.D;S.x=S.D+wrap(S.x-S.D);cx=S.D+wrap(cx-S.D);S.dir=Math.sign(w.D);S.active=true;
   // 位置、速度、傾斜全部延續，鏡頭用慢動作從火鍋料轉到筷子
-  Object.assign(S,{ph:'catch',t:0,vy:-cl(-S.vy,240,900),vx:cl(S.vx,-240,240),thr:0,settled:null,last:0,inside:false,inT:0,shut:0,rel:9,gap:20,tg:Math.min(60,w.max),cam:[cx,cy]});
+  Object.assign(S,{ph:'catch',t:0,vy:-cl(-S.vy,240,900),vx:cl(S.vx,-240,240),thr:0,settled:null,slip:0,last:0,inside:false,inT:0,shut:0,rel:9,gap:20,tg:Math.min(60,w.max),cam:[cx,cy]});
   let x=S.x,vx=S.vx,y=S.y,vy=S.vy;const h=1/120;
   while(y-S.hh>S.w.tip){[x,vx]=drift(x,vx,h);vy-=60*h;y+=vy*h}
   S.xf=x;S.hx=S.hc=S.tx=S.D+(x-S.D)*.7;S.rg=20;
@@ -263,7 +263,8 @@ function grab(dt){
   const low=S.inside?S.b*.97:8;S.gap+=((pad.on?Math.max(S.tg,low):low)-S.gap)*(1-Math.exp(-dt/(pad.on?P.stick:P.shut)));
   S.ts=S.t<P.turn?P.tsTurn:S.shut?.5:S.inside?P.tsIn:P.ts;
   const h=dt*S.ts;S.last+=h;
-  if(!S.inside){if(okNow()){if(S.settled==null)S.settled=S.last}else if(pad.on||S.rel>P.grace)S.settled=null}
+  // 定位時間從擺到位那刻算起。手滑出去一下（遊戲裡 P.slip 秒，慢動作看起來約 0.7 秒）只扣掉滑出去的時間，更久才重新計時
+  if(!S.inside){if(okNow()){S.slip=0;S.settled??=S.last}else if(S.settled!=null){S.slip+=h;S.settled+=h;if(S.slip>P.slip)S.settled=null}}
   [S.x,S.vx]=drift(S.x,S.vx,h);S.vy-=60*h;S.y+=S.vy*h;S.a=Math.atan2(Math.sin(S.a),Math.cos(S.a))*Math.exp(-h/.35);
   if(!S.inside&&S.y-S.hh<=S.w.tip){
     S.T=S.last;const held=pad.on||S.rel<P.grace;
