@@ -52,10 +52,12 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #top{position:absolute;inset:0;z-index:2;background:#1c1220e0;display:flex;align-items:center;justify-content:center;padding:12px}#top[hidden],#tops[hidden]{display:none}
 #top>div{width:100%;max-width:400px;background:var(--paper);border-radius:14px;padding:14px 16px 16px}
 #top h2{margin:0;font-size:24px;font-weight:900;line-height:1.2;color:var(--red)}#top p{margin:2px 0 8px;font-size:13px}
-#list{margin:0 0 12px;padding:0;list-style:none}#list li{display:grid;grid-template-columns:22px 48px minmax(0,1fr) auto;gap:0 8px;align-items:center;border-top:1.5px solid #e9b9a4;padding:4px 6px;font-size:13px;line-height:1.3}
-#list li.now{background:#ffdf9e}#list strong{font-size:21px;font-weight:900;line-height:1.2;color:var(--red);text-align:right}#list b{display:block;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list time{text-align:right}
+#list{margin:0 0 12px;padding:0;list-style:none}#list li{display:grid;grid-template-columns:18px var(--v) minmax(0,1fr) auto;gap:0 8px;align-items:center;border-top:1.5px solid #e9b9a4;padding:4px 6px;font-size:13px;line-height:1.3}
+#list li.now{background:#ffdf9e}#list small{font-size:12px;font-weight:900}#list strong{white-space:nowrap;font-size:21px;font-weight:900;line-height:1.2;color:var(--red);text-align:right}#list b{display:block;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list time{text-align:right}#list span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:3px;margin-bottom:-3px}
+#sort{display:flex;gap:4px;margin-bottom:8px}#sort button{flex:1 1 auto;min-height:44px;padding:0 4px;border-radius:12px;font-size:14px;background:#f0d5bd}#sort [aria-pressed=true]{background:var(--red);color:#fff}
 #bye{width:100%}
-@media(max-height:640px){#list li{padding:2px 6px;line-height:1.2}#top h2{font-size:20px}#top p{margin-bottom:4px}#top>div{padding:10px 14px 12px}#list{margin-bottom:8px}.row{padding:3px 0 5px}#slip{padding:10px 20px 12px}.how{font-size:14px;margin-top:8px}.bar{margin-top:2px}#wid{height:40px}}
+@media(max-height:720px){#list li{padding:1px 6px;font-size:12px;line-height:1.15}#list strong{font-size:19px;line-height:1}#list b{font-size:14px}#top h2{font-size:18px}#top p{margin:0 0 4px;font-size:12px}#sort{margin-bottom:4px}#bye{min-height:44px}#top>div{padding:8px 12px 10px}#top{padding:6px 12px}}
+@media(max-height:640px){#list{margin-bottom:8px}.row{padding:3px 0 5px}#slip{padding:10px 20px 12px}.how{font-size:14px;margin-top:8px}.bar{margin-top:2px}#wid{height:40px}}
 @media(prefers-reduced-motion:reduce){#slip,#slip.on{transition:none}}
 </style>
 </head>
@@ -74,7 +76,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="btns"><button id="again"></button><button id="share" disabled></button></div>
 </section>
 <div id="pic" hidden><img id="shot" alt=""><p id="keep"></p><div class="btns"><a id="dl" download="hotpot.png"></a><button id="shut"></button></div></div>
-<div id="top" role="dialog" aria-modal="true" aria-labelledby="topt" hidden><div><h2 id="topt"></h2><p id="topn"></p><ol id="list"></ol><button id="bye"></button></div></div>
+<div id="top" role="dialog" aria-modal="true" aria-labelledby="topt" hidden><div><h2 id="topt"></h2><p id="topn"></p><div id="sort"></div><ol id="list"></ol><button id="bye"></button></div></div>
 <script src="lang.js"></script>
 <script>
 {
@@ -111,9 +113,11 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random(
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let W=400,H=760,K=1,mute=load('hp.mute','0')==='1',best=+load('hp.best3','0')||0;
-// 我的排行：只存在這個瀏覽器，夾到才記，留前 10 名。p 分數、k 料、w 誰夾、h 最高點（公釐）、t 時間。以前只存了最高分，就先放進來當第一筆
+// 我的排行：只存在這個瀏覽器，夾到才記。p 分數、h 最高點和 v 最高速（公釐）、s 圈數、l 提早秒數、d 寬度差（公釐）、k 料、w 誰夾、t 時間。以前只存了最高分，就先放進來當第一筆
 let tops;try{tops=JSON.parse(load('hp.top',''))}catch{}
 tops=Array.isArray(tops)?tops.filter(e=>e&&e.p>0):best?[{p:best}]:[];
+// 每一項各自排前 10 名：差距越接近 0 越前面，其他越大越前面；同分時先到的在前
+const SORT=['p','h','v','s','l','d'],topBy=q=>tops.filter(e=>Number.isFinite(e[q])).sort((a,b)=>q==='d'?Math.abs(a.d)-Math.abs(b.d):b[q]-a[q]).slice(0,10);let sortBy='p';
 function fit(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,3);K=Math.min(h/760,w/360);W=w/K;H=h/K;cv.width=w*d;cv.height=h*d;K*=d}
 addEventListener('resize',fit);fit();
 // ---------- 語言：記住的選擇 → 手機語言 → 英文 ----------
@@ -322,9 +326,10 @@ function sheet(){
   if(z.inn){const m=190,k=1.05,B=r.b*k,G=r.gap*k;w.setAttribute('viewBox','0 0 380 50');
     w.innerHTML=`<rect x="${m-B/2}" y="4" width="${B}" height="42" rx="12" fill="${S.kd.fill}" stroke="#2a1712" stroke-width="2"/><g fill="#8a4a22"><rect x="${m-G/2-8}" y="0" width="8" height="50" rx="3"/><rect x="${m+G/2}" y="0" width="8" height="50" rx="3"/></g><g font-size="14" fill="#2a1712" font-weight="700"><text x="2" y="21">${up1(S.kd.n)}</text><text x="2" y="40">${mm(r.b)}</text><text x="378" y="21" text-anchor="end">${up1(S.w.tool)}</text><text x="378" y="40" text-anchor="end">${mm(r.gap)}</text></g>`}
   const rec=z.ok&&z.total>best;if(rec){best=z.total;save('hp.best3',best)}
-  // 同分時先到的排前面
-  let at=-1;if(z.ok&&z.total>0){at=tops.findIndex(e=>e.p<z.total);if(at<0)at=tops.length;if(at<10){tops.splice(at,0,{p:z.total,k:S.kind,w:S.w.id,h:Math.round(r.peak),t:Date.now()});tops.length=Math.min(tops.length,10);save('hp.top',JSON.stringify(tops))}else at=-1}
-  S.at=at;$('mine').innerHTML=T.tops[0]+(at<0?'':`<i>${say(T.tops[1],{x:at+1})}</i>`);
+  let at=-1;S.me=null;
+  if(z.ok&&z.total>0){const n=v=>Math.round(v);tops.push(S.me={p:z.total,h:n(r.peak),v:n(r.speed),s:r.spins,l:n(r.lead*10)/10,d:n(z.d),k:S.kind,w:S.w.id,t:Date.now()});
+    const keep=new Set(SORT.flatMap(topBy));tops=tops.filter(e=>keep.has(e));save('hp.top',JSON.stringify(tops));at=topBy('p').indexOf(S.me)}
+  $('mine').innerHTML=T.tops[0]+(at<0?'':`<i>${say(T.tops[1],{x:at+1})}</i>`);
   const name=T.rank[!z.ok?0:z.total>=130?4:z.total>=80?3:z.total>=55?2:1];
   $('rank').innerHTML=`<b style="font-size:18px;font-weight:900">${name}</b><br>${rec?T.rec:say(T.best,{x:best})}`;$('tot').textContent=z.total;
   $('slip').classList.add('on');
@@ -351,12 +356,15 @@ function keyPad(dt){const x=(keys.r?1:0)-(keys.l?1:0),y=(keys.d?1:0)-(keys.u?1:0
 let ready=false;$('go').onclick=()=>ready?start():location.reload();
 $('again').onclick=start;
 // ---------- 我的排行 ----------
-function board(now){
-  const y=new Date().getFullYear(),day=t=>{const d=new Date(t);return d.toLocaleDateString(T.html,{...(d.getFullYear()===y?{}:{year:'numeric'}),month:'numeric',day:'numeric'})+'<br>'+d.toLocaleTimeString(T.html,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
-  $('topt').textContent=T.tops[0];$('topn').textContent=tops.length?T.tops[2]:T.tops[4];$('bye').textContent=T.shut;
-  $('list').innerHTML=tops.map((e,i)=>{const k=KINDS[e.k],f=FAM.find(f=>f.id===e.w);return`<li${i===now?' class="now"':''}><span>${i+1}</span><strong>${+e.p}</strong><span>${k&&f?`<b>${up1(k.n)}</b>${f.n}${T.sep}${(e.h/1000).toFixed(2)+T.m}`:`<b>${T.tops[3]}</b>`}</span><time>${e.t?day(e.t):''}</time></li>`}).join('');
-  $('top').hidden=false;$('bye').focus({preventScroll:true})}
-$('tops').hidden=!tops.length;$('tops').onclick=()=>board(-1);$('mine').onclick=()=>board(S.at);$('bye').onclick=()=>{$('top').hidden=true};
+const val=(e,q)=>({p:()=>say(T.pts,{x:e.p}),h:()=>(e.h/1000).toFixed(2)+T.m,v:()=>(e.v/1000).toFixed(2)+T.ms,s:()=>say(T.turns,{x:e.s}),l:()=>e.l.toFixed(1)+T.sec,d:()=>(e.d/10).toFixed(1)+T.cm})[q]();
+function board(q=sortBy){
+  sortBy=q;const y=new Date().getFullYear(),day=t=>{const d=new Date(t);return d.toLocaleDateString(T.html,{...(d.getFullYear()===y?{}:{year:'numeric'}),month:'numeric',day:'numeric'})+'<br>'+d.toLocaleTimeString(T.html,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
+  const all=topBy(q);$('topt').textContent=T.tops[0];$('topn').textContent=all.length?T.tops[2]:T.tops[4];$('bye').textContent=T.shut;
+  $('sort').innerHTML=SORT.map((k,i)=>`<button data-k="${k}" aria-pressed="${k===q}">${T.sorts[i]}</button>`).join('');
+  $('list').innerHTML=all.map((e,i)=>{const k=KINDS[e.k],f=FAM.find(f=>f.id===e.w);return`<li${e===S.me?' class="now"':''}><span>${i+1}</span><strong>${val(e,q).replace(/[^\d.-]+/g,u=>`<small>${u}</small>`)}</strong><span>${k&&f?`<b>${up1(k.n)}</b>${f.n}${T.sep}${val(e,q==='p'?'h':'p')}`:`<b>${T.tops[3]}</b>`}</span><time>${e.t?day(e.t):''}</time></li>`}).join('');
+  $('list').style.setProperty('--v',{p:58,h:80,v:lng==='zh'?92:78,s:66,l:66,d:66}[q]+'px');$('top').hidden=false}
+$('sort').onclick=e=>{const k=e.target.dataset.k;if(k){board(k);$('sort').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+$('tops').hidden=!tops.length;$('tops').onclick=$('mine').onclick=()=>{board();$('bye').focus({preventScroll:true})};$('bye').onclick=()=>{$('top').hidden=true};
 // ---------- 分享：返場照＋評分單合成一張圖 ----------
 const URL_='https://ff-lun.github.io/app-policies/hotpot/';let shared=null;
 // URL_ 的 QR code（版本 4、容錯 M），每列 33 格寫成一個 16 進位數。網址改了要重新產生
