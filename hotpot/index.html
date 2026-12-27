@@ -84,7 +84,7 @@ select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 const P={
   g:520, launch:1000, slowest:700, fast:2200, thrust:1600, ink:2.7, refill:.16, back:.85,
   gate:850, gateHalf:140, roof:2600,
-  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, slip:.25, close:460, grow:38, growWait:.35,
+  base:14, stick:.07, shut:.035, turn:1.15, tsTurn:.16, ts:.36, tsIn:.15, grace:.3, slip:.25, early:.4, close:460, grow:38, growWait:.35,
   sizes:[.6,1,1.55]
 };
 // 一家人：D 座位、diff 難度倍率、tip 餐具長度、max 最大開口、tight 可以多緊、loose 多容許多鬆、xt 左右容許、shake 手抖、good 擅長的料、size 擅長的大小（0 小 1 中 2 大）
@@ -182,7 +182,8 @@ function boom(){
 }
 function vec(){return{x:-pad.x*1.1,u:cl(.55+pad.y*.75,-.25,1.1)}}
 const xOk=()=>Math.abs(S.hx-S.x)<=(S.gap-S.b)/2+S.b*S.j.xt+S.j.near;
-function okNow(){return pad.on&&S.gap>=S.b*S.j.tight&&S.gap<=S.b*(S.kd.loose+S.j.loose)&&Math.abs(S.hc-S.xf)<=(S.gap-S.b)/2+S.b*S.j.xt+S.j.near}
+// 餐具的左右位置對了沒：對準料現在的位置（畫面上的箭頭）或最後會落下的位置都算，和開口寬度無關。k：範圍放大幾倍
+const inPlace=(k=1)=>Math.min(Math.abs(S.hc-S.xf),Math.abs(S.hc-S.x))<=(S.b*(.3+S.j.xt)+S.j.near)*k;
 function hand(w){
   S.w=w;S.j=skill(w);S.D=w.D;S.x=S.D+wrap(S.x-S.D);cx=S.D+wrap(cx-S.D);S.dir=Math.sign(w.D);S.active=true;
   // 位置、速度、傾斜全部延續，鏡頭用慢動作從火鍋料轉到筷子
@@ -203,7 +204,7 @@ function judge(k){
   const d=S.x-S.hx,b=S.b;
   if(!k){ // 夾到的瞬間，火鍋料正在兩支筷子之間
     const lead=S.settled==null?0:S.T-S.settled,deep=(S.y-S.w.tip)/S.hh; // deep：1 剛進來，-1 快掉出去
-    k=deep<-.55||(lead<.2&&!S.shut)?'rescue':lead/S.T>=.4?'early':'good'}
+    k=deep<-.55||(lead<.2&&!S.shut)?'rescue':lead/S.T>=P.early?'early':'good'}
   S.q=gripAt();finish(k);S.res.wide=S.shut>0;const g=S.rg;
   const X=S.hx,Y=S.w.tip;
   if(k==='early'||k==='good'||k==='rescue'){
@@ -280,8 +281,9 @@ function grab(dt){
   const low=S.inside?S.b*.97:8;S.gap+=((pad.on?Math.max(S.tg,low):low)-S.gap)*(1-Math.exp(-dt/(pad.on?P.stick:P.shut)));
   S.ts=S.t<P.turn?P.tsTurn:S.shut?.5:S.inside?P.tsIn:P.ts;
   const h=dt*S.ts;S.last+=h;
-  // 定位時間從擺到位那刻算起。手滑出去一下（遊戲裡 P.slip 秒，慢動作看起來約 0.7 秒）只扣掉滑出去的時間，更久才重新計時
-  if(!S.inside){if(okNow()){S.slip=0;S.settled??=S.last}else if(S.settled!=null){S.slip+=h;S.settled+=h;if(S.slip>P.slip)S.settled=null}}
+  // 定位時間從最後一次進入位置範圍算起，沒離開就不重算；改寬度、放手再按都不影響。
+  // 離開的範圍放寬到 1.5 倍，而且要超過 P.slip 秒（慢動作看起來約 0.7 秒）才算真的離開
+  if(!S.inside){if(S.settled==null){if(pad.on&&inPlace())S.settled=S.last}else if(inPlace(1.5))S.slip=0;else if((S.slip+=h)>P.slip){S.settled=null;S.slip=0}}
   [S.x,S.vx]=drift(S.x,S.vx,h);S.vy-=60*h;S.y+=S.vy*h;S.a=Math.atan2(Math.sin(S.a),Math.cos(S.a))*Math.exp(-h/.35);
   if(!S.inside&&S.y-S.hh<=S.w.tip){
     S.T=S.last;const held=pad.on||S.rel<P.grace;
@@ -326,7 +328,7 @@ const MAX={h:40,v:40,s:20,t:25,w:25};
 function score(r){
   const inn=r.kind!=='crash'&&r.kind!=='pot',ok=['early','good','rescue'].includes(r.kind);
   const d=r.gap-r.b;
-  const pt={h:cl(Math.log(r.peak/P.gate)/Math.log(5000/P.gate),0,1)+.6*cl((r.peak-5000)/10000,0,1),v:cl((r.speed-P.slowest)/(P.fast-P.slowest),0,1)+.6*cl((r.speed-P.fast)/1800,0,1),s:Math.min(r.spins,20)*.04,t:ok?cl(.15+r.ratio/.6*.85,0,1):0,
+  const pt={h:cl(Math.log(r.peak/P.gate)/Math.log(5000/P.gate),0,1)+.6*cl((r.peak-5000)/10000,0,1),v:cl((r.speed-P.slowest)/(P.fast-P.slowest),0,1)+.6*cl((r.speed-P.fast)/1800,0,1),s:Math.min(r.spins,20)*.04,t:ok?cl(.2+r.ratio/P.early*.8,0,1):0,
     w:!inn?0:d<0?cl(1+d/(r.b*.3),0,1)*.5:cl(1-(d/r.b-.06)/(r.loose-1),0,1)};
   const q=Object.fromEntries(Object.entries(pt).map(([k,v])=>[k,Math.round(v*25)]));
   const sum=q.h+q.v+q.s+q.t+q.w;const diff=inn?S.w.diff:1;return{q,ok,inn,d,diff,total:Math.round((ok?sum:sum/2)*diff)};
