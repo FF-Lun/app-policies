@@ -593,18 +593,45 @@ function sticks(front){for(const f of FAM){const on=S.active&&f===S.w,hx=on?S.hx
 // 皮膚、袖子（爸媽短袖，前臂露出來）
 const SK={sis:['#fdd0b0','#ff97b2','#ff97b2'],mom:['#fcd0a5','#fcd0a5','#ee8f78'],dad:['#f8c89b','#f8c89b','#6db197'],gpa:['#f8c596','#bcb09e','#bcb09e']},INK='#4a201c';
 const UC={sis:['#4fb3e8','#2f8dc4','#bfe6ff','#ff7fa6'],mom:['#d3dee0','#a3b4b8','#fff','#e2472a'],dad:['#8a4a22','#74390f','#c98549','#ffd23f'],gpa:['#4a2320','#351512','#8a4a40','#e8e2d0']};
+// 回放的運鏡：從火鍋料那一側斜 15 度開始，繞著主角慢慢轉正，同時推近；夾到的瞬間再輕推一下
+const CAM={yaw:15*Math.PI/180,flat:RT.hit+.5,zoom:[1,1.1],punch:.03},LENS=document.createElement('canvas');
 function drawReplay(){
-  const t=S.t,f=S.w,b=S.b,dir=S.dir,res=S.res,z=Math.min(1.5,190/(S.hh*1.3)),u=sm(t/RT.hit),hit=t>=RT.hit;
-  const shut=sm((t-RT.hit+.12)/.16),off=S.hh*(2*S.q-1),L0=f.tip,g=W>470?(W-470)/2:0;
+  const t=S.t,hit=t>=RT.hit,late=S.res.kind==='rescue',off=S.hh*(2*S.q-1),yaw=calm?0:CAM.yaw*(1-sm(t/CAM.flat));
   c.save();if(S.shake)c.translate(rnd(-1,1)*S.shake*12,rnd(-1,1)*S.shake*12);
-  if(dir<0){c.translate(W,0);c.scale(-1,1)}
-  const zm=1.02+.07*sm(t/RT.end);c.translate(W/2,H*.46);c.scale(zm,zm);c.rotate(calm?0:mix(-.045,-.015,u));c.translate(-W/2,-H*.46);
+  if(S.dir<0){c.translate(W,0);c.scale(-1,1)}
+  if(yaw<.002)scene(0);
+  else{
+    // 先把場景畫到比畫面大一圈的畫布，再切成直條：靠近鏡頭的一側放大、遠的一側縮小，看起來就是斜著拍
+    const main=c,q=cv.width/W,mx=W*.25,my=H*.12,w=Math.ceil((W+mx*2)*q),h=Math.ceil((H+my*2)*q);
+    if(LENS.width!==w||LENS.height!==h){LENS.width=w;LENS.height=h}
+    c=LENS.getContext('2d');c.setTransform(q,0,0,q,mx*q,my*q);
+    try{scene(yaw)}finally{c=main}
+    const xc=W*.56,yc=H*.46,f=Math.max(W,H)*1.1,sn=Math.sin(yaw),cs=Math.cos(yaw),at=x=>f/(f-x*sn),sw=5,n=Math.ceil(w/sw);
+    for(let i=0;i<n;i++){const a=i*sw,e=Math.min(w,a+sw),x0=a/q-mx-xc,x1=e/q-mx-xc,k=at((x0+x1)/2),X0=x0*cs*at(x0),X1=x1*cs*at(x1);
+      if(xc+X1<-20||xc+X0>W+20)continue;c.drawImage(LENS,a,0,e-a,h,xc+X0,yc-(yc+my)*k,X1-X0+.7,h/q*k)}
+  }
+  c.restore();
+  // 轉播黑邊與字幕
+  c.fillStyle='#1c1220';c.fillRect(0,0,W,62);c.fillRect(0,H-104,W,104);
+  if(t%1<.6||calm){E(24,32,7);F('#ff4a36')}
+  font(19);c.textAlign='left';c.fillStyle='#fff';c.fillText(T.replay,40,39);
+  c.textAlign='right';font(14);c.fillText(T.tap,W-16,38);
+  c.textAlign='center';
+  if(hit){const q=S.q,l=say(T.size,{a:(S.hh/5).toFixed(1)+T.cm,b:((S.hh+off)/10).toFixed(1)+T.cm});font(23);c.fillStyle='#ffe08a';c.fillText(T.q[q>.8?0:q<.28?2:1],W/2,H-62);fitFont(l,15,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-32)}
+  else{const l=say(late?T.retLate:T.ret);fitFont(l,19,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-46)}
+}
+// yaw：鏡頭斜的角度。離主角越遠的東西，位置錯開越多
+function scene(yaw){
+  const t=S.t,f=S.w,b=S.b,dir=S.dir,res=S.res,z=Math.min(1.5,190/(S.hh*1.3)),hit=t>=RT.hit,sn=Math.sin(yaw),far=sn*420;
+  const shut=sm((t-RT.hit+.12)/.16),off=S.hh*(2*S.q-1),L0=f.tip,g=W>470?(W-470)/2:0;
+  c.save();
+  const pk=(t-RT.hit)/.35,zm=mix(...CAM.zoom,sm(t/RT.end))+(calm||pk<0?0:CAM.punch*sm(pk));c.translate(W*.28,H*.46);c.scale(zm,zm);c.rotate(calm?0:mix(-.03,0,sm(t/CAM.flat)));c.translate(-W*.28,-H*.46);
   // 黃昏天空、遠方調味罐天際線、桌面
   const sky=c.createLinearGradient(0,0,0,H-140);sky.addColorStop(0,'#27306e');sky.addColorStop(.55,'#c4587c');sky.addColorStop(1,'#ffb884');c.fillStyle=sky;c.fillRect(-W,-H,W*3,H*3);
-  E(W*.8,H-190,62);F('#ffe2a8');
-  const base=H-152;c.fillStyle='#8c3f68';for(const[x,w,h0,n]of[[30,46,150,16],[120,58,96,40],[210,38,190,12],[300,66,110,46],[390,42,160,14],[470,60,90,42],[-60,60,110,40],[560,44,170,14],[660,60,100,40]]){const h=h0*.72;R(x+g,base-h,w,h+10,10);c.fill();R(x+g+w/2-n/2,base-h-26,n,34,4);c.fill()}
+  E(W*.8+far*1.25,H-190,62);F('#ffe2a8');
+  const base=H-152;c.fillStyle='#8c3f68';for(const[x,w,h0,n]of[[30,46,150,16],[120,58,96,40],[210,38,190,12],[300,66,110,46],[390,42,160,14],[470,60,90,42],[-60,60,110,40],[560,44,170,14],[660,60,100,40],[-140,40,140,14],[-230,64,90,44]]){const h=h0*.72;R(x+g+far,base-h,w,h+10,10);c.fill();R(x+g+far+w/2-n/2,base-h-26,n,34,4);c.fill()}
   // 家人坐在餐桌後面，餐具水平伸到桌面上方
-  const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.5,hx=gx-L0,kid=f.id==='sis',K=kid?1.5:1.4,ed={sis:45,mom:45,dad:50,gpa:52}[f.id],fx=Math.max(hx-90,58),edge=fx+ed*K-6;
+  const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.5,hx=gx-L0,kid=f.id==='sis',K=kid?1.5:1.4,ed={sis:45,mom:45,dad:50,gpa:52}[f.id],fx=Math.max(hx-90,58)+sn*50,edge=fx+ed*K-6;
   const[skin,arm0,shirt]=SK[f.id];
   // 人以肩膀高度為準放大 K 倍，下半身被餐桌擋住。
   // 夾的那隻手：肩膀和上臂用原圖，手肘以下裁掉，改畫往上舉的前臂。el：手肘、sd、sb：軀幹右緣在手肘處和圖片底的位置（圖片座標）
@@ -643,14 +670,6 @@ function drawReplay(){
   c.save();c.translate(hx-18,gy);c.scale(1.3,1.3);R(-26,-19,42,38,17);F(skin);L(INK,2);for(let i=0;i<3;i++){R(-6,-17+i*12,28,12,6);F(skin);L(INK,2)}c.restore();
   if(hit){const k=(t-RT.hit)/.55;if(k<1)for(let i=0;i<14;i++){const q=i*.449,d=(b*z*.5+20)+k*95;c.globalAlpha=1-k;E(gx+Math.cos(q)*d,gy+Math.sin(q)*d*.7,5*(1-k)+2);F('#ffe08a')}c.globalAlpha=1}
   c.restore();
-  // 轉播黑邊與字幕
-  c.fillStyle='#1c1220';c.fillRect(0,0,W,62);c.fillRect(0,H-104,W,104);
-  if(t%1<.6||calm){E(24,32,7);F('#ff4a36')}
-  font(19);c.textAlign='left';c.fillStyle='#fff';c.fillText(T.replay,40,39);
-  c.textAlign='right';font(14);c.fillText(T.tap,W-16,38);
-  c.textAlign='center';
-  if(hit){const q=S.q,l=say(T.size,{a:(S.hh/5).toFixed(1)+T.cm,b:((S.hh+off)/10).toFixed(1)+T.cm});font(23);c.fillStyle='#ffe08a';c.fillText(T.q[q>.8?0:q<.28?2:1],W/2,H-62);fitFont(l,15,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-32)}
-  else{const l=say(late?T.retLate:T.ret);fitFont(l,19,W-24);c.fillStyle='#fff';c.fillText(l,W/2,H-46)}
 }
 function utensil(f,x,y,g,on,front){
   // 手停在桌緣上方；送進嘴裡時手不再往下，餐具看起來變短
