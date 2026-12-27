@@ -604,19 +604,20 @@ function drawReplay(){
   const sky=c.createLinearGradient(0,0,0,H-140);sky.addColorStop(0,'#27306e');sky.addColorStop(.55,'#c4587c');sky.addColorStop(1,'#ffb884');c.fillStyle=sky;c.fillRect(-W,-H,W*3,H*3);
   E(W*.8,H-190,62);F('#ffe2a8');
   const base=H-152;c.fillStyle='#8c3f68';for(const[x,w,h0,n]of[[30,46,150,16],[120,58,96,40],[210,38,190,12],[300,66,110,46],[390,42,160,14],[470,60,90,42],[-60,60,110,40],[560,44,170,14],[660,60,100,40]]){const h=h0*.72;R(x+g,base-h,w,h+10,10);c.fill();R(x+g+w/2-n/2,base-h-26,n,34,4);c.fill()}
-  // 家人坐在桌邊的椅子上，手越過桌緣，餐具水平伸到桌面上方
+  // 家人坐在餐桌後面，餐具水平伸到桌面上方
   const gx=Math.min(L0+128+g,W-92-g*.6),gy=H*.5,hx=gx-L0,kid=f.id==='sis',K=kid?1.5:1.4,ed={sis:45,mom:45,dad:50,gpa:52}[f.id],fx=Math.max(hx-90,58),edge=fx+ed*K-6;
-  c.fillStyle='#6b3350';c.fillRect(-W,base+8,W*3,H*2);
   const[skin,arm0,shirt]=SK[f.id];
-  // 人以肩膀高度為準放大 K 倍。身體往下延伸到畫面外。
+  // 人以肩膀高度為準放大 K 倍，下半身被餐桌擋住。
   // 夾的那隻手：肩膀和上臂用原圖，手肘以下裁掉，改畫往上舉的前臂。el：手肘、sd、sb：軀幹右緣在手肘處和圖片底的位置（圖片座標）
   c.lineCap='round';c.save();c.translate(fx,gy);c.scale(K,K);c.translate(-fx,-gy);
-  for(const[a,w]of[[-60,11],[-24,8]]){R(fx+a-14,gy+4,w,H,5);F('#7a3f1d')}R(fx-80,gy-8,96,18,9);F('#8f4a22');
   const o=PA[f.id],[elx,ely]=[(o.el[0]-o.c[0])*o.z,(o.el[1]-o.c[1])*o.z-62],sd=(o.sd-o.c[0])*o.z,sb=((o.sb??o.sd)-o.c[0])*o.z,yb=gy-62+(o.box[1]+o.box[3]-o.c[1])*o.z;
   c.save();c.beginPath();c.moveTo(-W,-H);c.lineTo(W*2,-H);c.lineTo(W*2,gy+ely);c.lineTo(fx+sd,gy+ely);c.lineTo(fx+sb,yb);c.lineTo(fx+sb,H);c.lineTo(-W,H);c.closePath();c.clip();
   face(f.id,fx,gy-62,hit?(t>RT.hit+.5?'yum':res.kind==='rescue'?'wow':'calm'):res.kind==='rescue'?'wow':'look',H);c.restore();c.restore();
-  // 餐桌：左緣就在這位家人面前，碗在料的正下方
-  R(edge+122,base+20,26,H,4);F('#74390f');R(edge,base,W*3,30,12);F('#a9582a');R(edge,base,W*3,13,6);F('#e19a55');
+  // 餐桌橫過整個畫面，後緣盡量在人像圖片的底邊之上，擋住下半身（妹妹的圖較短，衣服往下補一點，桌子才不會太高）；碗在料的正下方
+  const back=cl(gy+(yb-gy)*K-8,base-105,base-26),wood=c.createLinearGradient(0,back,0,base+18);wood.addColorStop(0,'#c67c3c');wood.addColorStop(1,'#e8a662');
+  c.fillStyle=wood;c.fillRect(-W,back,W*3,base+18-back);c.fillStyle='#f3bd7c';c.fillRect(-W,back,W*3,3);
+  c.beginPath();for(const u of[.3,.58,.82]){const y=mix(back,base+18,u);c.moveTo(-W,y);c.lineTo(W*2,y)}L('#b86f3340',2);
+  c.fillStyle='#a9582a';c.fillRect(-W,base+18,W*3,H);c.fillStyle='#8a431c';c.fillRect(-W,base+18,W*3,4);E(gx+4,base+2,48,7);F('#8a431c66');
   c.beginPath();c.moveTo(gx-54,base-36);c.lineTo(gx+54,base-36);c.quadraticCurveTo(gx+44,base+1,gx+22,base+1);c.lineTo(gx-22,base+1);c.quadraticCurveTo(gx-44,base+1,gx-54,base-36);F('#fff8ea');c.fillStyle=UC[f.id][3];c.fillRect(gx-49,base-26,98,5);E(gx,base-36,54,7);F('#f08a3c');
   // 餐具張開量：早早定位＝一開始就用玩家的寬度等著；最後救回＝快到了才甩過來
   const late=res.kind==='rescue',ex=Math.max(8,(res.gap-b)/2),wide=late?mix(46,ex,sm((t-RT.hit+.6)/.45)):ex;
