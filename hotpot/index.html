@@ -141,6 +141,17 @@ function wake(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContex
   const s=ac.createBufferSource(),f=ac.createBiquadFilter();hiss=ac.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=700;hiss.gain.value=0;s.connect(f).connect(hiss).connect(ac.destination);s.start()}
   if(ac.state!=='running')ac.resume()}catch{}}
 function tone(f,f2,t,v=.2,type='sine',at=0){if(!ac||mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+t)}
+// 歡呼：一群人的「耶」（鋸齒波過母音濾波）、掌聲、口哨
+function cheer(v=1){
+  if(!ac||mute)return;const n=ac.currentTime+.05,out=ac.createGain(),bus=ac.createGain(),R=ac.sampleRate;
+  out.gain.setValueAtTime(.001,n);out.gain.exponentialRampToValueAtTime(v,n+.18);out.gain.setValueAtTime(v,n+.9);out.gain.exponentialRampToValueAtTime(.001,n+2.1);out.connect(ac.destination);
+  for(const[f,q,g]of[[780,4,1],[1250,6,.7],[2700,7,.4]]){const b=ac.createBiquadFilter(),a=ac.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=q;a.gain.value=g;bus.connect(b).connect(a).connect(out)}
+  bus.gain.value=.11;
+  for(let i=0;i<22;i++){const o=ac.createOscillator(),f=i%2?rnd(140,230):rnd(250,430),a=n+rnd(0,.16);o.type='sawtooth';o.frequency.setValueAtTime(f*.78,a);o.frequency.exponentialRampToValueAtTime(f*1.2,a+.28);o.frequency.exponentialRampToValueAtTime(f*rnd(.85,1),n+2.1);o.connect(bus);o.start(a);o.stop(n+2.1)}
+  if(!ac.clap){const b=ac.clap=ac.createBuffer(1,R*2.1,R),d=b.getChannelData(0);for(let i=0;i<190;i++){const a=Math.floor(rnd(0,2)*R),g=rnd(.15,.5);for(let j=0;j<R*.03&&a+j<d.length;j++)d[a+j]+=rnd(-g,g)*Math.exp(-j/(R*.006))}}
+  const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=ac.clap;q.type='bandpass';q.frequency.value=1500;q.Q.value=.7;g.gain.value=.8;s.connect(q).connect(g).connect(out);s.start(n);
+  tone(1900,2900,.18,.07*v,'sine',.35);tone(2900,1800,.3,.07*v,'sine',.55);
+}
 function noise(f,t,v=.4){if(!ac||mute)return;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime;s.buffer=ac.nz;q.type='lowpass';q.frequency.setValueAtTime(f,n);q.frequency.exponentialRampToValueAtTime(80,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(q).connect(g).connect(ac.destination);s.start();s.stop(n+t)}
 const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
 
@@ -200,7 +211,7 @@ function judge(k){
     if(k==='rescue'){S.shake=calm?0:.7;noise(2500,.18,.3);tone(300,1300,.35,.2,'triangle');tone(1568,1560,.9,.22,'sine',.35);pop(T.saved,X,Y+190,'#ffd23f',58);buzz([40,40,120])}
     else{tone(1568,1560,1.1,.28);tone(2349,2340,1.1,.16,'sine',.06);pop(k==='early'?T.waited:T.got,X,Y+190,'#fff',k==='early'?50:58);buzz(35)}
     if(perf)pop(T.perfect,X,Y+255,'#ffd23f',34);
-    puff(X,Y,26,{v:330,r:7,col:'#ffd23f',g:-250,life:.9,grow:0});
+    puff(X,Y,26,{v:330,r:7,col:'#ffd23f',g:-250,life:.9,grow:0});cheer(.7);
   }else if(k==='tight'){S.vx=300*S.dir;S.vy=560;S.shake=calm?0:.6;tone(180,620,.28,.35,'square');noise(1600,.15,.4);pop(T.bounce,X,Y+150,'#ffb3a6',62);buzz(90)}
   else if(k==='loose'||k==='late'){tone(900,180,.5,.2,'triangle');pop(k==='late'?T.pLate:T.pLoose,X,Y+170,'#cfeee8',54)}
   else{S.vx=(d>=0?1:-1)*(S.kind==='tofu'?75:210);S.vy=230;tone(260,120,.25,.3,'square');pop(k==='soon'?T.pSoon:T.pOff,X,Y+170,'#ffb3a6',56);buzz(60)}
@@ -210,7 +221,7 @@ const gripAt=()=>{const p=cl((S.w.tip+S.hh-S.y)/(2*S.hh),0,1);return S.inT?.35+.
 const RT={hit:2.3,end:4.3};
 function replay(){
   const t=S.t;S.thr=t<RT.hit?.5+.5*sm(t/1.4):0;
-  if(!S.rung&&t>=RT.hit){S.rung=true;S.shake=calm?0:.35;tone(1568,1560,1.2,.25);tone(2349,2340,1.2,.14,'sine',.06);noise(1500,.2,.3);buzz(40)}
+  if(!S.rung&&t>=RT.hit){S.rung=true;S.shake=calm?0:.35;tone(1568,1560,1.2,.25);tone(2349,2340,1.2,.14,'sine',.06);noise(1500,.2,.3);cheer();buzz(40)}
   if(t>RT.end)sheet();
 }
 // 百頁豆腐沒夾到，著陸就炸開（掉回鍋裡除外）。S.sb：著陸後過了幾秒
@@ -441,9 +452,33 @@ function legged(k,x,y,b,a,q=1,thr=0){
   c.restore();
 }
 const eyes=(x,y,d,r)=>{for(const s of[-1,1]){E(x+s*d,y,r);F('#fff');L('#2a171266',1.5);E(x+s*d,y+(S.ph==='catch'?r*.35:-r*.1),r*.55);F('#22122e')}};
+// 夾到後的慶祝。won：這次有夾到，正在播送進嘴裡的畫面
+const won=()=>S.ph==='end'&&['early','good','rescue'].includes(S.res.kind),DIM=document.createElement('canvas'),PAPER=['#ff5a4a','#ffd23f','#3fd0c0','#ff8fc0','#7fb2ff','#fff3dc'];
+// 聚光燈：四周變暗，兩道光從上方掃過來停在 (x,y)。暗的那層用四分之一大小畫，放大後邊緣自然柔和
+function spot(t,x,y,r){
+  const k=sm(t/.45);if(k<=0)return;const w=Math.ceil(W/4),h=Math.ceil(H/4),g=DIM.getContext('2d');if(DIM.width!==w||DIM.height!==h){DIM.width=w;DIM.height=h}
+  const beams=[-1,1].map(s=>{const a=x+s*Math.min(W*.42,300),b=x+(calm?0:s*(1-k)*260+Math.sin(t*2.2+s)*10);return[[a-14,-20],[a+14,-20],[b+r*.86,y],[b-r*.86,y]]});
+  const path=(c,p)=>{c.beginPath();for(const q of p)c.lineTo(...q);c.closePath()};
+  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.fillStyle=`rgba(18,8,34,${.56*k})`;g.fillRect(0,0,w,h);g.setTransform(.25,0,0,.25,0,0);g.globalCompositeOperation='destination-out';
+  g.fillStyle='#0006';for(const p of beams){path(g,p);g.fill()}
+  const e=g.createRadialGradient(x,y,r*.55,x,y,r*1.15);e.addColorStop(0,'#000');e.addColorStop(1,'#0000');g.fillStyle=e;g.fillRect(x-r*1.2,y-r*1.2,r*2.4,r*2.4);
+  c.drawImage(DIM,0,0,w*4,h*4);
+  const l=c.createLinearGradient(0,0,0,y);l.addColorStop(0,'#fff0b450');l.addColorStop(1,'#fff0b400');c.save();c.globalAlpha=k;c.fillStyle=l;for(const p of beams){path(c,p);c.fill()}c.restore();
+}
+// 彩帶和紙片：從左右兩邊噴出來再飄落。位置只看 t，結果圖才會每次都一樣
+function confetti(t){
+  if(t<=0)return;if(calm)t=.9;const q=2.4,e=(1-Math.exp(-q*t))/q,f=t-e,h=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)},sp=Math.min(W*.95,620);
+  c.save();c.lineCap=c.lineJoin='round';
+  for(let i=0;i<84;i++){const s=i%2?1:-1,rib=i<14,x=W/2+s*(Math.min(W/2,420)+10)-s*sp*(.08+.92*h(i,1))*q*e,y=H*.72-H*(rib?.52+.36*h(i,2):.12+.72*h(i,2))*q*e+(rib?85:120)*(.7+.6*h(i,3))*f,col=PAPER[i%PAPER.length],a=h(i,4)*6.28+t*(2+4*h(i,5));
+    c.save();c.translate(x+Math.sin(t*3+i)*8,y);
+    if(rib){c.rotate(Math.sin(t*1.6+i)*.5);c.beginPath();const n=62+30*h(i,6);for(let j=0;j<=14;j++)c.lineTo(Math.sin(j*.95+t*5+i)*9,j/14*n*Math.min(1,.25+t*2)-n/2);L(col,6)}
+    else{c.rotate(a);c.scale(1,.25+.75*Math.abs(Math.cos(t*(5+4*h(i,6))+i)));if(i%3){c.fillStyle=col;c.fillRect(-6,-4,12,8)}else{E(0,0,5);F(col)}}
+    c.restore()}
+  c.restore();
+}
 // 彎的料：夾到後往旁邊滑一點，讓被夾住的那一段身體剛好在餐具中間
 function bend(){
-  const m=SPR[S.kind]?.mid;if(!m||!(S.ph==='replay'||S.ph==='end'&&['early','good','rescue'].includes(S.res.kind)))return 0;
+  const m=SPR[S.kind]?.mid;if(!m||!(S.ph==='replay'||won()))return 0;
   const u=cl((1-S.q)*4,0,4),i=Math.min(3,Math.floor(u));return-mix(m[i],m[i+1],u-i)*S.b*(S.ph==='end'?sm(S.t/.16):1);
 }
 // 百頁豆腐炸開（碎塊加起來和原本一樣大）：大塊先彈出來，碎屑飛得更遠再落下
@@ -662,6 +697,7 @@ function drawReplay(){
   c.lineCap='round';c.beginPath();c.moveTo(fx+elx*K,gy+ely*K);c.lineTo(hx-20,gy+14);L(INK,o.aw+5);L(arm0,o.aw);
   c.save();c.translate(hx-18,gy);c.scale(1.3,1.3);R(-26,-19,42,38,17);F(skin);L(INK,2);for(let i=0;i<3;i++){R(-6,-17+i*12,28,12,6);F(skin);L(INK,2)}c.restore();
   if(hit){const k=(t-RT.hit)/.55;if(k<1)for(let i=0;i<14;i++){const q=i*.449,d=(b*z*.5+20)+k*95;c.globalAlpha=1-k;E(gx+Math.cos(q)*d,gy+Math.sin(q)*d*.7,5*(1-k)+2);F('#ffe08a')}c.globalAlpha=1}
+  if(hit){spot(t-RT.hit,mix(fx,gx,.6),H*.5,Math.min(270,W*.64));confetti(t-RT.hit)}
   c.restore();
   // 轉播黑邊與字幕
   c.fillStyle='#1c1220';c.fillRect(0,0,W,62);c.fillRect(0,H-104,W,104);
@@ -739,6 +775,7 @@ function draw(){
   const gone=S.splat&&(S.res.fam==='loose'||S.res.kind==='pot');
   if(['fly','catch','end'].includes(S.ph)&&!gone&&!blown()&&S.sq>.02)hero(X(S.x),Y(S.y),S.sq,S.thr);
   if(S.ph!=='ready')sticks(true);
+  if(won()){spot(S.t-.12,X((S.x+S.D-134*S.dir)/2),Y(105),165);confetti(S.t-.1)}
   if(S.ph==='end'&&blown())blast(X(S.x),Y(S.y+S.b*.4));
   if(S.ph==='catch'){ // 上方蒸氣蓋住來物，只給水平位置
     for(let i=0;i<9;i++){E(i*W/8,14-(1-tr)*130+Math.sin(S.time*1.5+i*2)*8,58,44);F('#f4fffb')}
