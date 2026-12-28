@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
-body{display:flex;flex-direction:column;overflow:hidden}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 12px;background:var(--bar);flex:none}
 header h1{flex:1;margin:0;font-size:17px;font-weight:600;overflow-wrap:anywhere}
 header img{height:32px}
@@ -60,16 +60,18 @@ ul.list b{font-weight:600}
 }
 .camera{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
 .camera .frame{position:relative;aspect-ratio:3/4;width:min(100cqw,75cqh);overflow:hidden;background:#111}
-.camera video,.camera .guide{position:absolute;inset:0;width:100%;height:100%}
+.camera video,.camera .preview,.camera .guide{position:absolute;inset:0;width:100%;height:100%}
 .camera video{object-fit:cover}
 .camera .guide.fit{object-fit:contain}
+.review{position:absolute;inset:0;z-index:1}
 .shot{flex:1;min-height:0;width:100%;object-fit:contain}
 dialog{border:0;border-radius:18px;background:#2b2930;color:inherit;padding:22px;width:min(460px,92vw);max-height:86vh;overflow:auto}
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 12px;font-size:19px}
 dialog p{white-space:pre-line}
 dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-dialog input{width:100%;font:inherit;color:inherit;background:#1d1b20;border:1px solid #79747e;border-radius:6px;padding:9px 10px;margin:3px 0 10px}
+/* 小於 16px 時 iPhone 會自動放大整頁且不還原 */
+dialog input{width:100%;font:inherit;font-size:16px;color:inherit;background:#1d1b20;border:1px solid #79747e;border-radius:6px;padding:9px 10px;margin:3px 0 10px}
 dialog .error{color:#ff8a80;font-size:13px;margin:0}
 .cover{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:20;color:#fff}
 .cover img{max-width:100%;max-height:100%}
@@ -27059,7 +27061,10 @@ const cameraPage = ({ id, visit, mode: initialMode, continuous = false, lesion =
     own(() => { closed = true; stream.getTracks().forEach((t) => t.stop()); });
     if (closed) return;
 
+    // iPhone 的瀏覽器有時會把 <video> 縮小顯示，因此只把它當影像來源，
+    // 另外用畫布顯示與存檔相同的 3:4 範圍，畫面上看到的就是會拍到的
     const video = h('video', { autoplay: true, muted: true, playsInline: true, srcObject: stream });
+    const preview = h('canvas', { className: 'preview' });
     const guide = h('img', { className: `guide${lesion ? ' fit' : ''}`, alt: '' });
     if (overlay) {
       const url = URL.createObjectURL(await overlay.file());
@@ -27076,32 +27081,46 @@ const cameraPage = ({ id, visit, mode: initialMode, continuous = false, lesion =
       step: zoomRange.step || 0.1, value: track.getSettings().zoom ?? zoomRange.min, ariaLabel: '變焦',
       oninput: () => track.applyConstraints({ advanced: [{ zoom: Number(zoom.value) }] }) });
     const shoot = button('拍照', 'camera_alt', 'blue', capture);
-    const work = h('div', { className: 'work' });
+
+    const camera = h('div', { className: 'camera' }, h('div', { className: 'frame' }, video, preview, guide));
+    const panel = h('div', { className: 'panel' }, modes,
+      lesion ? h('p', { className: 'hint' }, `Lesion 錄入模式（${overlay ? '對位中' : '新照片'}）\n請將 ${CONFIG.scaleCm}cm 比例尺置於 Lesion 旁`) : null,
+      guide.hidden ? null : h('label', {}, '輔助框透明度', slider),
+      zoom ? h('label', {}, '變焦', zoom) : null,
+      h('div', { className: 'row center' }, shoot));
+    const work = h('div', { className: 'work' }, camera, panel);
     body.append(work);
+    guide.style.opacity = opacity;
+
+    const drawPreview = () => {
+      if (closed) return;
+      requestAnimationFrame(drawPreview);
+      const { videoWidth: vw, videoHeight: vh } = video;
+      if (!vw || !vh) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(preview.clientWidth * dpr), ht = Math.round(preview.clientHeight * dpr);
+      if (preview.width !== w || preview.height !== ht) { preview.width = w; preview.height = ht; }
+      const cw = Math.min(vw, vh * 3 / 4), ch = cw * 4 / 3;
+      preview.getContext('2d').drawImage(video, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, w, ht);
+    };
 
     const live = () => {
-      guide.style.opacity = opacity;
+      work.querySelector('.review')?.remove();
       if (!lesion) guide.src = ASSETS.guides[mode];
       modes.replaceChildren(...(lesion ? [] : SALT_MODES.map((m) =>
         h('button', { type: 'button', className: 'tool', style: '--c:#90caf9', ariaPressed: String(m === mode),
           onclick: () => { mode = m; live(); } }, m))));
-      work.replaceChildren(
-        h('div', { className: 'camera' }, h('div', { className: 'frame' }, video, guide)),
-        h('div', { className: 'panel' }, modes,
-          lesion ? h('p', { className: 'hint' }, `Lesion 錄入模式（${overlay ? '對位中' : '新照片'}）\n請將 ${CONFIG.scaleCm}cm 比例尺置於 Lesion 旁`) : null,
-          guide.hidden ? null : h('label', {}, '輔助框透明度', slider),
-          zoom ? h('label', {}, '變焦', zoom) : null,
-          h('div', { className: 'row center' }, shoot)));
-      video.play();
+      video.play().catch(() => {}); // 離開頁面時播放會被中止，不需處理
     };
 
     async function capture() {
       if (!video.videoWidth) return;
       const ts = timestamp();
       const name = `${id}_${visit}_${mode}_${ts}_raw.jpg`;
+      // 按下當下就取影像，不等「處理中」畫面出現
+      const canvas = h('canvas', { width: video.videoWidth, height: video.videoHeight });
+      canvas.getContext('2d').drawImage(video, 0, 0);
       const done = await busy('拍照失敗', async () => {
-        const canvas = h('canvas', { width: video.videoWidth, height: video.videoHeight });
-        canvas.getContext('2d').drawImage(video, 0, 0);
         const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
         const out = engine.renderCapture(await readBytes(blob),
           `${id} | ${visit} | ${watermarkMode(mode)}`, `${ts} | CAP:${CONFIG.appVersion}`);
@@ -27119,16 +27138,17 @@ const cameraPage = ({ id, visit, mode: initialMode, continuous = false, lesion =
       const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
       own(() => URL.revokeObjectURL(url));
       const next = SALT_MODES[SALT_MODES.indexOf(mode) + 1];
-      work.replaceChildren(h('img', { className: 'shot', src: url, alt: `${mode} 照片` }),
+      work.append(h('div', { className: 'work review' }, h('img', { className: 'shot', src: url, alt: `${mode} 照片` }),
         h('div', { className: 'panel' }, h('div', { className: 'status' }, `${mode} 拍攝完成`),
           h('div', { className: 'row center' }, button('再拍一張', 'refresh', 'orange', live),
             next ? button(`下一個 (${next})`, 'chevron_right', 'blue', () => { mode = next; live(); })
                  : button('完成 SALT', 'check_circle_outline', 'green', async () => {
                      await alertBox('SALT 拍攝完成', '所有 SALT 角度已拍攝完成。\n\n請記得使用 B 功能拍攝 Lesion。\n打碼（C 功能）完成後才能上傳。');
                      pop();
-                   }))));
+                   })))));
     }
     live();
+    drawPreview();
   },
 });
 
