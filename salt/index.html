@@ -26049,12 +26049,14 @@ class FolderSource {
     await photo.parent.removeEntry(photo.name);
   }
 
+  async deliver() {} // 已直接寫入資料夾
+
   savedText(dir) { return `已存入 ${CONFIG.dirs[dir]}`; }
 }
 
 // 只開啟選取的照片，成果以「下載」方式存檔（所有瀏覽器都能用）
 class PickedSource {
-  constructor() { this.photos = []; this.label = ''; }
+  constructor() { this.photos = []; this.unsaved = []; this.label = ''; }
 
   add(files) {
     let skipped = 0;
@@ -26077,9 +26079,21 @@ class PickedSource {
   async save(dir, name, bytes) {
     const file = new File([bytes], name, { type: 'image/jpeg' });
     this.#put(parseName(name), file);
+    this.unsaved.push(file);
+  }
+
+  // 一次動作產生的檔案都備妥後才下載。
+  // 手機瀏覽器連續下載多個檔案時可能只留下一個，因此多張時由使用者逐張按下載
+  async deliver(askEach) {
+    const files = this.unsaved.splice(0);
+    if (files.length > 1 && matchMedia('(pointer: coarse)').matches) await askEach(files);
+    else files.forEach((f) => this.download(f));
+  }
+
+  download(file) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file);
-    a.download = name;
+    a.download = file.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
@@ -26568,7 +26582,31 @@ async function openStage(photo, handlers, own) {
   return { stage, bytes };
 }
 
+// 手機上逐張下載；全部按過才能關閉，避免漏存
+async function askDownloads(files) {
+  const left = new Set(files);
+  while (left.size) {
+    await dialog('把照片存到這台裝置', (close) => {
+      const done = button('完成', null, 'green', () => close(), { disabled: left.size > 0 });
+      return {
+        body: [h('p', {}, `共 ${files.length} 張，請逐張按「下載」。`), ...files.map((file) => {
+          const text = file.name.endsWith('_redacted_overlay.jpg') ? '下載：打碼照＋輔助框' : '下載：打碼照（無輔助框）';
+          const btn = button(text, 'save', 'blue', () => {
+            source.download(file);
+            left.delete(file);
+            btn.lastChild.textContent = `${text}（已按，可再按一次）`;
+            done.disabled = left.size > 0;
+          }, { style: 'width:100%;margin:6px 0' });
+          return btn;
+        })],
+        actions: [done],
+      };
+    });
+  }
+}
+
 async function finishSaving(name, dir, bytes, prefix) {
+  await source.deliver(askDownloads);
   await showResultPreview(bytes);
   await pop();
   toast(`${prefix}${source.savedText(dir)}：${name}`);
@@ -26949,12 +26987,14 @@ const viewerPage = (photo, label) => {
   const guide = new Image();
   const page = {
     title: label,
-    actions: () => (CONFIG.modes[photo.mode]
+    actions: () => [source instanceof PickedSource
+      ? button('下載', 'save', 'plain', async () => source.download(await photo.file())) : '',
+    ...(CONFIG.modes[photo.mode]
       ? [button('輔助框', 'grid_on', 'plain', (e) => {
           overlay = !overlay;
           e.currentTarget.style.color = overlay ? '#ff8a80' : '';
           stage?.redraw();
-        })] : []),
+        })] : [])],
     async render(body, own) {
       if (CONFIG.modes[photo.mode]) { guide.src = ASSETS.guides[photo.mode]; await guide.decode(); }
       ({ stage } = await openStage(photo, {
@@ -27129,6 +27169,7 @@ const cameraPage = ({ id, visit, mode: initialMode, continuous = false, lesion =
         return out;
       });
       if (!done || closed) return;
+      await source.deliver(askDownloads);
       toast(`${source.savedText('data')}：${name}`);
       if (continuous) review(done.value); else await showResultPreview(done.value);
     }
