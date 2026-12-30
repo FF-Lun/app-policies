@@ -25943,6 +25943,7 @@ const CONFIG = {
   defaultHairLum: 0.18,
   defaultSkinLum: 0.45,
   handleRadius: 40,
+  minBoxScale: 0.3, // 評分框最小可縮到預設大小的幾倍
   minZoom: 0.5,
   maxZoom: 8,
   previewMs: 1200,
@@ -26710,15 +26711,16 @@ const analysisPage = (photo) => {
     title: `${photo.id} - ${photo.mode}（試用）`,
     dirty: () => edited,
     async render(body, own) {
-      const config = CONFIG.modes[photo.mode];
-      if (!config) {
+      const preset = CONFIG.modes[photo.mode];
+      if (!preset) {
         body.append(empty(`「${photo.mode}」不是可評分的角度（TOP、BACK、LEFT、RIGHT 或 LESION）`));
         return;
       }
-      let scores = [0, 0, 0, 0], active = 0, single = false, calibrating = false, opacity = 1;
+      const config = { ...preset }; // 這張照片的框；可移動、縮放，不影響預設值
+      let scores = [0, 0, 0, 0], active = 0, single = false, calibrating = false, adjusting = false, opacity = 1;
       let hairLum = CONFIG.defaultHairLum, skinLum = CONFIG.defaultSkinLum;
       const handles = { hair: { x: 0.3, y: 0.3 }, skin: { x: 0.7, y: 0.7 } };
-      let dragging = null, offset = null;
+      let dragging = null, offset = null, boxMoved = false;
       const pct = (s) => Math.round(s * 100);
 
       const cellRect = (st, i) => {
@@ -26728,23 +26730,51 @@ const analysisPage = (photo) => {
         if (i === undefined || single) return [a.x, a.y, w, ht];
         return [a.x + (i % 2) * w / 2, a.y + (i >> 1) * ht / 2, w / 2, ht / 2];
       };
+      // 縮放圓盤放在框的右下角外側，手指不會蓋住框角
+      const resizeHandle = (st) => {
+        const [x, y, w, ht] = cellRect(st);
+        return { x: x + w + 28, y: y + ht + 28 };
+      };
+      const moveBox = (pos) => {
+        const p = { x: pos.x - offset.x, y: pos.y - offset.y };
+        if (dragging === 'box') {
+          const c = stage.toRel(p);
+          config.x = clamp(c.x, config.w / 2, 1 - config.w / 2);
+          config.y = clamp(c.y, config.h / 2, 1 - config.h / 2);
+          return;
+        }
+        // 縮放：左上角不動、長寬比不變
+        const [x, y, w, ht] = cellRect(stage);
+        const left = config.x - config.w / 2, top = config.y - config.h / 2;
+        const ratio = config.w / preset.w * ((p.x - x) * w + (p.y - y) * ht) / (w * w + ht * ht);
+        const size = clamp(ratio, CONFIG.minBoxScale, Math.min((1 - left) / preset.w, (1 - top) / preset.h));
+        config.w = preset.w * size;
+        config.h = preset.h * size;
+        config.x = left + config.w / 2;
+        config.y = top + config.h / 2;
+      };
       const { stage, bytes } = await openStage(photo, {
         draw(ctx, st) {
-          ctx.globalAlpha = opacity;
+          ctx.globalAlpha = adjusting ? 1 : opacity;
           for (let i = 0; i < (single ? 1 : 4); i++) {
             const r = cellRect(st, i);
-            const on = !calibrating && active === i;
+            const on = !calibrating && !adjusting && active === i;
             if (on) { ctx.fillStyle = 'rgba(255,235,59,.2)'; ctx.fillRect(...r); }
             ctx.strokeStyle = on ? '#ffeb3b' : 'rgba(244,67,54,.6)';
             ctx.lineWidth = 1;
             ctx.strokeRect(r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2);
             drawLabel(ctx, `${pct(scores[i])}`, r[0] + r[2] / 2, r[1] + r[3] / 2,
-              calibrating ? 'rgba(255,255,255,.4)' : on ? '#ffeb3b' : '#fff', 'bold 18px sans-serif', 'center');
+              calibrating || adjusting ? 'rgba(255,255,255,.4)' : on ? '#ffeb3b' : '#fff', 'bold 18px sans-serif', 'center');
           }
           ctx.strokeStyle = '#f44336';
           ctx.lineWidth = 2.5;
           ctx.strokeRect(...cellRect(st));
           ctx.globalAlpha = 1;
+          if (adjusting) {
+            const c = resizeHandle(st);
+            drawHandle(ctx, c, '#ffeb3b');
+            drawLabel(ctx, '縮放', c.x, c.y + 24, '#ffeb3b', 'bold 13px sans-serif', 'center');
+          }
           if (calibrating) {
             for (const [key, color, text, lum] of [['hair', '#00e5ff', '髮色', hairLum], ['skin', '#ffeb3b', '膚色', skinLum]]) {
               const c = st.toScreen(handles[key]);
@@ -26754,6 +26784,16 @@ const analysisPage = (photo) => {
           }
         },
         down(pos) {
+          if (adjusting) {
+            const [x, y, w, ht] = cellRect(stage);
+            const onHandle = near(pos, resizeHandle(stage));
+            if (!onHandle && !(pos.x >= x && pos.x < x + w && pos.y >= y && pos.y < y + ht)) return false;
+            dragging = onHandle ? 'size' : 'box';
+            const c = onHandle ? { x: x + w, y: y + ht } : { x: x + w / 2, y: y + ht / 2 };
+            offset = { x: pos.x - c.x, y: pos.y - c.y };
+            boxMoved = false;
+            return true;
+          }
           if (calibrating) {
             dragging = ['hair', 'skin'].find((k) => near(pos, stage.toScreen(handles[k]))) ?? null;
             if (!dragging) return false;
@@ -26769,8 +26809,16 @@ const analysisPage = (photo) => {
           }
           return false;
         },
-        move(pos) { handles[dragging] = stage.toRel({ x: pos.x - offset.x, y: pos.y - offset.y }); },
+        move(pos) {
+          if (adjusting) { boxMoved = true; moveBox(pos); return; }
+          handles[dragging] = stage.toRel({ x: pos.x - offset.x, y: pos.y - offset.y });
+        },
         up() {
+          if (adjusting) {
+            dragging = null;
+            if (boxMoved) { edited = true; recalculate(); }
+            return;
+          }
           const { x, y } = handles[dragging];
           const lum = engine.sampleLuminance(image, x, y);
           if (dragging === 'hair') hairLum = clamp(lum, 0, 0.9);
@@ -26790,11 +26838,14 @@ const analysisPage = (photo) => {
       const sliderRow = h('label', {}, '0', slider, '100');
       const lumRow = h('div', { className: 'row center' });
       const calHint = h('p', { className: 'hint' }, '校正模式：拖動青色圓盤對準最濃密頭髮，黃色圓盤對準最乾淨皮膚');
-      const gridHint = h('p', { className: 'hint' }, '點選格子後用滑桿調整。校正或切換格數會重新自動估算，並覆蓋手動分數。');
+      const gridHint = h('p', { className: 'hint' }, '點選格子後用滑桿調整。框沒對準時按「調整框」。調整框、校正或切換格數會重新自動估算，並覆蓋手動分數。');
+      const boxHint = h('p', { className: 'hint' }, '拖曳框內可移動，拖曳右下角黃色圓盤可縮放；拖曳框外可移動照片。');
       const warning = h('p', { className: 'hint red-text' }, '髮色與膚色取樣亮度相同，無法計算，請重新校正。');
       const grid = h('input', { type: 'range', min: 0, max: 100, value: 100, ariaLabel: '格線透明度',
         oninput: () => { opacity = grid.value / 100; stage.redraw(); } });
       const calBtn = button('', 'palette', 'cyan', () => { calibrating = !calibrating; update(); });
+      const boxBtn = button('', 'pan_tool', 'blue', () => { adjusting = !adjusting; update(); });
+      const resetBtn = button('還原框', 'undo', '', () => { Object.assign(config, preset); edited = true; recalculate(); });
       const cellBtn = button('', 'grid_view', 'purple', () => { single = !single; active = 0; recalculate(); });
       const saveBtn = button('產出評分照', 'save', 'green', save);
 
@@ -26806,13 +26857,18 @@ const analysisPage = (photo) => {
         const valid = scores.every(Number.isFinite);
         status.textContent = `區塊 ${active + 1} 評分: ${valid ? pct(scores[active]) : '—'}%`;
         slider.value = valid ? pct(scores[active]) : 0;
-        status.hidden = gridHint.hidden = sliderRow.hidden = cellBtn.hidden = saveBtn.hidden = calibrating;
+        status.hidden = gridHint.hidden = sliderRow.hidden = cellBtn.hidden = saveBtn.hidden = calibrating || adjusting;
+        calBtn.hidden = adjusting;
+        boxBtn.hidden = calibrating;
+        boxHint.hidden = resetBtn.hidden = !adjusting;
+        resetBtn.disabled = ['x', 'y', 'w', 'h'].every((k) => config[k] === preset[k]);
         calHint.hidden = lumRow.hidden = !calibrating;
         warning.hidden = valid;
         slider.disabled = saveBtn.disabled = !valid;
         lumRow.replaceChildren(h('b', { style: 'color:#00e5ff' }, `髮色: ${hairLum.toFixed(3)}`),
           h('b', { style: 'color:#ffeb3b' }, `膚色: ${skinLum.toFixed(3)}`));
         calBtn.lastChild.textContent = calibrating ? '完成校正' : '色彩校正';
+        boxBtn.lastChild.textContent = adjusting ? '完成調整' : '調整框';
         cellBtn.replaceChildren(icon(single ? 'grid_view' : 'crop_square'), single ? '切換為 4 小格' : '切換為 1 大格');
         stage.redraw();
       }
@@ -26830,8 +26886,8 @@ const analysisPage = (photo) => {
         await finishSaving(name, 'review', done.value, '試用評分');
       }
       body.append(h('div', { className: 'work' }, stage.el, h('div', { className: 'panel' },
-        status, sliderRow, calHint, lumRow, warning,
-        h('div', { className: 'row center' }, calBtn, cellBtn, saveBtn),
+        status, sliderRow, calHint, boxHint, lumRow, warning,
+        h('div', { className: 'row center' }, boxBtn, resetBtn, calBtn, cellBtn, saveBtn),
         h('label', {}, '格線透明度', grid),
         gridHint)));
       recalculate();
