@@ -26829,6 +26829,12 @@ const analysisPage = (photo) => {
       let pixels = null;
       let dragging = null, offset = null, boxMoved = false;
       const pct = (s) => Math.round(s * 100);
+      // 該角度的 SALT 分數：各格落髮比例 × 該格權重後加總（與評分照每格的 S 值相同算法）
+      const maxSalt = preset.weights.reduce((a, b) => a + b);
+      const saltText = () => {
+        const salt = single ? scores[0] * maxSalt : scores.reduce((sum, v, i) => sum + v * preset.weights[i], 0);
+        return `${salt.toFixed(1)} / ${maxSalt}`;
+      };
       // 塗抹：每一筆記錄相對座標與筆刷半徑（占照片寬），畫在與分析像素同大小的 mask 上
       const strokes = [];
       let mask = null;
@@ -26983,6 +26989,7 @@ const analysisPage = (photo) => {
       const image = decoded.value;
 
       const status = h('div', { className: 'status' });
+      const total = h('div', { className: 'status' });
       const slider = h('input', { type: 'range', min: 0, max: 100, step: 1, ariaLabel: '落髮百分比',
         oninput: () => { scores[active] = Number(slider.value) / 100; edited = true; update(); } });
       const sliderRow = h('label', {}, '0', slider, '100');
@@ -27033,6 +27040,7 @@ const analysisPage = (photo) => {
       function update() {
         const valid = scores.every(Number.isFinite);
         status.textContent = `區塊 ${active + 1} 評分: ${valid ? pct(scores[active]) : '—'}%`;
+        total.textContent = `${photo.mode} 角度 SALT：${valid ? saltText() : '—'}`;
         slider.value = valid ? pct(scores[active]) : 0;
         status.hidden = gridHint.hidden = sliderRow.hidden = cellBtn.hidden = saveBtn.hidden = calibrating || adjusting || painting;
         calBtn.hidden = adjusting || painting;
@@ -27079,7 +27087,8 @@ const analysisPage = (photo) => {
         }
         [`${photo.id} | ${photo.visit} | ${photo.mode} | 評分標記`, `${ts} | SCR:${CONFIG.appVersion}`,
           `${calibrated() ? '已' : '未'}色彩校正（髮 ${picked('hair').length} 點、膚 ${picked('skin').length} 點）${strokes.length ? '；紫色為塗抹禿處' : ''}`,
-        ].forEach((text, i) => drawLabel(ctx, text, 16, ht - 60 + i * 20, '#0f0', 'bold 14px sans-serif'));
+          `${photo.mode} 角度 SALT：${saltText()}`,
+        ].forEach((text, i) => drawLabel(ctx, text, 16, ht - 80 + i * 20, '#0f0', 'bold 14px sans-serif'));
         const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
         if (!blob) throw new Error('無法產生標記照');
         return readBytes(blob);
@@ -27091,7 +27100,7 @@ const analysisPage = (photo) => {
           const cal = calibrated() ? ` | CAL:${picked('hair').length}H${picked('skin').length}S` : '';
           // 右下角的成績小圖固定用預設比例，框調得很瘦時文字才不會重疊或超出照片
           const out = engine.renderScored(bytes, preset, single, scores, hairLum, skinLum,
-            `${photo.id} | ${photo.visit} | ${photo.mode}${cal}`, `${ts} | SCR:${CONFIG.appVersion}`);
+            `${photo.id} | ${photo.visit} | ${photo.mode}${cal}`, `${ts} | SCR:${CONFIG.appVersion}\n${photo.mode} SALT: ${saltText()}`);
           const marks = await renderMarks(ts);
           await source.save('review', name, out);
           await source.save('review', name.replace('_scored.jpg', '_scored_marks.jpg'), marks);
@@ -27102,7 +27111,7 @@ const analysisPage = (photo) => {
         await finishSaving(name, 'review', done.value, '評分照與標記照');
       }
       body.append(h('div', { className: 'work' }, stage.el, h('div', { className: 'panel' },
-        status, sliderRow, calHint, boxHint, paintHint, lumRow, warning,
+        total, status, sliderRow, calHint, boxHint, paintHint, lumRow, warning,
         h('div', { className: 'row center' }, boxBtn, resetBtn, calBtn, paintBtn, unpaintBtn, cellBtn, saveBtn),
         h('label', {}, '格線透明度', grid),
         gridHint)));
