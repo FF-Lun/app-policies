@@ -25944,6 +25944,8 @@ const CONFIG = {
   defaultSkinLum: 0.45,
   handleRadius: 40,
   minBoxScale: 0.3, // 評分框最小可縮到預設大小的幾倍
+  // 六點校正：分析寬度（像素）、取樣半徑（占照片寬）、明暗相對於色調的比重、髮膚顏色最小差距
+  calibration: { width: 1080, sampleRadius: 0.006, lightnessWeight: 0.5, minDistance: 5 },
   minZoom: 0.5,
   maxZoom: 8,
   previewMs: 1200,
@@ -26704,6 +26706,69 @@ function dataUrlBytes(url) {
   return Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0));
 }
 
+// ---------- 六點校正：色調＋明暗 ----------
+// 照片縮到固定寬度後讀取像素，再轉成 Lab：L 為明暗，a、b 為色調
+function readPixels(img) {
+  const w = Math.min(img.naturalWidth, CONFIG.calibration.width);
+  const ht = Math.round(w * img.naturalHeight / img.naturalWidth);
+  const ctx = h('canvas', { width: w, height: ht }).getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, ht);
+  return { w, h: ht, data: ctx.getImageData(0, 0, w, ht).data };
+}
+const toLinear = Array.from({ length: 256 }, (_, i) =>
+  (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
+function toLab(r8, g8, b8) {
+  const r = toLinear[r8], g = toLinear[g8], b = toLinear[b8];
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const labAt = ({ w, data }, x, y) => {
+  const i = (y * w + x) * 4;
+  return toLab(data[i], data[i + 1], data[i + 2]);
+};
+// 明暗容易受陰影與反光影響，比重低於色調
+const labDistance = (p, q) =>
+  Math.hypot((p[0] - q[0]) * CONFIG.calibration.lightnessWeight, p[1] - q[1], p[2] - q[2]);
+
+// 取樣點周圍小方塊的平均顏色
+function sampleLab(px, rel) {
+  const rad = Math.max(2, Math.round(px.w * CONFIG.calibration.sampleRadius));
+  const cx = clamp(Math.round(rel.x * px.w), rad, px.w - 1 - rad), cy = clamp(Math.round(rel.y * px.h), rad, px.h - 1 - rad);
+  const sum = [0, 0, 0];
+  let n = 0;
+  for (let y = cy - rad; y <= cy + rad; y++) {
+    for (let x = cx - rad; x <= cx + rad; x++, n++) labAt(px, x, y).forEach((v, i) => { sum[i] += v; });
+  }
+  return sum.map((v) => v / n);
+}
+
+// 每格落髮比例：逐點判斷顏色較接近哪一組取樣（取組內最接近的一點），再取平均
+function colorScores(px, box, single, hair, skin) {
+  if (Math.min(...hair.flatMap((a) => skin.map((b) => labDistance(a, b)))) < CONFIG.calibration.minDistance) {
+    return [NaN, NaN, NaN, NaN];
+  }
+  const nearest = (p, refs) => Math.min(...refs.map((q) => labDistance(p, q)));
+  const n = single ? 1 : 2;
+  const cw = box.w / n * px.w, ch = box.h / n * px.h;
+  return [0, 1, 2, 3].map((i) => {
+    if (i >= n * n) return 0;
+    const x0 = (box.x - box.w / 2) * px.w + (i % n) * cw, y0 = (box.y - box.h / 2) * px.h + Math.floor(i / n) * ch;
+    let sum = 0, count = 0;
+    for (let y = Math.max(0, Math.round(y0)); y < Math.min(px.h, y0 + ch); y += 3) {
+      for (let x = Math.max(0, Math.round(x0)); x < Math.min(px.w, x0 + cw); x += 3) {
+        const p = labAt(px, x, y), toHair = nearest(p, hair), toSkin = nearest(p, skin);
+        const t = clamp((toHair / (toHair + toSkin || 1) - 0.35) / 0.3, 0, 1); // 交界處平滑過渡
+        sum += t * t * (3 - 2 * t);
+        count++;
+      }
+    }
+    return count ? sum / count : 0;
+  });
+}
+
 // ---------- D 評分（試用） ----------
 const analysisPage = (photo) => {
   let edited = false;
@@ -26719,7 +26784,11 @@ const analysisPage = (photo) => {
       const config = { ...preset }; // 這張照片的框；可移動、縮放，不影響預設值
       let scores = [0, 0, 0, 0], active = 0, single = false, calibrating = false, adjusting = false, opacity = 1;
       let hairLum = CONFIG.defaultHairLum, skinLum = CONFIG.defaultSkinLum;
-      const handles = { hair: { x: 0.3, y: 0.3 }, skin: { x: 0.7, y: 0.7 } };
+      // 髮色、膚色各三點；拖曳過（set）才取樣
+      const points = ['hair', 'skin'].flatMap((key) => [1, 2, 3].map((no) => ({ key, no, x: 0, y: 0, set: false })));
+      const picked = (key) => points.filter((p) => p.key === key && p.set);
+      const calibrated = () => picked('hair').length > 0 && picked('skin').length > 0;
+      let pixels = null;
       let dragging = null, offset = null, boxMoved = false;
       const pct = (s) => Math.round(s * 100);
 
@@ -26743,13 +26812,11 @@ const analysisPage = (photo) => {
           config.y = clamp(c.y, config.h / 2, 1 - config.h / 2);
           return;
         }
-        // 縮放：左上角不動、長寬比不變
+        // 縮放：左上角不動，寬、高各自調整
         const [x, y, w, ht] = cellRect(stage);
         const left = config.x - config.w / 2, top = config.y - config.h / 2;
-        const ratio = config.w / preset.w * ((p.x - x) * w + (p.y - y) * ht) / (w * w + ht * ht);
-        const size = clamp(ratio, CONFIG.minBoxScale, Math.min((1 - left) / preset.w, (1 - top) / preset.h));
-        config.w = preset.w * size;
-        config.h = preset.h * size;
+        config.w = clamp((p.x - x) / w * config.w, preset.w * CONFIG.minBoxScale, 1 - left);
+        config.h = clamp((p.y - y) / ht * config.h, preset.h * CONFIG.minBoxScale, 1 - top);
         config.x = left + config.w / 2;
         config.y = top + config.h / 2;
       };
@@ -26776,10 +26843,10 @@ const analysisPage = (photo) => {
             drawLabel(ctx, '縮放', c.x, c.y + 24, '#ffeb3b', 'bold 13px sans-serif', 'center');
           }
           if (calibrating) {
-            for (const [key, color, text, lum] of [['hair', '#00e5ff', '髮色', hairLum], ['skin', '#ffeb3b', '膚色', skinLum]]) {
-              const c = st.toScreen(handles[key]);
+            for (const p of points) {
+              const c = st.toScreen(p), color = p.key === 'hair' ? '#00e5ff' : '#ffeb3b';
               drawHandle(ctx, c, color);
-              drawLabel(ctx, `${text} ${lum.toFixed(2)}`, c.x + CONFIG.handleRadius + 5, c.y, color);
+              drawLabel(ctx, `${p.key === 'hair' ? '髮' : '膚'}${p.no}${p.set ? ' ✓' : ''}`, c.x, c.y + 24, color, 'bold 13px sans-serif', 'center');
             }
           }
         },
@@ -26795,9 +26862,11 @@ const analysisPage = (photo) => {
             return true;
           }
           if (calibrating) {
-            dragging = ['hair', 'skin'].find((k) => near(pos, stage.toScreen(handles[k]))) ?? null;
-            if (!dragging) return false;
-            const c = stage.toScreen(handles[dragging]);
+            const away = (p) => { const c = stage.toScreen(p); return Math.hypot(pos.x - c.x, pos.y - c.y); };
+            const closest = points.reduce((a, b) => (away(b) < away(a) ? b : a));
+            if (away(closest) > CONFIG.handleRadius) return false;
+            dragging = closest;
+            const c = stage.toScreen(dragging);
             offset = { x: pos.x - c.x, y: pos.y - c.y };
             return true;
           }
@@ -26811,7 +26880,7 @@ const analysisPage = (photo) => {
         },
         move(pos) {
           if (adjusting) { boxMoved = true; moveBox(pos); return; }
-          handles[dragging] = stage.toRel({ x: pos.x - offset.x, y: pos.y - offset.y });
+          Object.assign(dragging, stage.toRel({ x: pos.x - offset.x, y: pos.y - offset.y }), { set: true });
         },
         up() {
           if (adjusting) {
@@ -26819,11 +26888,17 @@ const analysisPage = (photo) => {
             if (boxMoved) { edited = true; recalculate(); }
             return;
           }
-          const { x, y } = handles[dragging];
-          const lum = engine.sampleLuminance(image, x, y);
-          if (dragging === 'hair') hairLum = clamp(lum, 0, 0.9);
-          else skinLum = clamp(lum, 0.1, 1);
+          const p = dragging;
           dragging = null;
+          if (!p.set) return;
+          pixels ??= readPixels(stage.img);
+          p.lab = sampleLab(pixels, p);
+          p.lum = engine.sampleLuminance(image, p.x, p.y);
+          if (calibrated()) {
+            const mean = (key) => picked(key).reduce((sum, q) => sum + q.lum, 0) / picked(key).length;
+            hairLum = mean('hair');
+            skinLum = mean('skin');
+          }
           edited = true;
           recalculate();
         },
@@ -26837,20 +26912,34 @@ const analysisPage = (photo) => {
         oninput: () => { scores[active] = Number(slider.value) / 100; edited = true; update(); } });
       const sliderRow = h('label', {}, '0', slider, '100');
       const lumRow = h('div', { className: 'row center' });
-      const calHint = h('p', { className: 'hint' }, '校正模式：拖動青色圓盤對準最濃密頭髮，黃色圓盤對準最乾淨皮膚');
+      const calHint = h('p', { className: 'hint' }, '把三個青色圓盤拖到頭髮（亮、中、暗處各一），三個黃色圓盤拖到皮膚（亮、中、暗處各一），以中心十字為準。髮色、膚色至少各放一點才會生效。');
       const gridHint = h('p', { className: 'hint' }, '點選格子後用滑桿調整。框沒對準時按「調整框」。調整框、校正或切換格數會重新自動估算，並覆蓋手動分數。');
-      const boxHint = h('p', { className: 'hint' }, '拖曳框內可移動，拖曳右下角黃色圓盤可縮放；拖曳框外可移動照片。');
-      const warning = h('p', { className: 'hint red-text' }, '髮色與膚色取樣亮度相同，無法計算，請重新校正。');
+      const boxHint = h('p', { className: 'hint' }, '拖曳框內可移動，拖曳右下角黃色圓盤可調整寬、高；拖曳框外可移動照片。');
+      const warning = h('p', { className: 'hint red-text' }, '髮色與膚色取樣太接近，無法計算，請重新校正。');
       const grid = h('input', { type: 'range', min: 0, max: 100, value: 100, ariaLabel: '格線透明度',
         oninput: () => { opacity = grid.value / 100; stage.redraw(); } });
-      const calBtn = button('', 'palette', 'cyan', () => { calibrating = !calibrating; update(); });
+      const calBtn = button('', 'palette', 'cyan', () => {
+        calibrating = !calibrating;
+        if (calibrating) {
+          // 尚未使用的圓盤排在目前看得到的照片範圍內
+          const a = stage.toRel({ x: 0, y: 0 }), b = stage.toRel({ x: stage.vw, y: stage.vh });
+          for (const p of points.filter((q) => !q.set)) {
+            p.x = a.x + (b.x - a.x) * (p.no * 0.3 - 0.1);
+            p.y = a.y + (b.y - a.y) * (p.key === 'hair' ? 0.15 : 0.85);
+          }
+        }
+        update();
+      });
       const boxBtn = button('', 'pan_tool', 'blue', () => { adjusting = !adjusting; update(); });
       const resetBtn = button('還原框', 'undo', '', () => { Object.assign(config, preset); edited = true; recalculate(); });
       const cellBtn = button('', 'grid_view', 'purple', () => { single = !single; active = 0; recalculate(); });
       const saveBtn = button('產出評分照', 'save', 'green', save);
 
       function recalculate() {
-        scores = engine.autoScores(image, config, single, hairLum, skinLum);
+        // 未校正時沿用 APP 的明暗估算；校正後改用色調＋明暗
+        scores = calibrated()
+          ? colorScores(pixels, config, single, picked('hair').map((p) => p.lab), picked('skin').map((p) => p.lab))
+          : engine.autoScores(image, config, single, hairLum, skinLum);
         update();
       }
       function update() {
@@ -26865,8 +26954,8 @@ const analysisPage = (photo) => {
         calHint.hidden = lumRow.hidden = !calibrating;
         warning.hidden = valid;
         slider.disabled = saveBtn.disabled = !valid;
-        lumRow.replaceChildren(h('b', { style: 'color:#00e5ff' }, `髮色: ${hairLum.toFixed(3)}`),
-          h('b', { style: 'color:#ffeb3b' }, `膚色: ${skinLum.toFixed(3)}`));
+        lumRow.replaceChildren(h('b', { style: 'color:#00e5ff' }, `髮色 ${picked('hair').length}/3 點`),
+          h('b', { style: 'color:#ffeb3b' }, `膚色 ${picked('skin').length}/3 點`));
         calBtn.lastChild.textContent = calibrating ? '完成校正' : '色彩校正';
         boxBtn.lastChild.textContent = adjusting ? '完成調整' : '調整框';
         cellBtn.replaceChildren(icon(single ? 'grid_view' : 'crop_square'), single ? '切換為 4 小格' : '切換為 1 大格');
@@ -26876,8 +26965,10 @@ const analysisPage = (photo) => {
         const ts = timestamp();
         const name = `${photo.id}_${photo.visit}_${photo.mode}_${ts}_scored.jpg`;
         const done = await busy('存檔失敗', async () => {
-          const out = engine.renderScored(bytes, config, single, scores, hairLum, skinLum,
-            `${photo.id} | ${photo.visit} | ${photo.mode}`, `${ts} | SCR:${CONFIG.appVersion}`);
+          const cal = calibrated() ? ` | CAL:${picked('hair').length}H${picked('skin').length}S` : '';
+          // 右下角的成績小圖固定用預設比例，框調得很瘦時文字才不會重疊或超出照片
+          const out = engine.renderScored(bytes, preset, single, scores, hairLum, skinLum,
+            `${photo.id} | ${photo.visit} | ${photo.mode}${cal}`, `${ts} | SCR:${CONFIG.appVersion}`);
           await source.save('review', name, out);
           return out;
         });
