@@ -26730,8 +26730,26 @@ const labAt = ({ w, data }, x, y) => {
   return toLab(data[i], data[i + 1], data[i + 2]);
 };
 // 明暗容易受陰影與反光影響，比重低於色調
-const labDistance = (p, q) =>
-  Math.hypot((p[0] - q[0]) * CONFIG.calibration.lightnessWeight, p[1] - q[1], p[2] - q[2]);
+const weighted = ([l, a, b]) => [l * CONFIG.calibration.lightnessWeight, a, b];
+// 一組取樣的顏色範圍：取樣點以及兩兩之間的漸層。同一種東西由暗到亮是連續的，
+// 只比對取樣點本身時，半亮的頭髮反光會被誤認為陰影中的皮膚
+function colorRange(labs) {
+  const pts = labs.map(weighted);
+  const lines = pts.flatMap((p, i) => pts.slice(i).map((q) => {
+    const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+    return { p, d, n: d[0] ** 2 + d[1] ** 2 + d[2] ** 2 };
+  }));
+  // 回傳：某顏色到這個範圍的最短距離
+  return (v) => {
+    let best = Infinity;
+    for (const { p, d, n } of lines) {
+      const e0 = v[0] - p[0], e1 = v[1] - p[1], e2 = v[2] - p[2];
+      const t = n ? clamp((e0 * d[0] + e1 * d[1] + e2 * d[2]) / n, 0, 1) : 0;
+      best = Math.min(best, Math.hypot(e0 - t * d[0], e1 - t * d[1], e2 - t * d[2]));
+    }
+    return best;
+  };
+}
 
 // 取樣點周圍小方塊的平均顏色
 function sampleLab(px, rel) {
@@ -26745,12 +26763,12 @@ function sampleLab(px, rel) {
   return sum.map((v) => v / n);
 }
 
-// 每格落髮比例：逐點判斷顏色較接近哪一組取樣（取組內最接近的一點），再取平均
+// 每格落髮比例：逐點判斷顏色較接近髮色或膚色範圍，再取平均
 function colorScores(px, box, single, hair, skin) {
-  if (Math.min(...hair.flatMap((a) => skin.map((b) => labDistance(a, b)))) < CONFIG.calibration.minDistance) {
+  const hairRange = colorRange(hair), skinRange = colorRange(skin);
+  if (Math.min(...skin.flatMap((p) => hair.map((q) => colorRange([q])(weighted(p))))) < CONFIG.calibration.minDistance) {
     return [NaN, NaN, NaN, NaN];
   }
-  const nearest = (p, refs) => Math.min(...refs.map((q) => labDistance(p, q)));
   const n = single ? 1 : 2;
   const cw = box.w / n * px.w, ch = box.h / n * px.h;
   return [0, 1, 2, 3].map((i) => {
@@ -26759,7 +26777,7 @@ function colorScores(px, box, single, hair, skin) {
     let sum = 0, count = 0;
     for (let y = Math.max(0, Math.round(y0)); y < Math.min(px.h, y0 + ch); y += 3) {
       for (let x = Math.max(0, Math.round(x0)); x < Math.min(px.w, x0 + cw); x += 3) {
-        const p = labAt(px, x, y), toHair = nearest(p, hair), toSkin = nearest(p, skin);
+        const p = weighted(labAt(px, x, y)), toHair = hairRange(p), toSkin = skinRange(p);
         const t = clamp((toHair / (toHair + toSkin || 1) - 0.35) / 0.3, 0, 1); // 交界處平滑過渡
         sum += t * t * (3 - 2 * t);
         count++;
@@ -26912,8 +26930,8 @@ const analysisPage = (photo) => {
         oninput: () => { scores[active] = Number(slider.value) / 100; edited = true; update(); } });
       const sliderRow = h('label', {}, '0', slider, '100');
       const lumRow = h('div', { className: 'row center' });
-      const calHint = h('p', { className: 'hint' }, '把三個青色圓盤拖到頭髮（亮、中、暗處各一），三個黃色圓盤拖到皮膚（亮、中、暗處各一），以中心十字為準。髮色、膚色至少各放一點才會生效。');
-      const gridHint = h('p', { className: 'hint' }, '點選格子後用滑桿調整。框沒對準時按「調整框」。調整框、校正或切換格數會重新自動估算，並覆蓋手動分數。');
+      const calHint = h('p', { className: 'hint' }, '把三個青色圓盤拖到頭髮（最亮的反光處、中間、最暗處各一），三個黃色圓盤拖到皮膚（亮、中、暗處各一），以中心十字為準。髮色、膚色至少各放一點才會生效。');
+      const gridHint = h('p', { className: 'hint' }, '點選格子後用滑桿調整。框沒對準時按「調整框」。調整框、校正或切換格數會重新自動估算，並覆蓋手動分數。\n自動估算只計算照片上看得到的頭皮；長髮蓋住禿處時，請手動改分。');
       const boxHint = h('p', { className: 'hint' }, '拖曳框內可移動，拖曳右下角黃色圓盤可調整寬、高；拖曳框外可移動照片。');
       const warning = h('p', { className: 'hint red-text' }, '髮色與膚色取樣太接近，無法計算，請重新校正。');
       const grid = h('input', { type: 'range', min: 0, max: 100, value: 100, ariaLabel: '格線透明度',
