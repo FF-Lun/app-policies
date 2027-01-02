@@ -4,7 +4,7 @@
 export const P = {
   nearY: 208, farY: 108, minX: 60, maxX: 420,   // 可以拋到的水面
   chargeTime: 2.0,                              // 蓄力從近到遠要幾秒（到頂會往回走）
-  swing: 0.42, flyTime: 1.25,                   // 先甩竿，甩到前面浮標才飛出去
+  swing: 0.12, flyTime: 0.85,                   // 先甩竿，甩到前面浮標才飛出去
   footX: 238, tapPull: 0.6,                     // 竿尖正下方的水面；點一下收幾秒的線
   biteWindow: 2.4, perfect: 0.8,                // 提竿時限；前 0.8 秒算提得正好
   waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
@@ -206,7 +206,7 @@ export class Fishing {
     if (k.dist <= 0 && Math.abs(f.x - P.footX) < 14 && f.y > P.nearY + 2) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
   }
 
-  do_land() { if (this.t > 3.6) { this.go('card'); this.emit('card'); } }
-  do_lift() { if (this.t > 1.5) this.reset(); }
+  do_land() { if (this.t > 3.4) { this.go('card'); this.emit('card'); } }
+  do_lift() { if (this.t > 1.1) this.reset(); }
   do_fail() { if (this.t > 3.4) this.reset(); }
 }
