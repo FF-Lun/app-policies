@@ -15,7 +15,7 @@ const W = 480, H = 270;
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_hand', 'gear/crank_hand'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img]).map(n => [n, `gear/${n}`])]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_hand_spin', 'gear/crank_hand_spin'], ['crank_hand_drum', 'gear/crank_hand_drum'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img]).map(n => [n, `gear/${n}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -332,9 +332,23 @@ function stretch() {
   slab([[168, 104], [168, 144], [248, 214], [248, 166]], '#e6ae84'); slab([[168, 134], [168, 144], [248, 214], [248, 200]], '#c98468'); slab([[168, 97], [168, 105], [176, 108], [176, 102]], '#403a2e'); edge(169, 144, 80, 70); edge(169, 98, 80, 66);
 }
 
-// 收線：搖把的桿子繞著軸心轉；手連同捏著的握丸是一張圖（Gemini 收線圖的第 1 格），握丸在桿子尾端自己會轉，所以不跟著桿子翻。
+// 收線：搖把的桿子繞著軸心轉；手連同捏著的握丸是一張圖（剪自 Gemini 的收線圖，路亞竿和遠投竿各一隻），握丸在桿子尾端自己會轉，所以不跟著桿子翻。
 // 從搖把這一側看，收線是上緣往竿尖的方向走，所以在畫面上是逆時針。手捏著握丸走圓圈，手肘留在畫面左下角外面不動，前臂就跟著一推一拉、微微擺動；手腕比前臂慢半拍
-const PINCH = { x: 123, y: 33 }, ARM = 1.148, HAND = 0.53;      // 握丸接桿子的位置（收線手的原圖 140×188）；前臂平常的方向；手的大小
+// pinch 握丸接桿子的位置（原圖像素），size 手的大小；圖只畫到手腕，前臂從 left、right 接下去，shade 是暗面開始的地方，hem 補護腕被切掉的角
+const ARM = 1.148, HOLD = {             // ARM：前臂平常的方向
+  crank_hand_spin: { h: 188, pinch: [123, 33], size: 0.53, left: [-3, 121], right: [24, 187.5], shade: 7, hem: [[1, 112], [1, 122.5], [-4, 121], [-4, 117]] },
+  crank_hand_drum: { h: 248, pinch: [135, 27.5], size: 0.51, left: [-2, 164], right: [30, 247.5], shade: 5, hem: [[1, 153], [1, 165.5], [-3, 164], [-3, 158]] },
+};
+// 前臂：從手腕往手肘慢慢變粗，外側鼓、內側收，不是兩條平行線
+function forearm(m) {
+  const at = ([x, y], dx, dy, d) => [x + dx * d, y + dy * d], A0 = m.left, B0 = m.right, C0 = [m.shade, m.h - 0.5];
+  const a = [at(A0, -0.72, 0.7, 62), at(A0, -0.68, 0.73, 150), at(A0, -0.5, 0.87, 300)], b = [at(B0, -0.41, 0.91, 60), at(B0, -0.2, 0.98, 130), at(B0, -0.27, 0.96, 260)], d = [at(C0, -0.5, 0.87, 60), at(C0, -0.36, 0.93, 140), at(C0, -0.4, 0.92, 265)];
+  const go = q => c.bezierCurveTo(...q[0], ...q[1], ...q[2]), back = (q, p) => c.bezierCurveTo(...q[1], ...q[0], ...p);
+  c.fillStyle = '#efb089'; c.beginPath(); c.moveTo(...A0); go(a); c.lineTo(...b[2]); back(b, B0); c.lineTo(1, m.h - 0.5); c.lineTo(1, A0[1] + 1); c.fill();
+  c.fillStyle = '#cb7e61'; c.beginPath(); c.moveTo(...C0); go(d); c.lineTo(...b[2]); back(b, B0); c.fill();
+  c.strokeStyle = '#4a221a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...A0); go(a); c.moveTo(...B0); go(b); c.stroke();
+  slab(m.hem, '#4a4236'); c.beginPath(); c.strokeStyle = '#1f1813'; m.hem.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.stroke();
+}
 function reelCrank() {
   const q = g.rod.reel, [hx, hy] = q.hub.map(v => v * U), R = q.arm * U, k = Math.cos(crank), s = -Math.sin(crank), shake = strain * Math.sin(T * 47) * 0.6;
   const ex = hx + k * R * q.flat + shake, ey = hy + s * R + shake * 0.5, u = R / 128;                   // 128：桿子圖上從軸心到尾端的長度（再一段接到握丸）
@@ -343,10 +357,7 @@ function reelCrank() {
   const axis = to(hx, hy), e = to(ex, ey), L = 165 * h, bow = { x: axis.x - Math.cos(ARM) * L, y: axis.y + Math.sin(ARM) * L };
   const lean = ARM - Math.atan2(bow.y - e.y, e.x - bow.x), r = lean + 0.08 * Math.cos(crank - 0.3);      // 前臂擺多少，加上手腕
   c.restore(); c.save(); base(); c.translate(e.x, e.y); c.scale(h, h);
-  c.rotate(r); c.scale(HAND, HAND); c.translate(-PINCH.x, -PINCH.y);
-  slab([[-3, 121], [1, 122], [1, 187.5], [8, 187.5], [-94, 413], [-135, 413]], '#efb089'); slab([[7, 187.5], [24, 187.5], [-78, 413], [-96, 413]], '#cb7e61'); slab([[1, 112], [1, 122.5], [-4, 121], [-4, 117]], '#4a4236');
-  edge(1, 111.5, -5, 6); edge(-4, 117, 0, 4); edge(-4, 121, 5, 1.5); edge(-3, 121, -132, 292); edge(24, 187.5, -102, 225.5);
-  c.drawImage(A.crank_hand, 0, 0, 140, 188);
+  const m = HOLD[q.hand]; c.rotate(r); c.scale(m.size, m.size); c.translate(-m.pinch[0], -m.pinch[1]); forearm(m); c.drawImage(A[q.hand], 0, 0, 140, m.h);
 }
 
 function camera(dt) {
