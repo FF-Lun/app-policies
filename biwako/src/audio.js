@@ -96,7 +96,7 @@ export const sfx = {
   reel: at(t => click(t, R(1900, 2300), 0.3)),
   drag: at(t => click(t, R(1100, 1300), 0.25)),
   strain: at(t => { for (const f of [146, 149]) { const o = ac.createOscillator(), g = env(0.045, t, 0.15, 0.4); o.type = 'triangle'; o.frequency.value = f * R(0.99, 1.03); o.connect(g).connect(dry); o.start(t); o.stop(t + 0.7); } }),
-  land: at(t => { water(t, { vol: 0.12, from: 500, to: 1400, rise: 0.2, len: 0.1 }); splash(t + 0.26, 1.1); for (let i = 0; i < 9; i++) bubble(t + 1.1 + i * R(0.16, 0.26), R(600, 1200), 0.05 * (1 - i / 11), 0.05); }),
+  land: at(t => { splash(t, 1.1); for (let i = 0; i < 9; i++) bubble(t + 0.9 + i * R(0.16, 0.26), R(600, 1200), 0.05 * (1 - i / 11), 0.05); }),
   card: at(t => [392, 440, 587, 784].forEach((f, i) => note(t + i * 0.24, f, 0.13, 1.4))),
   snap: at(t => { click(t, 2600, 0.5); note(t, 196, 0.16, 0.5, 0.4); splash(t + 0.15, 0.3); }),
   miss: at(t => { bubbles(t, 5, 0.5, 250, 600, 0.09); note(t + 0.3, 294, 0.09, 1.2); note(t + 0.62, 262, 0.08, 1.4); }),

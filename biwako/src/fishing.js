@@ -18,6 +18,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export const persp = y => lerp(0.22, 1, clamp((y - 100) / 110, 0, 1));         // 越遠越小
 export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 // 魚影在畫面上的長度
 
+export const heavy = f => { const k = clamp((f.cm - 22) / 28, 0, 1); return k * k * (3 - 2 * k); };  // 多重：0 一下就拔出水面，1 要慢慢拖上來
+export const loadTime = f => 0.26 + heavy(f) * 1.1;                                // 竿子被壓彎、魚還在水面的時間
+
 export class Fishing {
   constructor(fishes, rnd = Math.random) {
     this.fishes = fishes; this.rnd = rnd; this.events = [];
@@ -31,7 +34,9 @@ export class Fishing {
   go(state) { this.state = state; this.t = 0; }
 
   spawn(anywhere) {
-    const kind = this.fishes[this.school.length < this.fishes.length ? this.school.length : Math.floor(this.rnd() * this.fishes.length)];
+    const any = () => this.fishes[Math.floor(this.rnd() * this.fishes.length)];
+    let kind = anywhere && this.school.length < this.fishes.length ? this.fishes[this.school.length] : any();
+    if (!anywhere && kind.rare && this.rnd() > kind.rare * this.fishes.length) kind = this.fishes[0];
     const bell = (this.rnd() + this.rnd() + this.rnd()) / 3, dir = this.rnd() < 0.5 ? 1 : -1;
     this.school.push({ kind, cm: Math.round(lerp(...kind.cm, bell) * 10) / 10, dir, speed: this.range([2.5, 6]),
       x: anywhere ? this.range([70, 410]) : dir > 0 ? -25 : 505, y: this.range(kind.y), ph: this.rnd() * 9, fear: 0 });
@@ -40,7 +45,7 @@ export class Fishing {
   // 玩家輸入 ------------------------------------------------
   press() {
     this.held = true;
-    if (this.state === 'idle') { this.power = 0; this.go('charge'); }
+    if (this.state === 'idle' || this.state === 'lift') { if (this.state === 'lift') { this.bob = null; this.fish = null; } this.power = 0; this.go('charge'); }
     else if (this.state === 'wait') {
       const near = !!this.fish && this.nibbles !== null;   // 魚在試探：點是提竿；平常：點是收一小段線
       this.tap = { t: 0, far: 0, near }; if (!near) this.pull = P.tapPull;
@@ -75,10 +80,11 @@ export class Fishing {
     const far = 0.25 + 0.75 * persp(b.y), x0 = b.x, y0 = b.y;
     this.pull = this.lead ? 0 : Math.max(0, this.pull - dt);                      // 左右帶的時候先不收
     this.reeling = !this.lead && (this.pull > 0 || (this.held && !!this.tap && (!this.tap.near || this.tap.t > 0.35)));
+    this.rush = this.reeling && this.held ? Math.min(2.6, (this.rush || 1) + dt * 0.9) : 1;                // 一直按著會越收越快，方便接著再拋
     this.spin += ((this.reeling ? 1 : 0) - this.spin) * Math.min(1, 7 * dt);
     if (this.lead) { const dx = this.lead.x - b.x; b.x = clamp(b.x + Math.sign(dx) * Math.min(P.dragSpeed * far, Math.abs(dx) * 1.5) * dt, P.minX, P.maxX); }
     else if (this.spin > 0.05) {
-      const dx = P.footX - b.x, dy = P.nearY + 6 - b.y, d = Math.hypot(dx, dy), v = P.pullSpeed * far * this.spin;
+      const dx = P.footX - b.x, dy = P.nearY + 6 - b.y, d = Math.hypot(dx, dy), v = P.pullSpeed * far * this.spin * this.rush;
       if (d < 3) { this.reeling = false; this.fish = null; this.go('lift'); this.emit('lift', { x: b.x, y: b.y }); return; }
       b.x += dx / d * v * dt; b.y += dy / d * v * dt;
     }
@@ -206,7 +212,7 @@ export class Fishing {
     if (k.dist <= 0 && Math.abs(f.x - P.footX) < 14 && f.y > P.nearY + 2) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
   }
 
-  do_land() { if (this.t > 3.4) { this.go('card'); this.emit('card'); } }
-  do_lift() { if (this.t > 1.1) this.reset(); }
+  do_land() { if (this.t > 3.2 + heavy(this.caught) * 3) { this.go('card'); this.emit('card'); } }
+  do_lift() { if (this.t > 0.8) this.reset(); }
   do_fail() { if (this.t > 3.4) this.reset(); }
 }
