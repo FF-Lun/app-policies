@@ -21,7 +21,16 @@ await Promise.all([
 for (const f of FISHES) for (const p of Object.values(f.look)) {   // 水中魚影：同一張圖壓成單色
   const s = document.createElement('canvas'); s.width = p.pic.width; s.height = p.pic.height;
   const x = s.getContext('2d'); x.drawImage(p.pic, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0d2c3a'; x.fillRect(0, 0, s.width, s.height);
-  p.shade = s; p.wide = p.pic.width / f.look.side.pic.width;   // 各姿勢同一個比例
+  p.shade = s; p.haze = haze(s); p.wide = p.pic.width / f.look.side.pic.width;   // 各姿勢同一個比例
+}
+
+// 隔著水看的魚影：輪廓往四周暈開，腹部漸漸看不見。四邊多留空白，kx、ky 是連空白一起算的放大倍數
+function haze(s) {
+  const R = 9, q = document.createElement('canvas'), x = q.getContext('2d'), dots = [[0, 0, 1]]; q.width = s.width + R * 2; q.height = s.height + R * 2; q.kx = q.width / s.width; q.ky = q.height / s.height;
+  for (const r of [0.33, 0.66, 1]) for (let i = 0; i < 12; i++) dots.push([Math.cos(i * 0.5236 + r) * r * R, Math.sin(i * 0.5236 + r) * r * R, r * Math.exp(-1.6 * r * r)]);
+  const sum = dots.reduce((a, d) => a + d[2], 0); x.globalCompositeOperation = 'lighter'; for (const [dx, dy, w] of dots) { x.globalAlpha = w / sum; x.drawImage(s, R + dx, R + dy); }
+  const g = x.createLinearGradient(0, R, 0, R + s.height); for (const [t, a] of [[0, 1], [0.38, 0.95], [0.62, 0.45], [0.85, 0.1], [1, 0.03]]) g.addColorStop(t, `rgba(0,0,0,${a})`);      // 從上面看下去，深色的背最明顯，白肚子融進水裡
+  x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, q.width, q.height); return q;
 }
 
 // 版面：寬螢幕看全景，直式只看一部分，多出來的高度往上補天空、往下補棧道 ------
@@ -146,15 +155,15 @@ function murk(f, mine) {
 const resting = () => g.state === 'fight' && g.t > STRIKE && !(g.fight.run && g.fight.st > 0);
 function facing(f) {                           // 正面剪影：把側面壓窄，看起來就是瘦高的魚身，兩邊再加胸鰭
   const p = f.kind.look.side, w = long(f);
-  return { img: p.shade, w: w * 0.3, h: w * p.pic.height / p.pic.width * 0.95, flip: f.dir > 0, mouth: [0.5, 0.58] };
+  return { img: p.haze, w: w * 0.3, h: w * p.pic.height / p.pic.width * 0.95, flip: f.dir > 0, mouth: [0.5, 0.58] };
 }
 function ripple(img, x, y, w, h, flip, a) {    // 一排一排畫，每排跟著水波左右晃、時深時淺
-  const n = Math.max(2, Math.round(h / 1.5)), sh = img.height / n, dh = h / n;
-  c.save(); c.translate(snap(x), snap(y - h / 2)); if (flip) c.scale(-1, 1);
+  w *= img.kx || 1; h *= img.ky || 1; const n = Math.max(2, Math.round(h / 1.5)), sh = img.height / n, dh = h / n;
+  c.save(); c.imageSmoothingEnabled = true; c.translate(snap(x), snap(y - h / 2)); if (flip) c.scale(-1, 1);
   for (let i = 0; i < n; i++) { const v = (y + i * dh) * 0.55; c.globalAlpha = a * (0.8 + 0.2 * Math.sin(v * 1.1 - T * 1.6)); c.drawImage(img, 0, i * sh, img.width, sh, -w / 2 + Math.sin(v + T * 1.3) * Math.min(1.2, w * 0.03), snap(i * dh), w, snap((i + 1) * dh) - snap(i * dh)); }
   c.restore();
 }
-function body(b, img) { c.save(); c.imageSmoothingEnabled = true; c.translate(b.x, b.y); c.scale(b.d, 1); c.rotate(b.r); c.drawImage(img, -b.w / 2, -b.h / 2, b.w, b.h); c.restore(); }
+function body(b, img) { const kx = img.kx || 1, ky = img.ky || 1; c.save(); c.imageSmoothingEnabled = true; c.translate(b.x, b.y); c.scale(b.d, 1); c.rotate(b.r); c.drawImage(img, -b.w * kx / 2, -b.h * ky / 2, b.w * kx, b.h * ky); c.restore(); }
 
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
 // 水面反光：撒在真實距離上（離岸 0.6～110 公尺），再用和魚、釣線同一把標尺換到畫面，所以近的疏而寬、遠的密而細
@@ -211,7 +220,7 @@ function lineEnd() {
     const s = 1 - (1 - t) ** 1.9, far = g.far;   // 一開始最快，越飛越慢；高度照重力走，最後直直掉進水裡
     return { x: lerp(rel.x, g.from.x, s), y: lerp(rel.y, g.from.y, t * t * 0.75 + t * 0.25) - 4 * t * (1 - t) * lerp(50, 84, far), fly: s };
   }
-  if (g.state === 'fight') { const b = actPose(), q = !b && resting() && facing(g.fish); return b ? b.at : q ? { x: g.fish.x + (q.flip ? -1 : 1) * (q.mouth[0] - 0.5) * q.w, y: g.fish.y + (q.mouth[1] - 0.5) * q.h } : { x: g.fish.x + g.fish.dir * long(g.fish) * 0.48, y: g.fish.y }; }   // 線接在嘴上
+  if (g.state === 'fight') { const b = actPose(), q = !b && resting() && facing(g.fish); return b ? b.at : q ? { x: g.fish.x + (q.flip ? -1 : 1) * (q.mouth[0] - 0.5) * q.w, y: g.fish.y + (q.mouth[1] - 0.5) * q.h } : { x: g.fish.x + g.fish.face * long(g.fish) * 0.48, y: g.fish.y }; }   // 線接在嘴上
   if (g.state === 'lift') { const t = clamp(g.t / 0.7, 0, 1), u = 1 - (1 - t) ** 2.4; return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + DROP, u), lift: u }; }
   if (g.bob) return { x: g.bob.x, y: g.bob.y + (g.bob.dip * 13 - 6 + plunge()) * size(g.bob.y) };
   if (g.state === 'land') {                       // 小魚：先沉一下，再一口氣拔出水面。大魚：頭先露出來，提起一點又沉回去，最後才拖上來
@@ -351,7 +360,7 @@ function draw() {
   // 魚影：隨水波忽隱忽現，越遠越深越看不到
   for (const f of g.state === 'fight' ? [...g.school, g.fish] : g.school) {
     const L = f.kind.look, mine = f === g.fish, b = mine && actPose(), a = murk(f, mine);
-    if (b) { c.globalAlpha = a * (act.leap ? 0.7 : 1.1); if (act.leap) sprite(L.side.shade, f.x, f.y + 2, long(f) * 0.8, f.dir < 0, 0.6); else body(b, b.p.shade); continue; }
+    if (b) { c.globalAlpha = a * (act.leap ? 0.7 : 1.1); if (act.leap) sprite(L.side.shade, f.x, f.y + 2, long(f) * 0.8, f.dir < 0, 0.6); else body(b, b.p.haze); continue; }
     if (a < 0.015) continue;
     const y = f.y + Math.sin(f.ph * 1.2) * 0.8;
     if (mine && resting()) {                     // 沒力了被拉過來：正面朝著我們
@@ -361,7 +370,7 @@ function draw() {
       continue;
     }
     const p = g.state === 'fight' && mine && L.leap && Math.sin(f.ph * 1.5) > 0.2 ? L.leap : L.side, w = long(f) * p.wide;   // 用力時身體會捲起來
-    ripple(p.shade, f.x, y, w, w * p.pic.height / p.pic.width * (0.8 + Math.sin(f.ph * 3) * 0.06), f.dir < 0, a);
+    ripple(p.haze, f.x, y, w * Math.max(0.3, Math.abs(f.face)), w * p.pic.height / p.pic.width * (0.8 + Math.sin(f.ph * 3) * 0.06), f.face < 0, a);      // 轉身時身體變窄，轉過去再變長
   }
   c.globalAlpha = 1;
   for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22 * (r.r || 1)) * persp(r.y), `rgba(232,248,255,${0.75 * (1 - r.t)})`);
