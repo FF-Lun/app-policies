@@ -33,7 +33,7 @@ function fit() {
   V.w = Math.round(clamp(330 * r, 212, W)); V.s = w / V.w; V.h = Math.ceil(h / V.s);
   const extra = V.h - H; V.oy = Math.round(V.h - 242 - clamp(18 + extra * 0.23, 4, 60)); V.ty = 28 - Math.max(0, V.oy - 100);   // 棧道只露出底下一小條，多的高度給天空；竿尖跟著往上
  
-  cv.width = V.w * K; cv.height = V.h * K; V.hs = Math.min(clamp(V.w / 384, 0.68, 0.9), V.h / 300);
+  cv.width = V.w * K; cv.height = V.h * K; V.hs = 1.17 * Math.min(clamp(V.w / 384, 0.68, 0.9), V.h / 300);
   V.tx = lerp(0.54, 0.66, clamp((V.w - 230) / 250, 0, 1)); c.imageSmoothingEnabled = false; V.cx = clamp(V.cx, 0, W - V.w); stand = null;
 }
 addEventListener('resize', fit); fit(); V.cx = clamp(245 - V.w / 2, 0, W - V.w);
@@ -162,14 +162,15 @@ const glints = Array.from({ length: 110 }, (_, i) => { const u = (i * 0.618034) 
 // 整支竿子繞著握把尾端轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
 // 手固定在畫面角落（不是固定在湖上）。座標以右手圖的左上角為原點，左手就整個鏡像
 let hd = 1; try { if (localStorage.getItem('biwako.hand') === 'left') hd = -1; } catch {}
-const BUTT = { x: 190, y: 150 }, TOP = { x: 127, y: 12 }, BAIL = { x: 122, y: 79 };
+const PALM = { x: 163, y: 92 }, TOP = { x: 134, y: 27 }, AXIS = 0.4, BAIL = { x: 122, y: 79 };
 let hand = 0;                           // 手在畫面上轉了多少：跟著竿根投影出來的方向
 let crank = 1.2, turn = 0, wound = 0, was = '', strain = 0;   // 搖把角度、轉速、上一刻的線長、上一刻的狀態、僵持使勁的程度
 // pitch：竿子往後舉過肩（正）或往前指向湖面（負）。往後比較近、看起來大而長，往前就縮短
 const HS = () => V.hs * (1 + (pitch.a > 0 ? 0.26 : 0.08) * pitch.a);
-const pose = () => { const a = hand, d = a - (stand?.hand ?? a); return { a, x: V.w + 3 + (BUTT.x - 238 + Math.max(0, -d) * 60) * HS(), y: V.h + (6 + BUTT.y - 153 + Math.max(0, d) * 30) * HS() }; };
+// 手以掌心為軸跟著竿子左右轉，整隻手比畫面底部再低一點。往內側轉時捲線器會往下掉，手就抬高一點，收線的手才看得到
+const pose = () => { const a = hand, d = Math.max(0, (stand?.hand ?? a) - a); return { a, x: V.w + 3 + (PALM.x - 238 + 14 + d * 22) * HS(), y: V.h + (PALM.y - 153 + lerp(14, 29, clamp((V.h - 270) / 150, 0, 1)) - d * 66) * HS() }; };
 function grip(p) {                              // 圖上的點 → 湖面座標
-  const o = pose(), s = Math.sin(o.a), k = Math.cos(o.a), dx = (p.x - BUTT.x) * HS(), dy = (p.y - BUTT.y) * HS(), x = o.x + dx * k - dy * s;
+  const o = pose(), s = Math.sin(o.a), k = Math.cos(o.a), dx = (p.x - PALM.x) * HS(), dy = (p.y - PALM.y) * HS(), x = o.x + dx * k - dy * s;
   return { x: (hd > 0 ? x : V.w - x) + V.cx, y: o.y + dx * s + dy * k - V.oy };
 }
 const rest = () => ({ x: V.cx + V.w * (hd > 0 ? V.tx : 1 - V.tx), y: V.ty });   // 平常竿尖的位置
@@ -181,11 +182,12 @@ const space = (x, y, z) => deep(swap(x) - V.w / 2, y - FARLINE, z);             
 const BASE = 1.5;                              // 竿根深度（公尺）。比真的遠一點，平常仰角才會落在 60 度上下，彎曲看得清楚
 let rod = [];
 function blank() {
-  const u = heading(stand.up + pitch.a * 0.38, stand.side + arm.a * 0.8); let b;
+  const u = heading(stand.up + pitch.a * 0.38, stand.side + arm.a * 0.8); let b, bent;
   for (let i = 0; i < 4; i++) {                // 手的角度和竿根位置互相影響，來回幾次就穩定
-    const o = grip(TOP); b = space(o.x, o.y, BASE); hand = clamp(Math.atan2(u.x - b.x * u.z, u.y - b.y * u.z) + 0.43, -0.5, 0.8);
+    const o = grip(TOP); b = space(o.x, o.y, BASE); bent = bendRod(b, u, aim, load.a, bend.a, flex.a);
+    const p = see(bent[0]), q = see(bent[3]); hand = clamp(Math.atan2(q.x - p.x, p.y - q.y) + AXIS, -0.75, 0.95);      // 對著竿子剛離開握把那一小段的方向
   }
-  return bendRod(b, u, aim, load.a, bend.a, flex.a);
+  return bent;
 }
 function settle() {                            // 平常拿著的樣子：竿尖要落在 rest()，倒推仰角和側傾
   stand = { up: 0.8, side: -0.1 }; const R = rest(), keep = [pitch, arm, load, bend, flex].map(v => [v, v.a]), a0 = aim; for (const [v] of keep) v.a = 0; load.a = 0.12; aim = unit({ x: 0, y: -0.45, z: 1 });
@@ -298,6 +300,14 @@ function moveRod(dt) {
   wound = L; was = g.state; turn += (Math.max(0, pulled) / TURN * 2 * Math.PI - turn) * Math.min(1, 12 * dt);
   const c0 = Math.floor(crank / 1.57); crank += turn * 1.04 * (1 + 0.28 * Math.sin(crank)) * dt; if (Math.floor(crank / 1.57) !== c0) sfx.reel();     // 手往下壓比往上提快；轉到哪，喀到哪
   const stuck = g.state === 'fight' && g.held && k.run && k.st > 0; strain += ((stuck ? 1 : 0) - strain) * Math.min(1, 8 * dt);
+}
+
+// 圖在手腕和握把尾端被切平，手轉動時會露出來，所以順著方向多畫一截
+function stretch() {
+  const slab = (x0, y0, x1, y1, dx, dy, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x1 + dx, y1 + dy); c.lineTo(x0 + dx, y0 + dy); c.closePath(); c.fill(); };
+  const edge = (x, y, dx, dy) => { c.strokeStyle = '#2c1a14'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y + dy); c.stroke(); };
+  slab(236, 119, 214, 152, 80, 66, '#e6ae84'); slab(231, 152, 214, 152, 80, 66, '#c98468'); edge(237.5, 120, 80, 66); edge(215.5, 152.5, 80, 66);
+  slab(175, 151, 199, 151, 26, 62, '#c9965a'); slab(175, 151, 182, 151, 26, 62, '#94693f'); slab(189, 151, 193, 151, 26, 62, '#dfb06c'); edge(175, 152, 26, 62); edge(199.3, 152, 26, 62);
 }
 
 // 搖把：一根橫桿兩端各一個握把，從側面看過去是又高又窄的圈。手捏著其中一個握把跟著繞，另一個在對面空轉
@@ -419,13 +429,16 @@ function draw() {
   along((x, y, t) => { c.fillStyle = '#13211d'; dot(x, y, thick(t) + clamp(thick(t) * 0.25, 0.34, 1.1)); });
   along((x, y, t) => { c.fillStyle = t > 0.985 ? '#d8d2b8' : '#2c4f3d'; dot(x, y, thick(t)); });
   along((x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = '#5c8a6c'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
+  const NECK = 0.05, neck = t => lerp(9.6 * HS(), thick(t) + 1, (t / NECK) ** 2);                   // 接頭：竿子插進握把的黑色套管，跟竿子同一個方向
+  along((x, y, t) => { if (t < NECK) { c.fillStyle = '#11191a'; dot(x, y, neck(t) + 1); } });
+  along((x, y, t) => { if (t < NECK) { const n = nx(t), w = neck(t); c.fillStyle = '#2a3234'; dot(x, y, w - 0.6); c.fillStyle = '#6c7677'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, w * 0.2); } });
   for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + lerp(0.8, 0.3, t)); }
   for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', lerp(1.3, 0.5, t) * fat], ['#8e9a9a', lerp(0.5, 0.34, t)]]) { c.fillStyle = col; const k = Math.cos(r.turn), s = Math.sin(r.turn); for (let i = 0; i < 20; i++) { const u = Math.cos(i / 20 * 6.2832) * r.r * r.thin, v = Math.sin(i / 20 * 6.2832) * r.r; dot(r.x + u * k - v * s, r.y + u * s + v * k, w); } } }
   // 手和捲線器畫在最前面；收線時另一隻手帶著搖把轉
   const o = pose();
   c.save(); c.setTransform(K, 0, 0, K, 0, 0); if (hd < 0) { c.translate(V.w, 0); c.scale(-1, 1); }
-  c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-BUTT.x, -BUTT.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.lineCap = c.lineJoin = 'round';
-  c.drawImage(A.hand, 0, 0, 240, 155); reelCrank(); c.restore();
+  c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-PALM.x, -PALM.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.lineCap = c.lineJoin = 'round';
+  stretch(); c.drawImage(A.hand, 0, 0, 240, 155); reelCrank(); c.restore();
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
   // 咬鉤驚嘆號
   if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
