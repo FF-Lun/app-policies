@@ -19,9 +19,18 @@ export function shade(col, rgb) {                // '#abc'、'#aabbcc' 乘上顏
   const h = col.length === 4 ? [...col.slice(1)].map(c => c + c) : col.slice(1).match(/../g); return `rgb(${h.map((v, i) => Math.round(parseInt(v, 16) * rgb[i]))})`;
 }
 
+function vivid(x, W, N, k) {                     // 更鮮艷：顏色離灰色遠一點，明暗也稍微拉開；已經很鮮艷的地方少加一點，才不會變成一片死色
+  const im = x.getImageData(0, 0, W, N), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const hi = Math.max(d[i], d[i + 1], d[i + 2]), sat = hi ? 1 - Math.min(d[i], d[i + 1], d[i + 2]) / hi : 0, lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], s = 1 + (k - 1) * (1.15 - sat * 0.7), l = lum + (lum - 128) * 0.07;
+    for (let n = 0; n < 3; n++) d[i + n] = l + (d[i + n] - lum) * s;
+  }
+  x.putImageData(im, 0, 0);
+}
+
 // 湖景：天空整片換掉，山和樹乘上顏色，水面亮的地方映出天光，越近岸越看得到湖底原本的顏色。回傳 [湖景, 往上補的天空]
 export function grade(img, t) {
-  const W = img.width, N = img.height, q = canvas(W, N), x = q.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); if (!t.sky) return [q, null];
+  const W = img.width, N = img.height, q = canvas(W, N), x = q.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); if (!t.sky) { vivid(x, W, N, t.vivid); return [q, null]; }
   const im = x.getImageData(0, 0, W, N), d = im.data, src = d.slice(), up = canvas(W, CAP), ux = up.getContext('2d'), ui = ux.createImageData(W, CAP), o = t.orb;
   const glow = (px, y) => o.k * Math.max(0, 1 - Math.hypot(px - o.x, (y - o.y) * 1.25) / o.size) ** 2;
   const sky = (px, y) => {                       // 天空：漸層加上太陽或月亮
