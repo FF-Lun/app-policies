@@ -22,6 +22,7 @@ button{font:24px/1 Cubic,"PingFang TC",sans-serif;min-height:48px;padding:0 20px
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{transform:translateY(2px)}
 #tools{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}.left #tools{left:auto;right:12px}
 #tools{transition:opacity .2s}#tools.dim{opacity:.25}
+@media(max-aspect-ratio:1/1){#tools.away{opacity:0;pointer-events:none}}
 #tools button{background:#2b1a14b8;color:#fff;border:0;padding:0 12px}
 #card{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:#12263499}
 #card:not([hidden]){animation:in .8s ease both}@keyframes in{0%{opacity:0}}
