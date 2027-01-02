@@ -5,7 +5,7 @@ title: 琵琶湖釣魚材料清單
 
 # 琵琶湖釣魚：材料清單
 
-共 88 張圖，**已收到 17 張**，其餘 71 張還沒生。其餘等要做到那個場景或季節時再生。
+共 88 張圖，**已收到 19 張**，其餘 69 張還沒生。其餘等要做到那個場景或季節時再生。
 
 第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`、`F-06P`、`F-01P`、`F-03P`
 
@@ -41,10 +41,10 @@ title: 琵琶湖釣魚材料清單
 | [LAKE-SU](#lake-su) | 湖邊・夏 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png) |
 | [LAKE-AU](#lake-au) | 湖邊・秋 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色） |
 | [LAKE-WI](#lake-wi) | 湖邊・冬 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
-| [CAMP-AU](#camp-au) | 營地・秋 | 還沒生 | 480×384 | 第一張 [camp-template.png](ref/camp-template.png)，第二張 [lake_autumn.png](assets/scene/lake_autumn.png)（只參考日光顏色） |
-| [CAMP-SP](#camp-sp) | 營地・春 | 還沒生 | 480×384 | 完成的 CAMP-AU |
-| [CAMP-SU](#camp-su) | 營地・夏 | 還沒生 | 480×384 | 完成的 CAMP-AU |
-| [CAMP-WI](#camp-wi) | 營地・冬 | 還沒生 | 480×384 | 完成的 CAMP-AU，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
+| [CAMP-AU](#camp-au) | 營地・秋 | 已收到 | 480×384 | 第一張 [camp-template.png](ref/camp-template.png)，第二張 [lake_autumn.png](assets/scene/lake_autumn.png)（只參考日光顏色） |
+| [CAMP-SP](#camp-sp) | 營地・春 | 還沒生 | 480×384 | [camp-base.png](ref/camp-base.png) |
+| [CAMP-SU](#camp-su) | 營地・夏 | 還沒生 | 480×384 | [camp-base.png](ref/camp-base.png) |
+| [CAMP-WI](#camp-wi) | 營地・冬 | 還沒生 | 480×384 | [camp-base.png](ref/camp-base.png)，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
 | [ROD-01](#rod-01) | 捲線器與握把 | 已收到 | 67×93 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
 | [BOB-01](#bob-01) | 浮標 | 已收到 | 32×42，湖面用 11×14 | 不用 |
 | [BOB-02](#bob-02) | 水花（3 格） | 已收到 | 每格 70×52 | 不用 |
@@ -92,35 +92,35 @@ title: 琵琶湖釣魚材料清單
 | [F-06P](#f-06p) | 大口黑鱸 4 姿勢 | 已收到 | 側面 178×85 | — |
 | [F-01P](#f-01p) | 藍鰓太陽魚 4 姿勢 | 已收到 | 側面 116×71 | 第一張 [f01_bluegill.png](assets/fish/f01_bluegill.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
 | [F-03P](#f-03p) | 似五郎鯽 4 姿勢 | 已收到 | 側面 176×97 | 第一張 [f03_nigorobuna.png](assets/fish/f03_nigorobuna.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
-| [DOLL-00](#doll-00) | 四人素體 | 還沒生 | 480×384，每人 240×192 | [hand_spin.png](assets/gear/hand_spin.png)（只參考手套和膚色） |
-| [EYE-02](#eye-02) | 眼睛：爽朗大眼 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [MOUTH-02](#mouth-02) | 鼻嘴：微笑 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAIR-01](#hair-01) | 清爽短髮 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAIR-02](#hair-02) | 低馬尾 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [TOP-01](#top-01) | 法蘭絨格紋襯衫 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [OUTER-01](#outer-01) | 釣魚背心 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAT-01](#hat-01) | 漁夫帽 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [EYE-03](#eye-03) | 眼睛：細長鳳眼 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [EYE-04](#eye-04) | 眼睛：溫柔下垂眼 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [MOUTH-03](#mouth-03) | 鼻嘴：堅毅 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [MOUTH-04](#mouth-04) | 鼻嘴：小巧 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAIR-03](#hair-03) | 鮑伯頭 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAIR-04](#hair-04) | 長直髮 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAIR-05](#hair-05) | 武士髻 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAIR-06](#hair-06) | 微捲中短髮 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [TOP-02](#top-02) | 條紋短袖 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [TOP-03](#top-03) | 粗針織毛衣 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [TOP-04](#top-04) | 甚平 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [OUTER-02](#outer-02) | 羽絨背心 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [OUTER-03](#outer-03) | 雨衣 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [OUTER-04](#outer-04) | 羽織 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [OUTER-05](#outer-05) | 吊帶涉水褲 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAT-02](#hat-02) | 毛線帽 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAT-03](#hat-03) | 棒球帽 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [HAT-04](#hat-04) | 斗笠 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [ACC-01](#acc-01) | 圓框眼鏡 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [ACC-02](#acc-02) | 墨鏡 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
-| [ACC-03](#acc-03) | 圍巾 | 還沒生 | 480×384，每人 240×192 | 完成的 DOLL-00 |
+| [DOLL-00](#doll-00) | 四人素體 | 已收到 | 480×384，每人 240×192 | [hand_spin.png](assets/gear/hand_spin.png)（只參考手套和膚色） |
+| [EYE-02](#eye-02) | 眼睛：爽朗大眼 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [MOUTH-02](#mouth-02) | 鼻嘴：微笑 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAIR-01](#hair-01) | 清爽短髮 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAIR-02](#hair-02) | 低馬尾 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [TOP-01](#top-01) | 法蘭絨格紋襯衫 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [OUTER-01](#outer-01) | 釣魚背心 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAT-01](#hat-01) | 漁夫帽 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [EYE-03](#eye-03) | 眼睛：細長鳳眼 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [EYE-04](#eye-04) | 眼睛：溫柔下垂眼 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [MOUTH-03](#mouth-03) | 鼻嘴：堅毅 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [MOUTH-04](#mouth-04) | 鼻嘴：小巧 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAIR-03](#hair-03) | 鮑伯頭 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAIR-04](#hair-04) | 長直髮 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAIR-05](#hair-05) | 武士髻 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAIR-06](#hair-06) | 微捲中短髮 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [TOP-02](#top-02) | 條紋短袖 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [TOP-03](#top-03) | 粗針織毛衣 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [TOP-04](#top-04) | 甚平 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [OUTER-02](#outer-02) | 羽絨背心 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [OUTER-03](#outer-03) | 雨衣 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [OUTER-04](#outer-04) | 羽織 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [OUTER-05](#outer-05) | 吊帶涉水褲 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAT-02](#hat-02) | 毛線帽 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAT-03](#hat-03) | 棒球帽 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAT-04](#hat-04) | 斗笠 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [ACC-01](#acc-01) | 圓框眼鏡 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [ACC-02](#acc-02) | 墨鏡 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [ACC-03](#acc-03) | 圍巾 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
 | [UI-01](#ui-01) | 復古紙張底紋 | 還沒生 | 240×270 | 不用 |
 | [UI-02](#ui-02) | 6 時段圖示 | 還沒生 | 每格 24×24 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
 | [UI-03](#ui-03) | 4 季節圖示 | 還沒生 | 每格 20×20 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
@@ -228,7 +228,7 @@ Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels wit
 
 ### CAMP-SP 營地・春
 
-- 附圖：完成的 CAMP-AU
+- 附圖：[camp-base.png](ref/camp-base.png)
 - 備註：櫻花
 - 存成：`assets/scene/camp_spring.png`
 
@@ -245,7 +245,7 @@ Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels wit
 
 ### CAMP-SU 營地・夏
 
-- 附圖：完成的 CAMP-AU
+- 附圖：[camp-base.png](ref/camp-base.png)
 - 備註：深綠樹
 - 存成：`assets/scene/camp_summer.png`
 
@@ -262,7 +262,7 @@ Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels wit
 
 ### CAMP-WI 營地・冬
 
-- 附圖：完成的 CAMP-AU，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪）
+- 附圖：[camp-base.png](ref/camp-base.png)，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪）
 - 備註：積雪、枯樹
 - 存成：`assets/scene/camp_winter.png`
 
@@ -1086,35 +1086,35 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ### EYE-02 眼睛：爽朗大眼
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/eyes_bright.png`
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). On all four people change only the eyes and eyebrows: lively, slightly larger eyes with straight, thicker eyebrows. Adapt it to each person's age, and keep the same face direction and light peach skin.
 The head outline, ears, and every other part of the face stay unchanged. Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="mouth-02"></a>
 
 ### MOUTH-02 鼻嘴：微笑
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/mouth_smile.png`
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). On all four people change only the nose and mouth: a straight, slim nose and a gentle closed-mouth smile. Adapt it to each person's age, and keep the same face direction and light peach skin.
 The head outline, ears, and every other part of the face stay unchanged. Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hair-01"></a>
 
 ### HAIR-01 清爽短髮
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/hair_short.png`
 
@@ -1124,14 +1124,14 @@ Same hairstyle on all four people, dark brown. It sits naturally on the head, an
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hair-02"></a>
 
 ### HAIR-02 低馬尾
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/hair_ponytail.png`
 
@@ -1141,14 +1141,14 @@ Same hairstyle on all four people, dark brown. It sits naturally on the head, an
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="top-01"></a>
 
 ### TOP-01 法蘭絨格紋襯衫
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：長袖捲到手肘
 - 存成：`assets/doll/top_flannel.png`
 
@@ -1158,14 +1158,14 @@ It has natural folds and covers the grey T-shirt completely. The forearms stay b
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="outer-01"></a>
 
 ### OUTER-01 釣魚背心
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/outer_vest.png`
 
@@ -1175,14 +1175,14 @@ Worn open at the front over the grey T-shirt, which stays visible in the middle.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hat-01"></a>
 
 ### HAT-01 漁夫帽
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/hat_bucket.png`
 
@@ -1192,70 +1192,70 @@ It sits firmly on the bald head and leaves the eyes visible. No hair. It stays i
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="eye-03"></a>
 
 ### EYE-03 眼睛：細長鳳眼
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/eyes_narrow.png`
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). On all four people change only the eyes and eyebrows: calm, narrow eyes that rise slightly at the outer corners, with slim, sharp eyebrows. Adapt it to each person's age, and keep the same face direction and light peach skin.
 The head outline, ears, and every other part of the face stay unchanged. Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="eye-04"></a>
 
 ### EYE-04 眼睛：溫柔下垂眼
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/eyes_gentle.png`
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). On all four people change only the eyes and eyebrows: gentle, slightly drooping eyes with soft, curved eyebrows. Adapt it to each person's age, and keep the same face direction and light peach skin.
 The head outline, ears, and every other part of the face stay unchanged. Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="mouth-03"></a>
 
 ### MOUTH-03 鼻嘴：堅毅
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/mouth_firm.png`
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). On all four people change only the nose and mouth: a strong, high-bridged nose and a firm, straight mouth. Adapt it to each person's age, and keep the same face direction and light peach skin.
 The head outline, ears, and every other part of the face stay unchanged. Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="mouth-04"></a>
 
 ### MOUTH-04 鼻嘴：小巧
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/mouth_small.png`
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). On all four people change only the nose and mouth: a small, rounded nose and small, full lips in a neutral expression. Adapt it to each person's age, and keep the same face direction and light peach skin.
 The head outline, ears, and every other part of the face stay unchanged. Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hair-03"></a>
 
 ### HAIR-03 鮑伯頭
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/hair_bob.png`
 
@@ -1265,14 +1265,14 @@ Same hairstyle on all four people, dark brown. It sits naturally on the head, an
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hair-04"></a>
 
 ### HAIR-04 長直髮
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/hair_long.png`
 
@@ -1282,14 +1282,14 @@ Same hairstyle on all four people, dark brown. It sits naturally on the head, an
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hair-05"></a>
 
 ### HAIR-05 武士髻
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：致敬歷史遊戲
 - 存成：`assets/doll/hair_topknot.png`
 
@@ -1299,14 +1299,14 @@ Same hairstyle on all four people, dark brown. It sits naturally on the head, an
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hair-06"></a>
 
 ### HAIR-06 微捲中短髮
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/hair_wavy.png`
 
@@ -1316,14 +1316,14 @@ Same hairstyle on all four people, dark brown. It sits naturally on the head, an
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="top-02"></a>
 
 ### TOP-02 條紋短袖
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：夏天
 - 存成：`assets/doll/top_stripe.png`
 
@@ -1333,14 +1333,14 @@ It has natural folds and covers the grey T-shirt completely. The forearms stay b
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="top-03"></a>
 
 ### TOP-03 粗針織毛衣
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：秋冬，袖子推到手肘
 - 存成：`assets/doll/top_sweater.png`
 
@@ -1350,14 +1350,14 @@ It has natural folds and covers the grey T-shirt completely. The forearms stay b
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="top-04"></a>
 
 ### TOP-04 甚平
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：夏天，本來就是短袖
 - 存成：`assets/doll/top_jinbei.png`
 
@@ -1367,14 +1367,14 @@ It has natural folds and covers the grey T-shirt completely. The forearms stay b
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="outer-02"></a>
 
 ### OUTER-02 羽絨背心
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：冬天
 - 存成：`assets/doll/outer_down.png`
 
@@ -1384,14 +1384,14 @@ Worn open at the front over the grey T-shirt, which stays visible in the middle.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="outer-03"></a>
 
 ### OUTER-03 雨衣
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：袖子捲到手肘
 - 存成：`assets/doll/outer_raincoat.png`
 
@@ -1401,14 +1401,14 @@ Worn open at the front over the grey T-shirt, which stays visible in the middle.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="outer-04"></a>
 
 ### OUTER-04 羽織
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：致敬歷史遊戲，袖子用束帶綁起
 - 存成：`assets/doll/outer_haori.png`
 
@@ -1418,14 +1418,14 @@ Worn open at the front over the grey T-shirt, which stays visible in the middle.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="outer-05"></a>
 
 ### OUTER-05 吊帶涉水褲
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/outer_waders.png`
 
@@ -1435,14 +1435,14 @@ They cover the lower half of the T-shirt and the grey trousers. The gloves and h
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hat-02"></a>
 
 ### HAT-02 毛線帽
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：秋冬
 - 存成：`assets/doll/hat_beanie.png`
 
@@ -1452,14 +1452,14 @@ It sits firmly on the bald head and leaves the eyes visible. No hair. It stays i
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hat-03"></a>
 
 ### HAT-03 棒球帽
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/hat_cap.png`
 
@@ -1469,14 +1469,14 @@ It sits firmly on the bald head and leaves the eyes visible. No hair. It stays i
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="hat-04"></a>
 
 ### HAT-04 斗笠
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：致敬歷史遊戲
 - 存成：`assets/doll/hat_kasa.png`
 
@@ -1486,14 +1486,14 @@ It sits firmly on the bald head and leaves the eyes visible. No hair. It stays i
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="acc-01"></a>
 
 ### ACC-01 圓框眼鏡
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/acc_glasses.png`
 
@@ -1503,14 +1503,14 @@ Nothing else on the head or body changes.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="acc-02"></a>
 
 ### ACC-02 墨鏡
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：四個人都要畫
 - 存成：`assets/doll/acc_sunglasses.png`
 
@@ -1520,14 +1520,14 @@ Nothing else on the head or body changes.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 <a id="acc-03"></a>
 
 ### ACC-03 圍巾
 
-- 附圖：完成的 DOLL-00
+- 附圖：[doll-base.png](ref/doll-base.png)
 - 備註：冬天
 - 存成：`assets/doll/acc_scarf.png`
 
@@ -1537,7 +1537,7 @@ Nothing else on the head or body changes.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
-Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
+Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. Use exactly the same pixel size and outline thickness as the attached image. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
 ```
 
 ## 介面

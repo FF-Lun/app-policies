@@ -9,6 +9,7 @@
 - **一張一張生**。「完成的某某」指前面已經生好的那張圖，要重新附上。
 
 底圖用的底稿：https://raw.githubusercontent.com/FF-Lun/app-policies/claude/project-thread-kriiuu/biwako/ref/camp-template.png （粉紅色是要往下補的地面）
+秋天底圖（已完成，改其他季節時附這張）：https://raw.githubusercontent.com/FF-Lun/app-policies/claude/project-thread-kriiuu/biwako/ref/camp-base.png
 日光顏色參考：https://raw.githubusercontent.com/FF-Lun/app-policies/claude/project-thread-kriiuu/biwako/assets/scene/lake_autumn.png
 角度參考：https://raw.githubusercontent.com/FF-Lun/app-policies/claude/project-thread-kriiuu/biwako/ref/camp-autumn-dusk.png
 
@@ -32,9 +33,9 @@
 
 | 編號 | 名稱 | 附圖 | 檔名 |
 |---|---|---|---|
-| [CAMP-SP](#camp-sp) | 營地・春 | 完成的 CAMP-AU | `CAMP-SP_camp_spring` |
-| [CAMP-SU](#camp-su) | 營地・夏 | 完成的 CAMP-AU | `CAMP-SU_camp_summer` |
-| [CAMP-WI](#camp-wi) | 營地・冬 | 完成的 CAMP-AU，加上 [lake-winter-night.png](lake-winter-night.png)（只參考積雪） | `CAMP-WI_camp_winter` |
+| [CAMP-SP](#camp-sp) | 營地・春 | [camp-base.png](camp-base.png) | `CAMP-SP_camp_spring` |
+| [CAMP-SU](#camp-su) | 營地・夏 | [camp-base.png](camp-base.png) | `CAMP-SU_camp_summer` |
+| [CAMP-WI](#camp-wi) | 營地・冬 | [camp-base.png](camp-base.png)，加上 [lake-winter-night.png](lake-winter-night.png)（只參考積雪） | `CAMP-WI_camp_winter` |
 | [TENT-02A](#tent-02a) | 圓頂登山帳（關燈） | [camp-autumn-dusk.png](camp-autumn-dusk.png)（只參考角度與大小） | `TENT-02A_tent_dome_off` |
 | [TENT-02B](#tent-02b) | 圓頂登山帳（點燈） | 完成的 TENT-02A | `TENT-02B_tent_dome_on` |
 | [TENT-03A](#tent-03a) | 復古鐘型帳（關燈） | [camp-autumn-dusk.png](camp-autumn-dusk.png)（只參考角度與大小） | `TENT-03A_tent_bell_off` |
@@ -223,7 +224,7 @@ Background: fully transparent PNG. No ground, no cast shadow, no frame. The whol
 
 ## CAMP-SP 營地・春
 
-- 附圖：完成的 CAMP-AU
+- 附圖：[camp-base.png](camp-base.png)
 - 檔名：`CAMP-SP_camp_spring`
 
 ```text
@@ -239,7 +240,7 @@ Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels wit
 
 ## CAMP-SU 營地・夏
 
-- 附圖：完成的 CAMP-AU
+- 附圖：[camp-base.png](camp-base.png)
 - 檔名：`CAMP-SU_camp_summer`
 
 ```text
@@ -255,7 +256,7 @@ Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels wit
 
 ## CAMP-WI 營地・冬
 
-- 附圖：完成的 CAMP-AU，加上 [lake-winter-night.png](lake-winter-night.png)（只參考積雪）
+- 附圖：[camp-base.png](camp-base.png)，加上 [lake-winter-night.png](lake-winter-night.png)（只參考積雪）
 - 檔名：`CAMP-WI_camp_winter`
 
 ```text
