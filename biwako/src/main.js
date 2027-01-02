@@ -15,7 +15,7 @@ const W = 480, H = 270;
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? [r.reel.hand.img, r.reel.fore.img] : [])]).map(n => [n, `gear/${n}`])]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? [r.reel.hand.img, r.reel.fore.img, ...(r.reel.rotor ? [r.reel.rotor.img] : [])] : [])]).map(n => [n, `gear/${n}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -332,6 +332,17 @@ function stretch() {
   slab([[168, 104], [168, 144], [248, 214], [248, 166]], '#e6ae84'); slab([[168, 134], [168, 144], [248, 214], [248, 200]], '#c98468'); slab([[168, 97], [168, 105], [176, 108], [176, 102]], '#403a2e'); edge(169, 144, 80, 70); edge(169, 98, 80, 66);
 }
 
+// 紡車式捲線器：線杯不轉，線架帶著線繞著它轉，跟搖把連動（搖把停它就停）。near 是線架在線杯前面的那一半
+const spin = q => (crank - 1.2) * q.ratio;
+function outlet(q) {                             // 線從捲線器哪裡出來（手的圖上的像素）
+  const w = q.rotor; if (!w) return q.line; const a = spin(w), k = w.r * Math.cos(a), v = w.up + w.deep * Math.sin(a);
+  return [w.hub[0] + 0.824 * k - 0.566 * v, w.hub[1] - 0.566 * k - 0.824 * v];
+}
+function rotor(q, near) {
+  const i = ((Math.round(spin(q) / 6.28319 * q.cells) % q.cells) + q.cells) % q.cells, z = q.size, u = 170 / 512;
+  c.drawImage(A[q.img], i * z, near ? z : 0, z, z, q.at[0] * u, q.at[1] * u, z * u, z * u);
+}
+
 // 收線：搖把的桿子繞著軸心轉；手連同捏著的握丸是一張圖、前臂是另一張（剪自 Gemini 依透視畫的收線圖），握丸在桿子尾端自己會轉，所以不跟著桿子翻。
 // 從搖把這一側看，收線是上緣往竿尖的方向走，所以在畫面上是逆時針。手捏著握丸走圓圈，手肘固定在畫面左下角外面不動，前臂繞著它轉，手腕跟著彎一半
 function reelCrank() {
@@ -444,7 +455,7 @@ function draw() {
     const q = see(mix(P3, n, off)), f = see(mix(P3, P3.t, 0.02)), o = see(P3), view = unit(P3);
     return { x: back(q.x), y: q.y, r, t, turn: Math.atan2(f.y - o.y, (f.x - o.x) * hd), thin: clamp(Math.abs(dot3(view, P3.t)), 0.35, 1) };
   };
-  c.fillStyle = 'rgba(240,246,250,.85)'; let last = g.rod.reel && grip(spot(g.rod.reel.line));
+  c.fillStyle = 'rgba(240,246,250,.85)'; let last = g.rod.reel && grip(spot(outlet(g.rod.reel))); const out = last;
   for (const t of RINGS) { const r = eye(t); curve(last, { x: (last.x + r.x) / 2, y: (last.y + r.y) / 2 }, r, (x, y) => dot(x, y, 0.67)); last = r; }
   // 釣線：等的時候會垂，魚上鉤後拉成一直線；越遠越細越淡，遠處幾乎看不見
   const hooked = g.state === 'fight' || g.state === 'land' || g.state === 'bite';
@@ -472,10 +483,11 @@ function draw() {
   for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? over ? '#8a949c' : '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + lerp(0.8, 0.3, t)); }
   for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', lerp(1.3, 0.5, t) * fat], [over ? '#c3ccd2' : '#8e9a9a', lerp(0.5, 0.34, t)]]) { c.fillStyle = col; const k = Math.cos(r.turn), s = Math.sin(r.turn); for (let i = 0; i < 20; i++) { const u = Math.cos(i / 20 * 6.2832) * r.r * r.thin, v = Math.sin(i / 20 * 6.2832) * r.r; dot(r.x + u * k - v * s, r.y + u * s + v * k, w); } } }
   // 手和捲線器畫在最前面；收線時另一隻手帶著搖把轉
-  const o = pose();
-  c.save(); base();
-  c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-PALM.x, -PALM.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.lineCap = c.lineJoin = 'round';
-  stretch(); c.drawImage(A[g.rod.hold.img], 0, 0, 170, 170); if (g.rod.reel) reelCrank(); c.restore();
+  const o = pose(), w = g.rod.reel?.rotor, hold = () => { c.save(); base();
+  c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-PALM.x, -PALM.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.lineCap = c.lineJoin = 'round'; };
+  hold(); stretch(); if (w) rotor(w, false); c.drawImage(A[g.rod.hold.img], 0, 0, 170, 170); if (w) rotor(w, true); c.restore();
+  if (w && Math.sin(spin(w)) > 0) { const r = eye(RINGS[0]); c.fillStyle = 'rgba(240,246,250,.85)'; curve(out, { x: (out.x + r.x) / 2, y: (out.y + r.y) / 2 }, r, (x, y, t) => { if (t < 0.45) dot(x, y, 0.67); }); }      // 滾輪在前面時，線從線杯前面經過
+  if (g.rod.reel) { hold(); reelCrank(); c.restore(); }
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
   // 咬鉤驚嘆號
   if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
