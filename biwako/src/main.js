@@ -2,7 +2,7 @@ import { Fishing, P, TURN, lineRow, metres, depth, rowOf, wide, EDGE, HORIZON as
 import { ROD, bendRod, heading, flat, deep, mix, unit, dot3 } from './rod.js';
 import { FISHES } from '../data/fishes.js';
 import { RODS } from '../data/rods.js';
-import { TIMES } from '../data/palettes.js';
+import { TIMES, SEASONS } from '../data/palettes.js';
 import { tinted, shade, grade, CAP } from './palette.js';
 import { sfx, unlock, toggle, sound } from './audio.js';
 
@@ -15,9 +15,13 @@ const W = 480, H = 270;
 
 // 載入圖 ---------------------------------------------------
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
-const A = {};
+const A = {}, keep = k => { try { return localStorage.getItem(`biwako.${k}`); } catch { return null; } };
+let season = SEASONS.find(s => s.id === keep('season')) || SEASONS[0];
+// 一季三張圖：湖景、棧道、棧道前緣。玩到哪一季才載哪一季
+const scenes = s => Promise.all([`lake_${s.id}`, `dock_${s.dock}`, `dock_front_${s.dock}`].map(n => fetchPic(`assets/scene/${n}.png`)));
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? [r.reel.hand.img, r.reel.fore.img, ...(r.reel.rotor ? [r.reel.rotor.img, r.reel.rotor.spool] : [])] : [])]).map(n => [n, `gear/${n}`])]
+  scenes(season).then(p => { [A.lake, A.dock, A.front] = p; }),
+  ...[['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? [r.reel.hand.img, r.reel.fore.img, ...(r.reel.rotor ? [r.reel.rotor.img, r.reel.rotor.spool] : [])] : [])]).map(n => [n, `gear/${n}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -37,11 +41,11 @@ function haze(s) {
 }
 
 // 時段：換的時候把湖景和所有素材重新調色，舊畫面留一張疊在上面慢慢淡掉
-const RAW = { ...A }, WHITE = [1, 1, 1]; let now = TIMES[1], sky = null, near = WHITE, foam = WHITE, old = null, melt = 0; const inks = new Map();
+const RAW = { ...A }, WHITE = [1, 1, 1]; let now = TIMES[1], sky = null, near = WHITE, foam = WHITE, old = null, melt = 0; const inks = new Map(), made = new Map();      // made：這一季算過的時段
 const wood = s => inks.get(s) || (inks.set(s, shade(s, near)), inks.get(s)), white = s => shade(s, foam), pale = a => `rgba(${foam.map(v => Math.round(v * 250))},${a})`;      // 竿子和手的顏色；釣線、水花、波紋的顏色
 function setTime(t) {
   now = t; near = t.near || WHITE; foam = t.foam || WHITE; inks.clear(); const soft = near.map(v => (v + 1) / 2), day = near === WHITE;
-  [A.lake, sky] = t.made ||= grade(RAW.lake, t);
+  [A.lake, sky] = made.get(t) || (made.set(t, grade(RAW.lake, t)), made.get(t));
   for (const k in RAW) if (k !== 'lake') A[k] = day ? RAW[k] : tinted(RAW[k], k === 'bob' ? soft : k === 'splash' ? foam : near);      // 浮標亮一點，晚上才找得到
   for (const f of FISHES) for (const p of Object.values(f.look)) { p.pic = day ? p.raw : tinted(p.raw, near); p.haze = day ? p.mist : tinted(p.mist, near.map(v => v * v * 0.8)); }      // 天色暗，魚影要更深才看得到
 }
@@ -106,11 +110,21 @@ const swapRod = (r, tell) => {                  // 換竿：拋之前才能換
   try { localStorage.setItem('biwako.rod', r.id); } catch {} if (tell) pop(`${r.name}，${r.reach[0]}～${r.reach[1]} 公尺`);
 };
 $('rod').onclick = () => swapRod(RODS[(RODS.indexOf(g.rod) + 1) % RODS.length], true);
-const swapTime = t => {
+const melting = () => {                          // 留住現在的畫面，新的畫面慢慢透出來
   if (!calm) { old = old || document.createElement('canvas'); old.width = cv.width; old.height = cv.height; old.getContext('2d').drawImage(cv, 0, 0); melt = 1; }
-  setTime(t); $('time').textContent = t.name; try { localStorage.setItem('biwako.time', t.id); } catch {}
+};
+const swapTime = t => {
+  melting(); setTime(t); $('time').textContent = t.name; try { localStorage.setItem('biwako.time', t.id); } catch {}
 };
 $('time').onclick = () => swapTime(TIMES[(TIMES.indexOf(now) + 1) % TIMES.length]);
+const label = () => { $('season').innerHTML = `${season.name[0]}<span>${season.name[1]}</span>`; };      // 直式只留「春」一個字，五顆按鈕才排得進一行
+const swapSeason = async s => {
+  const b = $('season'); b.disabled = true;
+  try { const p = await scenes(s); melting(); season = s; [RAW.lake, RAW.dock, RAW.front] = p; made.clear(); setTime(now); label(); try { localStorage.setItem('biwako.season', s.id); } catch {} }
+  catch { pop('圖片載入失敗，再按一次'); }
+  b.disabled = false;
+};
+$('season').onclick = () => swapSeason(SEASONS[(SEASONS.indexOf(season) + 1) % SEASONS.length]);
 const side = () => { $('hand').textContent = hd > 0 ? '右手' : '左手'; document.body.classList.toggle('left', hd < 0); };
 $('hand').onclick = () => { hd = -hd; try { localStorage.setItem('biwako.hand', hd > 0 ? 'right' : 'left'); } catch {} side(); setTip(); };
 
@@ -198,7 +212,7 @@ function ripple(img, x, y, w, h, flip, a) {    // 一排一排畫，每排跟著
 }
 function body(b, img) { const kx = img.kx || 1, ky = img.ky || 1; c.save(); c.imageSmoothingEnabled = true; c.translate(b.x, b.y); c.scale(b.d, 1); c.rotate(b.r); c.drawImage(img, -b.w * kx / 2, -b.h * ky / 2, b.w * kx, b.h * ky); c.restore(); }
 
-const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
+const petals = Array.from({ length: 46 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
 // 水面反光：撒在真實距離上（離岸 0.6～110 公尺），再用和魚、釣線同一把標尺換到畫面，所以近的疏而寬、遠的密而細
 const glints = Array.from({ length: 110 }, (_, i) => { const u = (i * 0.618034) % 1, z = 0.6 + 109 * u ** 2, px = wide(z); return { x: 240 + ((i * 0.754878) % 1 - 0.5) * 500, y: rowOf(z), p: i * 1.7, w: Math.max(1, (0.1 + 0.07 * (i % 4)) * px), h: px > 30 ? 1 : 0.67, sway: 0.09 * px }; });
 // 整支竿子跟著手轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
@@ -439,6 +453,10 @@ function draw() {
     const u = i / 46, y = rowOf(7 + 190 * (1 - u) ** 3), a = Math.min(0.95, (0.35 + 0.45 * Math.sin(T * 1.7 + i * 2.4)) * (1 - u) ** 0.6 * (now.orb.shine || 1)), w = lerp(5, 15, u) * (0.6 + 0.4 * Math.sin(i * 5.3)); if (a < 0.05) continue;
     c.fillStyle = `rgba(${now.orb.path},${a})`; c.fillRect(Math.round(now.orb.x + Math.sin(i * 7.7) * lerp(3, 17, u) + Math.sin(T * 0.6 + i) * 1.5 - w / 2), Math.round(y), Math.round(w), 1);
   }
+  if (season.fly && (now.id === 'dusk' || now.id === 'night')) for (let i = 0; i < season.fly; i++) {      // 螢火蟲：在兩岸的樹叢和水邊慢慢飛、一明一暗
+    const left = i % 3 > 0, x = (left ? 6 + (i * 41.7) % 185 : 390 + (i * 29.3) % 88) + Math.sin(T * 0.37 + i * 2.1) * 9, y = 62 + (i * 17.9) % 30 + Math.sin(T * 0.53 + i * 1.3) * 5, a = clamp(Math.sin(T * 1.1 + i * 1.9) * 1.3, 0, 1) * (now.id === 'night' ? 1 : 0.6); if (a < 0.04) continue;
+    halo(x, y, 6, a * 0.55, 1); c.fillStyle = `rgba(222,255,140,${a})`; c.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
   // 魚影：隨水波忽隱忽現，越遠越深越看不到
   for (const f of g.state === 'fight' ? [...g.school, g.fish] : g.school) {
     const L = f.kind.look, mine = f === g.fish, b = mine && actPose(), a = Math.min(0.85, murk(f, mine) * now.fish);
@@ -555,7 +573,9 @@ function draw() {
   if (coil) coils(eye(RINGS[0]), loose);
   else if (w && Math.sin(spin(w)) > 0) { const r = eye(RINGS[0]); c.fillStyle = pale(0.85); curve(out, { x: (out.x + r.x) / 2, y: (out.y + r.y) / 2 }, r, (x, y, t) => { if (t < 0.45) dot(x, y, 0.67); }); }      // 滾輪在前面時，線從線杯前面經過
   if (g.rod.reel) { hold(); reelCrank(); c.restore(); }
-  if (oy + H > 0) for (const p of petals) { c.fillStyle = wood(p.p % 3 ? '#f6b7cc' : '#fde3ec'); const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
+  if (season.drift && oy + H > 0) {             // 花瓣、落葉、雪
+    const [n, , , cols, big] = season.drift; for (const p of petals.slice(0, n)) { c.fillStyle = wood(cols[p.p % cols.length]); const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; if (big === 1) c.fillRect(x, y, p.p % 3 ? 1 : 2, p.p % 3 ? 1 : 2); else c.fillRect(x, y, f ? big : big - 1, f ? big - 2 : big - 1); }
+  }
   // 咬鉤驚嘆號
   if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
 }
@@ -580,7 +600,7 @@ function step(dt) {
   const e = lineEnd(); if (e.fly !== undefined && e.fly < 1) { wake.push({ x: e.x, y: e.y + 4, k: lerp(1, size(g.from.y), e.fly) }); if (wake.length > 7) wake.shift(); } else if (wake.length) wake.shift();
   for (const d of drops) { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; } drops = drops.filter(d => d.y < d.y0);
   for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 0.8);
-  if (!calm) for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * 5) * dt; p.y += p.s * 0.7 * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } }
+  if (!calm && season.drift) { const [, fall, sway] = season.drift; for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * sway) * dt; p.y += p.s * 0.7 * fall * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } } }
   if (g.state === 'fight') {
     const k = g.fight, run = k.run && k.st > 0; tick -= dt;
     if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (run && !g.held && g.rod.reel) { sfx.drag(); tick = 0.11; } }
@@ -611,8 +631,7 @@ function frame(now) {
   hud(); requestAnimationFrame(frame);
 }
 let kept = null; try { kept = localStorage.getItem('biwako.rod'); } catch {}
-let hour = null; try { hour = localStorage.getItem('biwako.time'); } catch {}
-setTime(TIMES.find(t => t.id === hour) || now); $('time').textContent = now.name;
+setTime(TIMES.find(t => t.id === keep('time')) || now); $('time').textContent = now.name; label();
 side(); swapRod(RODS.find(r => r.id === kept) || RODS[0]);
 requestAnimationFrame(frame);
 globalThis.biwako = { g, step, V, tip, load, sink: () => sink, aim: () => aim, rod: () => rod, gaze, crank: () => crank };

@@ -5,7 +5,7 @@ title: 琵琶湖釣魚材料清單
 
 # 琵琶湖釣魚：材料清單
 
-共 52 張圖，**已收到 14 張**，其餘 38 張還沒生。其餘等要做到那個場景或季節時再生。
+共 52 張圖，**已收到 17 張**，其餘 35 張還沒生。其餘等要做到那個場景或季節時再生。
 
 第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`、`F-06P`、`F-01P`、`F-03P`
 
@@ -38,9 +38,9 @@ title: 琵琶湖釣魚材料清單
 | 編號 | 名稱 | 狀態 | 尺寸 | 附圖 |
 |---|---|---|---|---|
 | [LAKE-SP](#lake-sp) | 湖邊・春 | 已收到 | 480×270 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
-| [LAKE-SU](#lake-su) | 湖邊・夏 | 還沒生 | 480×384 | [lake-season-base.png](ref/lake-season-base.png) |
-| [LAKE-AU](#lake-au) | 湖邊・秋 | 還沒生 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色） |
-| [LAKE-WI](#lake-wi) | 湖邊・冬 | 還沒生 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
+| [LAKE-SU](#lake-su) | 湖邊・夏 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png) |
+| [LAKE-AU](#lake-au) | 湖邊・秋 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色） |
+| [LAKE-WI](#lake-wi) | 湖邊・冬 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
 | [CAMP-AU](#camp-au) | 營地・秋 | 還沒生 | 480×270 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png) |
 | [CAMP-SP](#camp-sp) | 營地・春 | 還沒生 | 480×270 | 完成的 CAMP-AU |
 | [CAMP-SU](#camp-su) | 營地・夏 | 還沒生 | 480×270 | 完成的 CAMP-AU |
