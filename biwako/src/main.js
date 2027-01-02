@@ -160,7 +160,7 @@ const glints = Array.from({ length: 34 }, (_, i) => ({ x: 130 + i * 137 % 330, y
 // 手固定在畫面角落（不是固定在湖上）。座標以右手圖的左上角為原點，左手就整個鏡像
 let hd = 1; try { if (localStorage.getItem('biwako.hand') === 'left') hd = -1; } catch {}
 const BUTT = { x: 190, y: 150 }, TOP = { x: 127, y: 12 }, BAIL = { x: 122, y: 79 }, STUB = { x: 105, y: 127 }, ELBOW = { x: 101, y: 127 };
-let crank = 0;
+let crank = 0, turn = 0, wound = 0, was = '', strain = 0;   // 搖把角度、轉速、上一刻的線長、上一刻的狀態、僵持使勁的程度
 let near = 0;                           // 蓄力時手舉到臉旁邊，看起來比較近比較大
 const HS = () => V.hs * (1 + 0.26 * near);
 const pose = () => { const a = clamp(arm.a * hd, -0.36, 0.22) + V.lean; return { a, x: V.w + 3 + (BUTT.x - 238 + Math.max(0, -a) * 60) * HS(), y: V.h + (6 + BUTT.y - 153 + Math.max(0, a) * 110) * HS() }; };
@@ -236,8 +236,16 @@ function moveRod(dt) {
   else if (g.state === 'lift') a = hd * 0.1;
   else if (g.state === 'land') a = hd * (g.t < loadTime(g.caught) ? (V.lean > 0.05 ? 0.16 : -0.12) : 0.18);   // 直式要立起手腕，竿子才彎得出弧
   near += ((g.state === 'charge' ? 1 : 0) - near) * (1 - Math.exp(-(g.state === 'charge' ? 9 : 13) * dt));
-  const winding = (g.state === 'wait' && g.reeling) || (g.state === 'fight' && g.held);
-  if (winding) crank += dt * (g.state === 'wait' ? 5.5 * (g.rush || 1) : 5.5); else crank += (Math.round(crank / 6.2832) * 6.2832 - crank) * Math.min(1, dt * 4);
+  // 搖把：轉多少看真正收回多少線。魚把線拉出去、或僵持拉不動時，手就停在那裡
+  const m = lineEnd(), L = g.state === 'fight' ? k.dist * 520 : Math.hypot(tip.x - m.x, tip.y - m.y); let pulled = 0;
+  if (g.state === was) {
+    if (g.state === 'wait') pulled = g.lead ? 0 : g.spin * (g.rush || 1) * 46;
+    else if (g.state === 'fight') pulled = k.dist > 0 ? (wound - L) / dt : g.held && !(k.run && k.st > 0) ? 30 : 0;
+    else if (g.state === 'land' || g.state === 'lift') pulled = Math.min(70, (wound - L) / dt);
+  }
+  wound = L; was = g.state; turn += (Math.max(0, pulled) * 0.13 - turn) * Math.min(1, 12 * dt);
+  const c0 = Math.floor(crank / 1.05); crank += turn * dt; if (Math.floor(crank / 1.05) !== c0) sfx.reel();     // 轉到哪，喀到哪
+  const stuck = g.state === 'fight' && g.held && k.run && k.st > 0; strain += ((stuck ? 1 : 0) - strain) * Math.min(1, 8 * dt);
   const whip = (g.state === 'cast' && g.t < P.swing + 0.3) || (g.state === 'fight' && g.t < STRIKE) || (g.state === 'land' && heavy(g.caught) < 0.5 && g.t < loadTime(g.caught) + 0.75);   // 甩竿那一下要俐落
   arm.v += ((a - arm.a) * (whip ? 420 : 45) - arm.v * (whip ? 26 : 10)) * dt; arm.a += arm.v * dt;
   q.x += Math.sin(arm.a) * 90; q.y += g.state !== 'charge' ? Math.max(0, -arm.a * hd) * 50 : 0;
@@ -345,11 +353,14 @@ function draw() {
   for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + 0.8); }
   for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', 1.3 * fat], ['#8e9a9a', 0.5]]) { c.fillStyle = col; for (let i = 0; i < 20; i++) dot(r.x + Math.cos(i / 20 * 6.2832) * r.r, r.y + Math.sin(i / 20 * 6.2832) * r.r, w); } }
   // 手和捲線器畫在最前面；收線時另一隻手帶著搖把轉
-  const o = pose(), hx = (Math.cos(crank) - 1) * 3, hy = Math.sin(crank) * 6;
+  const o = pose(), shake = strain * Math.sin(T * 47) * 0.7, hx = (Math.cos(crank) - 1) * 4.5 + shake, hy = Math.sin(crank) * 8.5 + 3 + shake * 0.6, big = 1 + 0.06 * Math.sin(crank + 0.8);
   c.save(); c.setTransform(K, 0, 0, K, 0, 0); if (hd < 0) { c.translate(V.w, 0); c.scale(-1, 1); }
   c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-BUTT.x, -BUTT.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.lineCap = 'round'; for (const [col, w] of [['#3a2810', 9], ['#c79a3e', 6.5]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(STUB.x + 3, STUB.y); c.lineTo(ELBOW.x + hx, ELBOW.y + hy); c.stroke(); }
-  c.drawImage(A.hand, 0, 0, 240, 155); c.drawImage(A.crank, hx, hy, 240, 155); c.restore();
+  c.drawImage(A.hand, 0, 0, 240, 155); c.translate(ELBOW.x + hx, ELBOW.y + hy); c.scale(big, big); c.translate(-ELBOW.x, -ELBOW.y);
+  c.beginPath(); c.moveTo(19, 151); c.lineTo(92, 151); c.quadraticCurveTo(84, 168, 70, 210); c.lineTo(-22, 210); c.closePath(); c.fillStyle = '#4f473a'; c.fill();   // 圖只畫到手掌，手抬高時補上手腕
+  c.lineWidth = 1.4; c.strokeStyle = '#1d1710'; c.beginPath(); c.moveTo(19, 151); c.lineTo(-22, 210); c.moveTo(92, 151); c.quadraticCurveTo(84, 168, 70, 210); c.stroke();
+  c.drawImage(A.crank, 0, 0, 240, 155); c.restore();
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
   // 咬鉤驚嘆號
   if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
@@ -376,10 +387,9 @@ function step(dt) {
   for (const d of drops) { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; } drops = drops.filter(d => d.y < d.y0);
   for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 0.8);
   if (!calm) for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * 5) * dt; p.y += p.s * 0.7 * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } }
-  if (g.state === 'wait' && g.reeling && (tick -= dt) <= 0) { sfx.reel(); tick = 0.24 / (g.rush || 1); }
   if (g.state === 'fight') {
     const k = g.fight, run = k.run && k.st > 0; tick -= dt;
-    if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (g.held) { sfx.reel(); tick = run ? 0.3 : 0.17; } else if (run) { sfx.drag(); tick = 0.11; } }
+    if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (run && !g.held) { sfx.drag(); tick = 0.11; } }
   }
 }
 let shown = '', since = -9, fading = 0;
@@ -404,4 +414,4 @@ function frame(now) {
 }
 side(); tip.x = rest().x; tip.y = rest().y;
 requestAnimationFrame(frame);
-globalThis.biwako = { g, step, V };
+globalThis.biwako = { g, step, V, crank: () => crank };

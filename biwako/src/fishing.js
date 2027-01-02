@@ -193,8 +193,8 @@ export class Fishing {
     if (this.held) k.tension += (run ? 0.36 * k.str : (0.45 - k.tension) * 1.1) * dt;
     else k.tension += (run ? (0.2 - k.tension) * 1.2 : -0.16) * dt;
     k.tension = clamp(k.tension, 0, 1);
-    // 距離：喘息時收得快，衝刺時放開會被拉走
-    k.dist += (this.held ? -P.reel * (run ? 0.15 : lerp(1.35, 1, k.st)) : run ? P.runOut * k.str : 0) * dt;
+    // 距離：喘息時收得快；魚用力時按住只能僵持，一點線都收不回來，放開會被拉走
+    k.dist += (this.held ? run ? 0 : -P.reel * lerp(1.35, 1, k.st) : run ? P.runOut * k.str : 0) * dt;
     k.dist = clamp(k.dist, 0, 1.15);
     k.st = Math.max(0, k.st - (0.02 + 0.085 * k.tension) / k.max * dt);
     k.slack = k.tension < 0.04 ? k.slack + dt : 0;
