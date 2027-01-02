@@ -4,7 +4,8 @@
 export const P = {
   nearY: 208, farY: 108, minX: 60, maxX: 420,   // 可以拋到的水面
   chargeTime: 2.0,                              // 蓄力從近到遠要幾秒（到頂會往回走）
-  flyTime: 1.25,
+  swing: 0.42, flyTime: 1.25,                   // 先甩竿，甩到前面浮標才飛出去
+  footX: 238, tapPull: 0.6,                     // 竿尖正下方的水面；點一下收幾秒的線
   biteWindow: 2.4, perfect: 0.8,                // 提竿時限；前 0.8 秒算提得正好
   waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
   nibbleGap: [1.1, 2.3],                        // 每次試探隔幾秒
@@ -15,7 +16,7 @@ export const P = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 export const persp = y => lerp(0.22, 1, clamp((y - 100) / 110, 0, 1));         // 越遠越小
-export const long = f => Math.max(6, f.cm * 1.5 * persp(f.y));                 // 魚影在畫面上的長度
+export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 // 魚影在畫面上的長度
 
 export class Fishing {
   constructor(fishes, rnd = Math.random) {
@@ -40,7 +41,10 @@ export class Fishing {
   press() {
     this.held = true;
     if (this.state === 'idle') { this.power = 0; this.go('charge'); }
-    else if (this.state === 'wait') this.tap = { t: 0, far: 0 };   // 放開時才知道是點一下還是拖
+    else if (this.state === 'wait') {
+      const near = !!this.fish && this.nibbles !== null;   // 魚在試探：點是提竿；平常：點是收一小段線
+      this.tap = { t: 0, far: 0, near }; if (!near) this.pull = P.tapPull;
+    }
     else if (this.state === 'bite') {
       const perfect = this.t <= P.perfect;
       this.startFight(perfect);
@@ -48,11 +52,10 @@ export class Fishing {
   }
   release() {
     this.held = false;
-    const tap = this.tap && this.tap.t < 0.35 && this.tap.far < 4; this.tap = null;
+    const tap = this.tap && this.tap.t < 0.35 && this.tap.far < 4, near = this.tap?.near; this.tap = null;
     if (tap && this.state === 'bite') return this.startFight(this.t <= P.perfect);
     if (tap && this.state === 'wait') {
-      if (this.fish && this.nibbles !== null) return this.lose('early');
-      this.emit('twitch'); if (this.waitFor > 0.8) this.waitFor -= 0.8;
+      if (near && this.fish && this.nibbles !== null) return this.lose('early');
     }
     if (this.state === 'charge') {
       this.from = { ...this.target }; this.go('cast'); this.emit('cast');
@@ -70,10 +73,12 @@ export class Fishing {
     const b = this.bob; if (this.tap) this.tap.t += dt; b.v = 0;
     if (this.lead && ((this.lead.keep -= dt) < 0 || Math.abs(this.lead.x - b.x) < 1)) this.lead = null;
     const far = 0.25 + 0.75 * persp(b.y), x0 = b.x, y0 = b.y;
-    this.reeling = !this.lead && this.held && !!this.tap && this.tap.t > 0.35;    // 左右帶的時候先不收
+    this.pull = this.lead ? 0 : Math.max(0, this.pull - dt);                      // 左右帶的時候先不收
+    this.reeling = !this.lead && (this.pull > 0 || (this.held && !!this.tap && (!this.tap.near || this.tap.t > 0.35)));
+    this.spin += ((this.reeling ? 1 : 0) - this.spin) * Math.min(1, 7 * dt);
     if (this.lead) { const dx = this.lead.x - b.x; b.x = clamp(b.x + Math.sign(dx) * Math.min(P.dragSpeed * far, Math.abs(dx) * 1.5) * dt, P.minX, P.maxX); }
-    else if (this.reeling) {
-      const dx = 238 - b.x, dy = P.nearY + 6 - b.y, d = Math.hypot(dx, dy), v = P.pullSpeed * far * Math.min(1, (this.tap.t - 0.35) * 2);
+    else if (this.spin > 0.05) {
+      const dx = P.footX - b.x, dy = P.nearY + 6 - b.y, d = Math.hypot(dx, dy), v = P.pullSpeed * far * this.spin;
       if (d < 3) { this.reeling = false; this.fish = null; this.go('lift'); this.emit('lift', { x: b.x, y: b.y }); return; }
       b.x += dx / d * v * dt; b.y += dy / d * v * dt;
     }
@@ -86,7 +91,7 @@ export class Fishing {
   // 魚跑了但浮標還在水上，接著等
   lose(why, at) {
     if (this.fish) { this.fish.fear = 3; if (!this.school.includes(this.fish)) this.school.push(this.fish); }
-    if (at) this.bob = { x: at.x, y: at.y, dip: 0, v: 0 };
+    if (at) this.bob = { x: at.x, y: at.y, dip: 0, v: 0 }; this.pull = 0; this.spin = 0;
     this.why = why; this.fish = null; this.pick = null; this.nibbles = null; this.lead = null; this.tap = null;
     this.waitFor = this.range(P.waitFar); this.go('wait'); this.emit('lose', { why });
   }
@@ -130,8 +135,8 @@ export class Fishing {
   }
 
   do_cast() {
-    if (this.t < P.flyTime) return;
-    this.bob = { ...this.target, dip: 0, v: 0 }; this.lead = null; this.go('wait'); this.emit('splash', { ...this.bob, big: false });
+    if (this.t < P.swing + P.flyTime) return;
+    this.bob = { ...this.target, dip: 0, v: 0 }; this.lead = null; this.pull = 0; this.spin = 0; this.go('wait'); this.emit('splash', { ...this.bob, big: false });
     let best = null, bd = 95;
     for (const f of this.school) {
       const d = Math.hypot(f.x - this.bob.x, (f.y - this.bob.y) * 2);
@@ -184,22 +189,24 @@ export class Fishing {
     k.tension = clamp(k.tension, 0, 1);
     // 距離：喘息時收得快，衝刺時放開會被拉走
     k.dist += (this.held ? -P.reel * (run ? 0.15 : lerp(1.35, 1, k.st)) : run ? P.runOut * k.str : 0) * dt;
-    k.dist = Math.min(k.dist, 1.15);
+    k.dist = clamp(k.dist, 0, 1.15);
     k.st = Math.max(0, k.st - (0.02 + 0.085 * k.tension) / k.max * dt);
     k.slack = k.tension < 0.04 ? k.slack + dt : 0;
     k.over = k.tension >= 1 ? k.over + dt : 0;
     // 位置
     f.ph += dt * (run ? 4 : 1);
     f.x = clamp(f.x + k.vx * (run ? 30 * k.str : 4) * (0.3 + 0.7 * persp(f.y)) * dt + (this.held && !run ? (225 - f.x) * 0.25 * dt : 0), 90, 400);
-    f.y += (lerp(P.nearY + 4, P.farY, Math.min(1, k.dist)) - f.y) * Math.min(1, 2.5 * dt);
+    f.y += (lerp(P.nearY + 6, P.farY, clamp(k.dist, 0, 1)) - f.y) * Math.min(1, 2.5 * dt);
     if (Math.abs(f.x - 90) < 1 || Math.abs(f.x - 400) < 1) k.vx *= -1;
+    const room = 8 + 170 * Math.min(1, k.dist), off = f.x - P.footX;                // 越近越往竿尖正下方靠
+    if (Math.abs(off) > room) f.x -= Math.sign(off) * Math.min(Math.abs(off) - room, 60 * dt);
     f.dir = run ? Math.sign(k.vx) : f.x < 240 ? 1 : -1;   // 衝刺時往外，被拉時頭朝竿子
     if (k.over > P.breakTime) return this.fail('break');
     if (k.slack > P.slackTime) return this.lose('slack', f);
-    if (k.dist <= 0) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
+    if (k.dist <= 0 && Math.abs(f.x - P.footX) < 14 && f.y > P.nearY + 2) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
   }
 
-  do_land() { if (this.t > 3.2) { this.go('card'); this.emit('card'); } }
+  do_land() { if (this.t > 3.6) { this.go('card'); this.emit('card'); } }
   do_lift() { if (this.t > 1.5) this.reset(); }
   do_fail() { if (this.t > 3.4) this.reset(); }
 }
