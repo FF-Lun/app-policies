@@ -5,16 +5,16 @@ title: 琵琶湖釣魚材料清單
 
 # 琵琶湖釣魚：材料清單
 
-共 49 張圖，**已收到 7 張**（第一批），其餘 42 張還沒生。先用第一批做出能玩的湖邊釣魚，手感確定好玩再生其餘的。
+共 52 張圖，**已收到 8 張**，其餘 44 張還沒生。現在先生 `F-01P` 和 `F-03P`，其餘等湖邊釣魚好玩了再生。
 
-第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`
+第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`、`F-06P`、`F-01P`、`F-03P`
 
 ## 給 Gemini 的規則
 
 1. 使用者會說編號，例如「生 F-01」。請找到該編號，**完整照著那一格的英文提示詞**生一張圖，不要自己改寫或合併。
 2. 該編號的「附圖」不是「不用」時，先請使用者把那張圖上傳到對話，再開始生。不要只憑網址猜圖的內容。
 3. 一張圖只放一個編號的內容，圖上不要有編號、文字或浮水印。
-4. 物件要透明背景的 PNG。場景底圖是 16:9 橫式。
+4. 物件要透明背景的 PNG。「魚的動作」例外，用純白底。場景底圖是 16:9 橫式。
 5. 檔名用「編號_檔名」，檔名照「存成」那一行，例如 `F-02_f02_ayu.png`。全部放同一層，不用分資料夾。
 6. 場景（`LAKE-`、`CAMP-`）和帳篷點燈版要一張一張生；其他編號可以一次生幾張，但每張仍是獨立的圖。
 
@@ -82,6 +82,9 @@ title: 琵琶湖釣魚材料清單
 | [F-10](#f-10) | 琵琶鱒 | 還沒生 | 約 112 寬 | 不用 |
 | [F-11](#f-11) | 巨型大口黑鱸（金冠） | 還沒生 | 約 168 寬 | 不用 |
 | [F-12](#f-12) | 琵琶湖巨鯰 | 還沒生 | 約 200 寬 | 不用 |
+| [F-06P](#f-06p) | 大口黑鱸 4 姿勢 | 已收到 | 側面 178×85 | — |
+| [F-01P](#f-01p) | 藍鰓太陽魚 4 姿勢 | 還沒生 | 側面約 130 寬 | 第一張 [f01_bluegill.png](assets/fish/f01_bluegill.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
+| [F-03P](#f-03p) | 似五郎鯽 4 姿勢 | 還沒生 | 側面約 176 寬 | 第一張 [f03_nigorobuna.png](assets/fish/f03_nigorobuna.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
 | [UI-01](#ui-01) | 復古紙張底紋 | 還沒生 | 240×270 | 不用 |
 | [UI-02](#ui-02) | 6 時段圖示 | 還沒生 | 每格 24×24 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
 | [UI-03](#ui-03) | 4 季節圖示 | 還沒生 | 每格 20×20 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
@@ -837,6 +840,70 @@ Draw it as if it were about 200 pixels wide on a low-resolution grid, then enlar
 Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
 Lighting: soft neutral daylight from the upper left, no colored light.
 Background: fully transparent PNG. No ground, no cast shadow, no frame. The whole object is visible, centered, with empty space on all sides. Only one object in the image.
+```
+
+## 魚的動作
+
+一張圖裡同一條魚 4 個姿勢，給拉扯和出水時用。**F-06P 已經有了**，其他照它的排法生。
+
+<a id="f-06p"></a>
+
+### F-06P 大口黑鱸 4 姿勢
+
+- 附圖：—
+- 備註：側面、躍起、正面張嘴、捲身。切成 `f06_bass_side`、`_leap`、`_front`、`_twist` 四張
+- 存成：`assets/fish/f06_bass_side.png`
+
+```text
+Create one image with the same fish in exactly 4 different poses, in one horizontal row with wide empty gaps.
+The fish is a largemouth bass (Micropterus salmoides): olive-green back, dark blotchy stripe along the side, cream belly, orange lower fins, very large mouth. It must be the same individual as in the first attached image: same colors, markings, fin shapes and proportions.
+Use the second attached image only for the layout and the four poses. Do not copy its species, mouth size or colors.
+Left to right: 1 side view, body straight, head to the RIGHT; 2 leaping, body bent in a C shape, head up to the RIGHT, tail curled under, mouth open; 3 three-quarter front view coming toward the viewer, head at the lower left, tail at the upper right, mouth open; 4 bent like pose 2 but a little tighter, mouth half open. The mouth is very large.
+All four poses are drawn at the same scale, as if the side view were about 178 pixels wide on a low-resolution grid, then enlarged, so every pixel is a clearly visible square.
+Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
+Lighting: soft neutral daylight from the upper left, no colored light.
+Background: plain pure white. No water, no splash, no hook, no line, no shadow, no text, no dividing lines.
+Aspect ratio 16:9 landscape.
+```
+
+<a id="f-01p"></a>
+
+### F-01P 藍鰓太陽魚 4 姿勢
+
+- 附圖：第一張 [f01_bluegill.png](assets/fish/f01_bluegill.png)，第二張 [bass-poses.png](ref/bass-poses.png)
+- 備註：和 F-06P 同樣的排法
+- 存成：`assets/fish/f01_bluegill_side.png`
+
+```text
+Create one image with the same fish in exactly 4 different poses, in one horizontal row with wide empty gaps.
+The fish is a bluegill (Lepomis macrochirus): tall, flat, round body, olive-blue with faint vertical bars, orange-yellow belly, dark ear flap behind the gill. It must be the same individual as in the first attached image: same colors, markings, fin shapes and proportions.
+Use the second attached image only for the layout and the four poses. Do not copy its species, mouth size or colors.
+Left to right: 1 side view, body straight, head to the RIGHT; 2 leaping, body bent in a C shape, head up to the RIGHT, tail curled under, mouth open; 3 three-quarter front view coming toward the viewer, head at the lower left, tail at the upper right, mouth open; 4 bent like pose 2 but a little tighter, mouth half open. The mouth is very small even when open, and the tall body bends only a little.
+All four poses are drawn at the same scale, as if the side view were about 130 pixels wide on a low-resolution grid, then enlarged, so every pixel is a clearly visible square.
+Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
+Lighting: soft neutral daylight from the upper left, no colored light.
+Background: plain pure white. No water, no splash, no hook, no line, no shadow, no text, no dividing lines.
+Aspect ratio 16:9 landscape.
+```
+
+<a id="f-03p"></a>
+
+### F-03P 似五郎鯽 4 姿勢
+
+- 附圖：第一張 [f03_nigorobuna.png](assets/fish/f03_nigorobuna.png)，第二張 [bass-poses.png](ref/bass-poses.png)
+- 備註：和 F-06P 同樣的排法
+- 存成：`assets/fish/f03_nigorobuna_side.png`
+
+```text
+Create one image with the same fish in exactly 4 different poses, in one horizontal row with wide empty gaps.
+The fish is a nigorobuna crucian carp (Carassius buergeri grandoculis): deep silvery-bronze body, large visible scales, big eye, long dorsal fin, no barbels. It must be the same individual as in the first attached image: same colors, markings, fin shapes and proportions.
+Use the second attached image only for the layout and the four poses. Do not copy its species, mouth size or colors.
+Left to right: 1 side view, body straight, head to the RIGHT; 2 leaping, body bent in a C shape, head up to the RIGHT, tail curled under, mouth open; 3 three-quarter front view coming toward the viewer, head at the lower left, tail at the upper right, mouth open; 4 bent like pose 2 but a little tighter, mouth half open. The mouth is small and round even when open, without teeth.
+All four poses are drawn at the same scale, as if the side view were about 176 pixels wide on a low-resolution grid, then enlarged, so every pixel is a clearly visible square.
+Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
+Lighting: soft neutral daylight from the upper left, no colored light.
+Background: plain pure white. No water, no splash, no hook, no line, no shadow, no text, no dividing lines.
+Aspect ratio 16:9 landscape.
 ```
 
 ## 介面

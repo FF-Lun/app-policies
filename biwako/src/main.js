@@ -1,4 +1,4 @@
-import { Fishing, P, persp, long } from './fishing.js';
+import { Fishing, P, TURN, metres, persp, long, heavy, loadTime } from './fishing.js';
 import { FISHES } from '../data/fishes.js';
 import { sfx, unlock, toggle, sound } from './audio.js';
 
@@ -13,33 +13,34 @@ const W = 480, H = 270, HORIZON = 84;
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['hand', 'gear/hand_rod'], ['crank', 'gear/hand_reel'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash']]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['hand', 'gear/hand_rod'], ['crank', 'gear/hand_reel'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash']]
     .map(async ([k, f]) => { A[k] = await load(`assets/${f}.png`); }),
-  ...FISHES.map(async f => { f.pic = await load(f.img); }),
+  ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await load(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
-for (const f of FISHES) {           // 水中魚影：同一張圖壓成單色
-  const s = document.createElement('canvas'); s.width = f.pic.width; s.height = f.pic.height;
-  const x = s.getContext('2d'); x.drawImage(f.pic, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0d2c3a'; x.fillRect(0, 0, s.width, s.height);
-  f.shade = s;
+for (const f of FISHES) for (const p of Object.values(f.look)) {   // 水中魚影：同一張圖壓成單色
+  const s = document.createElement('canvas'); s.width = p.pic.width; s.height = p.pic.height;
+  const x = s.getContext('2d'); x.drawImage(p.pic, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0d2c3a'; x.fillRect(0, 0, s.width, s.height);
+  p.shade = s; p.wide = p.pic.width / f.look.side.pic.width;   // 各姿勢同一個比例
 }
 
 // 版面：寬螢幕看全景，直式只看一部分，多出來的高度往上補天空、往下補棧道 ------
 const K = 3;                       // 畫布是遊戲像素的 3 倍，湖景仍是大像素，手和釣竿可以細一點
-const V = { hs: 1, lean: 0, w: W, h: H, s: 1, oy: 0, cx: 0 };
+const V = { hs: 1, lean: 0, w: W, h: H, s: 1, oy: 0, ty: 28, cx: 0 };
 function fit() {
   const w = innerWidth, h = innerHeight, r = w / h;
-  V.w = Math.round(clamp(330 * r, 230, W)); V.s = w / V.w; V.h = Math.ceil(h / V.s);
-  const extra = V.h - H; V.oy = Math.round(extra > 0 ? extra * 0.4 : extra * 0.3);
+  V.w = Math.round(clamp(330 * r, 212, W)); V.s = w / V.w; V.h = Math.ceil(h / V.s);
+  const extra = V.h - H; V.oy = Math.round(V.h - 242 - clamp(18 + extra * 0.23, 4, 60)); V.ty = 28 - Math.max(0, V.oy - 100);   // 棧道只露出底下一小條，多的高度給天空；竿尖跟著往上
+ 
   cv.width = V.w * K; cv.height = V.h * K; V.hs = Math.min(clamp(V.w / 384, 0.68, 0.9), V.h / 300);
   // 直式畫面竿子比較長，握把要立直一點，竿身才會自然往內彎
-  V.lean = clamp(0.35 - Math.atan2(V.w * 0.46 + 3 - 111 * V.hs, V.h - 141 * V.hs - V.oy - 28), 0, 0.24); c.imageSmoothingEnabled = false; V.cx = clamp(V.cx, 0, W - V.w);
+  V.lean = clamp(0.35 - Math.atan2(V.w * 0.46 + 3 - 111 * V.hs, V.h - 141 * V.hs - V.oy - V.ty), -0.12, 0.24); c.imageSmoothingEnabled = false; V.cx = clamp(V.cx, 0, W - V.w);
 }
 addEventListener('resize', fit); fit(); V.cx = clamp(245 - V.w / 2, 0, W - V.w);
 
 // 狀態與輸入 -----------------------------------------------
 const g = new Fishing(FISHES);
-let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, casts = 0, tick = 0, started = false, recordsOK = true;
-let note = null, rel = null, records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
+let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, bend = { a: 0, v: 0 }, pitch = { a: 0, v: 0 }, from = null, casts = 0, tick = 0, started = false, recordsOK = true;
+let leapt = true, thrash = 0, act = null, note = null, rel = null, records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
 let pid = null, px = 0, dragged = 0;
 const press = () => { unlock(); if (g.state === 'card') return; started = true; g.press(); };
 addEventListener('pointerdown', e => {
@@ -68,24 +69,24 @@ $('again').onclick = () => { $('card').hidden = true; g.next(); };
 const mute = () => { $('mute').textContent = sound.on ? '音效開' : '音效關'; }; mute();
 $('mute').onclick = () => { toggle(); mute(); };
 const side = () => { $('hand').textContent = hd > 0 ? '右手' : '左手'; document.body.classList.toggle('left', hd < 0); };
-$('hand').onclick = () => { hd = -hd; try { localStorage.setItem('biwako.hand', hd > 0 ? 'right' : 'left'); } catch {} side(); tip.x = rest().x; };
+$('hand').onclick = () => { hd = -hd; try { localStorage.setItem('biwako.hand', hd > 0 ? 'right' : 'left'); } catch {} side(); setTip(); };
 
 // 事件 → 聲音與特效 ----------------------------------------
 const ring = (x, y, n = 1) => { for (let i = 0; i < n; i++) rings.push({ x, y, t: -i * 0.25 }); };
-const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * lerp(0.15, 1, persp(y)) }); ring(x, y, 2); };
+const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * persp(y) ** 1.5 }); ring(x, y, 2); };
 function handle(e) {
-  if (e.name === 'splash') { sfx.plop(); casts++; burst(e.x, e.y, 0.5); }
+  if (e.name === 'splash') { sfx.plop(); casts++; burst(e.x, e.y, 0.75); spray(e.x, e.y, 16, 1.1); sunk = 0; }
   else if (e.name === 'nibble') { sfx.nibble(); ring(e.x, e.y); }
   else if (e.name === 'lift') { sfx.lift(); ring(e.x, e.y); }
   else if (e.name === 'lose') { sfx.miss(); note = { s: WHY[e.why], till: T + 3.4 }; }
   else if (e.name === 'wake') { sfx.wake(); dragged++; rings.push({ x: e.x, y: e.y + 2, t: 0.02, r: 0.5 }); }
   else if (e.name === 'bite') { sfx.bite(); ring(e.x, e.y, 3); }
-  else if (e.name === 'hook') { sfx.hook(); if (e.perfect) pop('提得正好'); burst(g.fish.x, g.fish.y, 0.7); tip.vy += 90; arm.v += 0.5; }
-  else if (e.name === 'run') { sfx.run(); burst(e.x, e.y, 0.8); }
-  else if (e.name === 'land') { sfx.land(); burst(e.x, e.y, 1); }
-  else if (e.name === 'fail') { (e.why === 'break' ? sfx.snap : sfx.miss)(); if (e.why === 'break') { tip.vy -= 200; arm.v += 0.8; } }
+  else if (e.name === 'hook') { sfx.hook(); if (e.perfect) pop('提得正好'); burst(g.fish.x, g.fish.y, 0.7); act = null; }
+  else if (e.name === 'run') { sfx.run(); burst(e.x, e.y, 0.8); spray(e.x, e.y, 14, 1); act = { t: 0, leap: !!g.fish.kind.poses && Math.random() < 0.6, dir: Math.sign(g.fight.vx) }; }
+  else if (e.name === 'land') { sfx.lift(); ring(e.x, e.y, 2); leapt = false; thrash = 0.25; }
+  else if (e.name === 'fail') { (e.why === 'break' ? sfx.snap : sfx.miss)(); if (e.why === 'break') { bend.v += 9; arm.v += 0.8; } }
   else if (e.name === 'card') showCard();
-  else if (e.name === 'cast') { sfx.cast(); rel = null; }
+  else if (e.name === 'cast') { sfx.cast(g.fly, g.swing); rel = null; }
 }
 function pop(s) { const p = $('pop'); p.textContent = s; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
 function showCard() {
@@ -114,11 +115,15 @@ function say() {
 }
 
 // 畫圖小工具（都落在整數像素上）------------------------------
+// 水珠：有重力，落回水面就消失
+let drops = [];
+function spray(x, y, n, k) { k *= lerp(0.3, 1, persp(y)); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.7, v = (70 + Math.random() * 130) * k; drops.push({ x: x + (Math.random() - 0.5) * 10 * k, y, y0: y + 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.max(0.7, (1 + Math.random() * 1.4) * k) }); } }
+let wake = [], sunk = 9;                 // 飛行中浮標的殘影；浮標落水後幾秒
 const snap = v => Math.round(v * K) / K;
 const dot = (x, y, w = 1, h = w) => c.fillRect(snap(x - w / 2), snap(y - h / 2), snap(w), snap(h));
 const quad = (a, b, d, t) => ({ x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * b.x + t * t * d.x, y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * b.y + t * t * d.y });
 function curve(a, b, d, fn) {
-  const n = Math.ceil((Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(d.x - b.x, d.y - b.y)) * 1.1) + 1;
+  const n = Math.ceil((Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(d.x - b.x, d.y - b.y)) * 2.4) + 1;
   for (let i = 0; i <= n; i++) { const p = quad(a, b, d, i / n); fn(p.x, p.y, i / n); }
 }
 function oval(x, y, r, color) {
@@ -130,69 +135,173 @@ function sprite(img, x, y, w, flip, sq = 1, rot = 0) {
   c.drawImage(img, Math.round(-w / 2), Math.round(-h / 2), Math.round(w), Math.round(h)); c.restore();
 }
 
+// 魚影有多清楚（0 看不到）。上鉤的魚和來試探的魚會浮上來一點，才知道牠在哪
+function murk(f, mine) {
+  const near = clamp((persp(f.y) - 0.5) / 0.45, 0, 1), s = f.cm * 7.3, come = clamp(0.5 + 0.7 * Math.sin(T * 0.42 + s) + 0.35 * Math.sin(T * 0.97 + s * 2), 0, 1);
+  if (mine && g.state === 'fight') return 0.17 + 0.2 * near + 0.05 * Math.sin(T * 1.9);
+  if (mine && g.nibbles !== null) return Math.max(0.1, 0.3 * near);
+  return 0.4 * near * come * (f.fear > 0 ? 0.6 : 1);
+}
+const resting = () => g.state === 'fight' && g.t > STRIKE && !(g.fight.run && g.fight.st > 0);
+function facing(f) {                           // 正面剪影：把側面壓窄，看起來就是瘦高的魚身，兩邊再加胸鰭
+  const p = f.kind.look.side, w = long(f);
+  return { img: p.shade, w: w * 0.3, h: w * p.pic.height / p.pic.width * 0.95, flip: f.dir > 0, mouth: [0.5, 0.58] };
+}
+function ripple(img, x, y, w, h, flip, a) {    // 一排一排畫，每排跟著水波左右晃、時深時淺
+  const n = Math.max(2, Math.round(h / 1.5)), sh = img.height / n, dh = h / n;
+  c.save(); c.translate(snap(x), snap(y - h / 2)); if (flip) c.scale(-1, 1);
+  for (let i = 0; i < n; i++) { const v = (y + i * dh) * 0.55; c.globalAlpha = a * (0.8 + 0.2 * Math.sin(v * 1.1 - T * 1.6)); c.drawImage(img, 0, i * sh, img.width, sh, -w / 2 + Math.sin(v + T * 1.3) * Math.min(1.2, w * 0.03), snap(i * dh), w, snap((i + 1) * dh) - snap(i * dh)); }
+  c.restore();
+}
+function body(b, img) { c.save(); c.imageSmoothingEnabled = true; c.translate(b.x, b.y); c.scale(b.d, 1); c.rotate(b.r); c.drawImage(img, -b.w / 2, -b.h / 2, b.w, b.h); c.restore(); }
+
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
 const glints = Array.from({ length: 34 }, (_, i) => ({ x: 130 + i * 137 % 330, y: 92 + (i * 71 % 100), p: i * 1.7, w: 2 + i % 4 }));
 // 整支竿子繞著握把尾端轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
 // 手固定在畫面角落（不是固定在湖上）。座標以右手圖的左上角為原點，左手就整個鏡像
 let hd = 1; try { if (localStorage.getItem('biwako.hand') === 'left') hd = -1; } catch {}
-const BUTT = { x: 190, y: 150 }, TOP = { x: 127, y: 12 }, BAIL = { x: 122, y: 79 }, STUB = { x: 105, y: 127 }, ELBOW = { x: 101, y: 127 };
-let crank = 0;
-const pose = () => { const a = clamp(arm.a * hd, -0.2, 0.2) + V.lean; return { a, x: V.w + 3 + (BUTT.x - 238) * V.hs, y: V.h + (6 + BUTT.y - 153 + Math.max(0, a) * 110) * V.hs }; };
+const BUTT = { x: 190, y: 150 }, TOP = { x: 127, y: 12 }, BAIL = { x: 122, y: 79 };
+let crank = 1.2, turn = 0, wound = 0, was = '', strain = 0;   // 搖把角度、轉速、上一刻的線長、上一刻的狀態、僵持使勁的程度
+// pitch：竿子往後舉過肩（正）或往前指向湖面（負）。往後比較近、看起來大而長，往前就縮短
+const HS = () => V.hs * (1 + (pitch.a > 0 ? 0.26 : 0.08) * pitch.a);
+const pose = () => { const a = clamp(arm.a, -0.4, 0.55) + V.lean; return { a, x: V.w + 3 + (BUTT.x - 238 + Math.max(0, -a) * 60) * HS(), y: V.h + (6 + BUTT.y - 153 + Math.max(0, a) * 30) * HS() }; };
 function grip(p) {                              // 圖上的點 → 湖面座標
-  const o = pose(), s = Math.sin(o.a), k = Math.cos(o.a), dx = (p.x - BUTT.x) * V.hs, dy = (p.y - BUTT.y) * V.hs, x = o.x + dx * k - dy * s;
+  const o = pose(), s = Math.sin(o.a), k = Math.cos(o.a), dx = (p.x - BUTT.x) * HS(), dy = (p.y - BUTT.y) * HS(), x = o.x + dx * k - dy * s;
   return { x: (hd > 0 ? x : V.w - x) + V.cx, y: o.y + dx * s + dy * k - V.oy };
 }
-const axis = () => { const a = pose().a; return { x: hd * (-0.417 * Math.cos(a) + 0.909 * Math.sin(a)), y: -0.909 * Math.cos(a) - 0.417 * Math.sin(a) }; };
-const rest = () => ({ x: V.cx + V.w * (0.5 + 0.04 * hd), y: 28 });   // 平常竿尖的位置
+const rest = () => ({ x: V.cx + V.w * (0.5 + 0.04 * hd), y: V.ty });   // 平常竿尖的位置
 
-const size = y => Math.max(0.36, persp(y));   // 浮標再遠也要看得見
+// 竿身：長度固定，從握把往竿尖越來越彎，整支是一條連續的弧。arm.a 手的角度、bend.a 竿尖比握把多轉多少，兩個都是正的往外（右手時往右）
+const N = 28;
+function shape(a, b) {                         // 長度 1 的竿子，從原點出發
+  let x = 0, y = 0; const o = [{ x, y }];
+  for (let i = 0; i < N; i++) { const t = a - 0.43 + b * ((i + 0.5) / N) ** 1.4; x += Math.sin(t) / N; y -= Math.cos(t) / N; o.push({ x, y }); }
+  return o;
+}
+function blank0() {                            // 平常的樣子：竿尖要落在 rest()，倒推竿長和微微的弧度
+  const u = TOP.x - BUTT.x, v = TOP.y - BUTT.y, k = Math.cos(V.lean), s = Math.sin(V.lean);
+  const bx = V.w + 3 + (BUTT.x - 238 + u * k - v * s) * V.hs, by = V.h + (BUTT.y - 147 + u * s + v * k) * V.hs - V.oy, ex = V.w * 0.54 - bx, ey = V.ty - by, want = Math.atan2(ex, -ey);
+  let lo = -2, hi = 1, e; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; e = shape(V.lean, m)[N]; if (Math.atan2(e.x, -e.y) < want) lo = m; else hi = m; }
+  if (lo < -0.55) { lo = -0.55; e = shape(V.lean, lo)[N]; return { b: lo, len: ey / e.y }; }   // 橫式畫面：不要平常就彎得像有魚，竿尖高度一樣就好
+  return { b: lo, len: Math.hypot(ex, ey) / Math.hypot(e.x, e.y) };
+}
+function blank() {
+  const o = grip(TOP), len = blank0().len * (1 + (pitch.a > 0 ? 0.2 : 0.38) * pitch.a);
+  return shape(pose().a, bend.a).map(p => ({ x: o.x + hd * p.x * len, y: o.y + p.y * len }));
+}
+function setTip(dt) { const e = blank()[N]; if (dt) { const k = Math.min(1, 16 * dt); tip.vx += ((e.x - tip.x) / dt - tip.vx) * k; tip.vy += ((e.y - tip.y) / dt - tip.vy) * k; } tip.x = e.x; tip.y = e.y; }
+
+const size = y => Math.max(0.2, persp(y) ** 1.6);   // 浮標越遠越小，最遠剩兩三個像素
 function lineEnd() {
   if (g.state === 'cast') {
     if (!rel) return trail();                     // 還在甩：浮標跟在竿尖後面
-    const t = clamp((g.t - P.swing) / P.flyTime, 0, 1);
-    return { x: lerp(rel.x, g.from.x, t), y: lerp(rel.y, g.from.y, t) - Math.sin(t * Math.PI) * 38, fly: t };
+    const t = clamp((g.t - g.swing) / g.fly, 0, 1);
+    const s = 1 - (1 - t) ** 1.9, far = g.far;   // 一開始最快，越飛越慢；高度照重力走，最後直直掉進水裡
+    return { x: lerp(rel.x, g.from.x, s), y: lerp(rel.y, g.from.y, t * t * 0.75 + t * 0.25) - 4 * t * (1 - t) * lerp(50, 84, far), fly: s };
   }
-  if (g.state === 'fight') return { x: g.fish.x + g.fish.dir * long(g.fish) * 0.48, y: g.fish.y };   // 線接在嘴上
-  if (g.state === 'lift') { const t = clamp(g.t / 1.3, 0, 1), u = t * t * (3 - 2 * t); return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + 26, u), lift: u }; }
-  if (g.bob) return { x: g.bob.x, y: g.bob.y + (g.bob.dip * 13 - 6) * size(g.bob.y) };
-  if (g.state === 'land') { const t = clamp(g.t / 2.5, 0, 1), u = t * t * (3 - 2 * t), a = Math.sin(g.t * 2.2) * 0.05 * u; return { x: g.caught.x + Math.sin(a) * 50, y: lerp(g.caught.y, 118, u), land: u, a }; }   // 直直往上提
+  if (g.state === 'fight') { const b = actPose(), q = !b && resting() && facing(g.fish); return b ? b.at : q ? { x: g.fish.x + (q.flip ? -1 : 1) * (q.mouth[0] - 0.5) * q.w, y: g.fish.y + (q.mouth[1] - 0.5) * q.h } : { x: g.fish.x + g.fish.dir * long(g.fish) * 0.48, y: g.fish.y }; }   // 線接在嘴上
+  if (g.state === 'lift') { const t = clamp(g.t / 0.7, 0, 1), u = 1 - (1 - t) ** 2.4; return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + DROP, u), lift: u }; }
+  if (g.bob) return { x: g.bob.x, y: g.bob.y + (g.bob.dip * 13 - 6 + plunge()) * size(g.bob.y) };
+  if (g.state === 'land') {                       // 小魚：先沉一下，再一口氣拔出水面。大魚：頭先露出來，提起一點又沉回去，最後才拖上來
+    const f = g.caught, w = heavy(f), t = Math.max(0, g.t - loadTime(f)), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+    const quick = t ? 1 - Math.exp(-4.2 * t) * Math.cos(6.5 * t) : 0, slow = ease(t / 0.45) * 0.42 - ease((t - 0.5) / 0.4) * 0.3 + ease((t - 1.05) / 1.3) * 0.88;
+    const u = lerp(quick, slow, w), head = w * (7 + Math.sin(g.t * 16) * 2.5) * clamp(g.t * 4, 0, 1) * (1 - u);          // 還沒離水時頭在水面掙扎
+    const top = clamp(214 - long(f) * 1.12, 92, 118), a = Math.sin(t * lerp(4.4, 2.6, w)) * lerp(0.3, 0.16, w) * Math.exp(-t * lerp(0.8, 0.5, w));
+    return { x: lerp(f.x, tip.x, clamp(u, 0, 1)) + Math.sin(a) * 55 * Math.min(1, t * 3) + w * Math.sin(g.t * 11) * 2.5 * (1 - u), y: lerp(f.y + 3, Math.max(top, tip.y + 16), u) - head, land: u, a };
+  }
   return trail();
 }
+// 魚的姿勢：躍出水面、在水面翻騰。回傳姿勢、中心、角度，和嘴巴的位置
+function actPose() {
+  if (!act || g.state !== 'fight') return null;
+  const f = g.fish, L = f.kind.look, w = Math.max(22, long(f) * 1.15), d = act.dir, u = act.t / (act.leap ? LEAP : THRASH); let p = L.side, y, r;
+  if (act.leap) { p = u < 0.42 ? L.leap : u < 0.68 ? L.front : L.twist; r = u < 0.42 ? -0.3 : u < 0.68 ? 0.15 : lerp(0.5, 1.1, (u - 0.68) / 0.32); y = f.y + w * 0.3 - 4 * u * (1 - u) * w * lerp(1.5, 0.75, heavy(f)); }
+  else { const n = Math.floor(act.t / 0.22); if (L.leap && n % 2 === 0) p = L.leap; r = p === L.side ? -0.35 + Math.sin(act.t * 13) * 0.16 : -0.05; y = f.y + w * 0.04 + Math.sin(act.t * 9) * w * 0.05; }
+  const pw = w * p.wide, ph = pw * p.pic.height / p.pic.width, mx = (p.mouth[0] - 0.5) * pw, my = (p.mouth[1] - 0.5) * ph;
+  return { p, x: f.x, y, w: pw, h: ph, r, d, at: { x: f.x + d * (mx * Math.cos(r) - my * Math.sin(r)), y: y + mx * Math.sin(r) + my * Math.cos(r) } };
+}
+const LEAP = 0.85, THRASH = 1.2;
+// 釣起來時在線上甩尾扭動：[姿勢, 是否翻面]，大魚甩得比較慢
+const WRIGGLE = [['leap', 1], ['twist', -1], ['front', 1], ['leap', -1], ['side', 1], ['twist', 1], ['front', -1], ['side', -1]];
+const wriggle = f => { const t = g.t - loadTime(f), w = heavy(f); return t > lerp(1.9, 3, w) ? ['side', 1] : WRIGGLE[Math.max(0, Math.floor(t / lerp(0.17, 0.3, w))) % WRIGGLE.length]; };
+const plunge = () => sunk > 1.6 ? 0 : 15 * Math.exp(-3.2 * sunk) * Math.cos(10 * sunk);   // 落水先沉下去，再彈上來晃幾下
+const DROP = 40;                                // 拋竿前竿尖垂下的線，大約 40 公分
 function trail() {                             // 掛在竿尖的浮標，竿子動得快就往後飄
-  const x = clamp(-tip.vx * 0.07, -24, 24); return { x: tip.x - 2 + x, y: tip.y + Math.sqrt(26 * 26 - x * x) + Math.sin(T * 2) * 1.5, hang: true };
+  const x = -tip.vx * 0.07, y = DROP - tip.vy * 0.05, d = Math.hypot(x, y) || 1;
+  return { x: tip.x - 2 + x / d * DROP, y: tip.y + y / d * DROP + Math.sin(T * 2) * 1.5, hang: true };
 }
 
+const STRIKE = 0.45;                            // 提竿往上揚的時間
+// 受力時，握把、竿身、線、魚在同一個平面上：魚在竿子的哪一邊，竿子就往那一邊彎，竿尖轉向線的方向
+const bow = { s: -1, to: -1, room: 2.4 };      // s：往外彎 1、往內彎 -1，換邊時慢慢過去；room：握把方向到線的方向差幾弧度，彎到這裡就和線成一直線
+function pull(dt) {
+  const f = g.state === 'fight' ? g.fish : g.bob, o = grip(TOP), th = pose().a - 0.43;
+  if (f) {
+    const off = (f.x - o.x) * hd * Math.cos(th) + (f.y - o.y) * Math.sin(th); if (Math.abs(off) > 5) bow.to = Math.sign(off);      // 魚離握把延長線多遠，正的在外側
+    const e = lineEnd(), way = Math.atan2((e.x - tip.x) * hd, tip.y - e.y); let r = (way - th) * bow.to; r = ((r % 6.2832) + 6.2832) % 6.2832; bow.room += (clamp(r, 0.5, 2.9) - bow.room) * Math.min(1, 8 * dt);
+  } else bow.to = -1;
+  bow.s += (bow.to - bow.s) * (1 - Math.exp(-6 * dt));
+}
+const bent = n => { const B = blank0().b, k = (bow.s + 1) / 2; return lerp(B - n, 0.12 + n, k); };
+const roomy = () => clamp(V.w / 400, 0.5, 1);    // 直式畫面窄，往後帶少一點，竿子才不會整支跑出去
+const ease = k => { k = clamp(k, 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
 function moveRod(dt) {
-  const R = rest(), k = g.fight; let q = { x: R.x, y: R.y + Math.sin(T * 1.3) };
-  const side = g.target.x < R.x ? 1 : -1, wide = Math.abs(g.target.x - R.x), fwd = clamp((g.target.x - R.x) * 0.45, -60, 60);
-  const k2 = g.state === 'cast' ? clamp((g.t - P.swing - 0.25) / 0.9, 0, 1) : 0;   // 甩完慢慢回到平常的位置
-  if (g.state === 'charge') q = { x: R.x + side * (22 + g.power * 26 + wide * 0.1), y: R.y + 4 - g.power * 10 };   // 往目標的反方向帶
-  else if (g.state === 'cast') q = { x: lerp(R.x + fwd - side * 14, R.x, k2), y: lerp(88, R.y, k2) };          // 甩向目標
-  else if (g.state === 'wait' && g.lead) { q.x += (g.lead.x - g.bob.x) * 0.9; q.y += 5; }
-  else if (g.reeling) { q.x += (g.bob.x - R.x) * 0.15; q.y += 12; }
-  else if (g.state === 'lift') q.y -= 14;
-  else if (g.state === 'bite') q.y += 6;
-  else if (g.state === 'fight') {
-    const e = lineEnd(), b = 0.1 + k.tension * 0.58; q = { x: lerp(R.x, e.x, b * 0.8) - hd * V.lean * 290 * k.tension, y: lerp(R.y, Math.max(e.y, 150), b) + V.lean * 170 * k.tension };
-  } else if (g.state === 'land') q = { x: R.x, y: 44 };
-  // 手：蓄力往後帶、拋出往前送、收線往後抬、魚衝時被往前拉
-  let a = Math.sin(T * 0.8) * 0.012;
-  if (g.state === 'charge') a = side * (0.06 + g.power * 0.16);
-  else if (g.state === 'cast') a = (-side * 0.09 + fwd * 0.0025) * (1 - k2);
-  else if (g.state === 'fight') a = (g.held ? 0.07 : -0.03) - k.tension * 0.1 + (g.held ? 0.02 * Math.sin(T * 5) : 0) + (g.fish.x - 240) * 0.0003;
-  else if (g.state === 'wait' && g.lead) a = (g.lead.x - g.bob.x) * 0.0035;   // 往旁邊帶竿
-  else if (g.reeling) a = 0.05 + 0.012 * Math.sin(T * 4);
-  else if (g.state === 'lift') a = 0.1;
-  else if (g.state === 'land') a = 0.12;
-  const winding = (g.state === 'wait' && g.reeling) || (g.state === 'fight' && g.held);
-  if (winding) crank += dt * 5.5; else crank += (Math.round(crank / 6.2832) * 6.2832 - crank) * Math.min(1, dt * 4);
-  const whip = g.state === 'cast' && g.t < P.swing + 0.25;   // 甩竿那一下要俐落
-  arm.v += ((a - arm.a) * (whip ? 130 : 45) - arm.v * (whip ? 17 : 10)) * dt; arm.a += arm.v * dt;
-  q.x += Math.sin(arm.a) * 90; q.y += g.state !== 'charge' && arm.a < 0 ? -arm.a * 50 : 0;
-  if (g.state === 'land') q.x = g.caught.x + 2; if (g.state === 'lift') q.x = g.bob.x + 2;   // 竿尖在正上方
-  const sk = whip ? 150 : 70, sd = whip ? 16 : 10;
-  tip.vx += ((q.x - tip.x) * sk - tip.vx * sd) * dt; tip.vy += ((q.y - tip.y) * sk - tip.vy * sd) * dt;
-  tip.x += tip.vx * dt; tip.y += tip.vy * dt;
+  const R = rest(), k = g.fight, B = blank0().b, out = x => (x - R.x) * hd;      // out：在竿子的外側（正）還是內側（負）
+  pull(dt);
+  // 每個階段想要的 手的角度 a、竿子的彎 b、前後 p。下面再讓它們順順地跟過去
+  let a = Math.sin(T * 0.8) * 0.012, b = B + Math.sin(T * 1.3) * 0.02, p = 0, kin = false;
+  if (g.state === 'charge') {                  // 往目標的反方向、過肩往後帶，越遠帶得越多
+    const d = clamp(-out(g.target.x) / 80, -1, 1), w = ease(g.t / 0.35) * (0.35 + 0.65 * g.power); a = (0.14 + 0.3 * d) * w * roomy(); p = w; b = B * (1 - w) + 0.16 * w * (d + 0.4); from = null;
+  } else if (g.state === 'cast') {             // 再往後壓一點，然後加速往前揮，揮過頭再慢慢收回來
+    if (!from) from = { a: arm.a, p: pitch.a, d: clamp(-out(g.from.x) / 80, -1, 1) };
+    const S = g.swing, f = g.far, t = g.t / S, back = ease(t / 0.42), go = ease((t - 0.3) / 0.95), calm = ease((g.t - S * 1.3 - 0.08) / 0.95);
+    const a1 = clamp(out(g.from.x) * 0.0026, -0.26, 0.26), p1 = -0.5 - 0.3 * f, set = (v, x) => { const old = v.v; v.v = (x - v.a) / dt; v.a = x; return (v.v - old) / dt; };
+    const acc = set(arm, lerp(lerp(from.a + back * (0.05 + 0.1 * f) * (from.d + 0.3) * roomy(), a1, go), -0.08, calm)), push = set(pitch, lerp(lerp(from.p + back * 0.22 * f, p1, go), 0, calm));
+    bend.v -= (acc * 1.5 + push * 0.55 * (from.d + 0.5)) * dt; kin = true;       // 竿尖有慣性：手往前揮，竿子先往後彎，再彈回來
+  } else if (g.state === 'wait' && g.lead) { const d = (g.lead.x - g.bob.x) * hd; a = d * 0.0045; b = B - d * 0.007 - 0.05; }   // 往旁邊帶，竿子被線拖著往回彎
+  else if (g.state === 'wait') { a = g.reeling ? 0.03 + 0.012 * Math.sin(T * 4) : -0.07; b = bent(g.reeling ? 0.22 : 0.1); p = g.reeling ? 0 : -0.06; }
+  else if (g.state === 'bite') { a = -0.07; b = bent(0.42); p = -0.14; }                       // 竿尖被拉下去
+  else if (g.state === 'lift') { a = 0.1; b = B - 0.12; }
+  else if (g.state === 'fight') {              // 魚往哪邊，整支竿子就往哪邊彎
+    const run = k.run && k.st > 0, w = clamp(0.24 + 0.58 * k.tension + 0.08 * heavy(g.fish), 0, 0.9);
+    b = bow.s * bow.room * w; p = -0.3 * k.tension - 0.2 * (1 - Math.abs(bow.s)) * k.tension;
+    a = (g.held ? 0.05 + 0.02 * Math.sin(T * 5) : run ? -0.04 : 0) - bow.s * (0.06 + 0.16 * k.tension);      // 手往魚的反方向撐
+    if (g.t < STRIKE) { a = 0.26; b *= 0.8; p = 0.35; }                            // 揚竿
+  } else if (g.state === 'land') {             // 先被壓彎，魚離水後彈起來，跟著魚點頭
+    const w = heavy(g.caught), t = g.t - loadTime(g.caught); a = t < 0 ? 0.1 : 0.2;
+    b = t < 0 ? -1.5 - 0.45 * w - 0.1 * w * Math.sin(g.t * 10) : -lerp(0.7, lerp(1.6, 1, clamp((t - 0.9) / 1.4, 0, 1)), w) - Math.sin(g.t * 9) * 0.1 * Math.exp(-t); p = t < 0 ? -0.2 : 0;
+  }
+  const whip = (g.state === 'fight' && g.t < STRIKE) || (g.state === 'land' && heavy(g.caught) < 0.5 && g.t < loadTime(g.caught) + 0.75), W = kin ? 15 : whip ? 17 : g.state === 'charge' ? 10 : 8;
+  const go = (v, x, w, z) => { v.v += ((x - v.a) * w * w - v.v * 2 * z * w) * dt; v.a += v.v * dt; };
+  if (!kin) { const w = whip ? 19 : g.state === 'charge' ? 12 : 6.5, v0 = arm.v; go(arm, a, w, 0.85); go(pitch, p, w, 0.9); bend.v -= (arm.v - v0) * 0.8; }
+  go(bend, b, W, kin ? 0.3 : 0.55); if (Math.abs(bend.a) > 2.6) { bend.a = 2.6 * Math.sign(bend.a); bend.v = 0; }
+  setTip(dt);
+  // 搖把：轉多少看真正收回多少線。魚把線拉出去、或僵持拉不動時，手就停在那裡
+  const m = lineEnd(), L = g.state === 'fight' ? metres(P.footX, lerp(P.footY, P.runY, clamp(k.dist, 0, 1))) : g.state === 'wait' ? metres(g.bob.x, g.bob.y) : Math.hypot(tip.x - m.x, tip.y - m.y) * 0.014; let pulled = 0;   // 公尺
+  if (g.state === was) {
+    if (g.state === 'wait') pulled = g.lead ? 0 : (wound - L) / dt;
+    else if (g.state === 'fight') pulled = k.dist > 0 ? (wound - L) / dt : g.held && !(k.run && k.st > 0) ? 0.35 : 0;
+    else if (g.state === 'land' || g.state === 'lift') pulled = Math.min(0.9, (wound - L) / dt);
+  }
+  wound = L; was = g.state; turn += (Math.max(0, pulled) / TURN * 2 * Math.PI - turn) * Math.min(1, 12 * dt);
+  const c0 = Math.floor(crank / 1.57); crank += turn * 1.04 * (1 + 0.28 * Math.sin(crank)) * dt; if (Math.floor(crank / 1.57) !== c0) sfx.reel();     // 手往下壓比往上提快；轉到哪，喀到哪
+  const stuck = g.state === 'fight' && g.held && k.run && k.st > 0; strain += ((stuck ? 1 : 0) - strain) * Math.min(1, 8 * dt);
+}
+
+// 搖把：一根橫桿兩端各一個握把，從側面看過去是又高又窄的圈。手捏著其中一個握把跟著繞，另一個在對面空轉
+const HUB = { x: 88, y: 121 }, PINCH = { x: 90, y: 133 };
+function reelCrank() {
+  const shake = strain * Math.sin(T * 47) * 0.7, k = Math.cos(crank), s = Math.sin(crank), ends = [1, -1].map(d => ({ x: HUB.x + d * k * 6.5, y: HUB.y + d * s * 21.5, z: 1.22 + d * k * 0.09 }));
+  const rod = (x0, y0, x1, y1, w, col) => { for (const [cl, t] of [['#2c2012', w + 2.2], [col, w]]) { c.strokeStyle = cl; c.lineWidth = t; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } };
+  const knob = e => {                            // 握把永遠朝著手的方向，越外面越粗
+    c.save(); c.translate(e.x, e.y); c.scale(e.z, e.z); rod(0, 0, -4, 0.3, 3, '#8d9694');
+    c.beginPath(); c.moveTo(-4, -3); c.lineTo(-17, -4.8); c.quadraticCurveTo(-20, 0.5, -17, 5.6); c.lineTo(-4, 3.6); c.closePath(); c.fillStyle = '#c99a63'; c.fill();
+    c.fillStyle = '#e3bb86'; c.fillRect(-16.5, -3.2, 12, 2); c.fillStyle = '#a87545'; c.fillRect(-16.5, 2.6, 12, 1.8); c.strokeStyle = '#2c2012'; c.lineWidth = 1.1; c.stroke(); c.restore();
+  };
+  const hold = e => { knob(e); c.save(); c.translate(e.x - 10 + shake, e.y + shake * 0.6); c.scale(e.z * 0.9, e.z * 0.9); c.rotate(-s * 0.06); c.drawImage(A.crank, -PINCH.x, -PINCH.y, 240, 235); c.restore(); };
+  const [mine, free] = ends, arm = () => { rod(free.x, free.y, mine.x, mine.y, 4.4, '#c79a3e'); rod(HUB.x, HUB.y, HUB.x - 1, HUB.y, 6.6, '#e0bb62'); };
+  rod(106, 127.5, HUB.x, HUB.y, 5, '#b98a34');
+  if (k > 0) { knob(free); arm(); hold(mine); } else { arm(); hold(mine); knob(free); }                     // 靠近我們的那端畫在前面
 }
 
 function camera(dt) {
@@ -203,14 +312,15 @@ function camera(dt) {
   else if (g.state === 'fight') {   // 中央 40% 是死區，魚衝出去鏡頭才跟
     const mid = V.cx + V.w / 2, d = g.fish.x - mid, z = V.w * 0.2; want = mid + (Math.abs(d) > z ? d - Math.sign(d) * z : 0);
   }
-  V.cx += (clamp(want - V.w / 2, 0, W - V.w) - V.cx) * (1 - Math.exp(-2 * dt));
+  V.cx += (clamp(want - V.w / 2, 0, W - V.w) - V.cx) * (1 - Math.exp(-(g.state === 'cast' ? 4.5 : 2) * dt));
 }
 
 function draw() {
   c.setTransform(K, 0, 0, K, 0, 0);
   const ox = -Math.round(V.cx), oy = V.oy;
   if (oy > 0) c.drawImage(A.lake, 0, 0, W, 1, ox, 0, W, oy);                                // 天空往上補
-  if (oy + H < V.h) c.drawImage(A.lake, 0, H - 1, W, 1, ox, oy + H - 1, W, V.h - oy - H + 1); // 棧道往下補
+  if (oy + H + A.dock.height < V.h) c.drawImage(A.dock, 0, A.dock.height - 1, W, 1, ox, oy + H, W, V.h - oy - H);
+  if (oy + H < V.h) c.drawImage(A.dock, ox, oy + H);                                      // 棧道往下接
   c.translate(ox, oy);
   c.drawImage(A.lake, 0, 0);
   // 水面晃動：逐列左右移 1～2 像素
@@ -218,10 +328,20 @@ function draw() {
     const d = Math.round(Math.sin(y * 0.33 + T * 0.9) * lerp(0.7, 1.9, (y - HORIZON) / 140)); if (d) c.drawImage(A.lake, 0, y, W, 2, d, y, W, 2);
   }
   for (const s of glints) { const a = Math.sin(T * 1.4 + s.p); if (a > 0.35) { c.fillStyle = `rgba(255,255,255,${(a - 0.35) * 0.8})`; c.fillRect(Math.round(s.x + Math.sin(T * 0.4 + s.p) * 4), s.y, s.w, 1); } }
-  // 魚影
+  // 魚影：隨水波忽隱忽現，越遠越深越看不到
   for (const f of g.state === 'fight' ? [...g.school, g.fish] : g.school) {
-    c.globalAlpha = lerp(0.2, 0.5, persp(f.y)) * (f.fear > 0 ? 0.7 : 1);
-    sprite(f.kind.shade, f.x, f.y + Math.sin(f.ph * 1.2) * 0.8, long(f), f.dir < 0, 0.8 + Math.sin(f.ph * 3) * 0.06);
+    const L = f.kind.look, mine = f === g.fish, b = mine && actPose(), a = murk(f, mine);
+    if (b) { c.globalAlpha = a * (act.leap ? 0.7 : 1.1); if (act.leap) sprite(L.side.shade, f.x, f.y + 2, long(f) * 0.8, f.dir < 0, 0.6); else body(b, b.p.shade); continue; }
+    if (a < 0.015) continue;
+    const y = f.y + Math.sin(f.ph * 1.2) * 0.8;
+    if (mine && resting()) {                     // 沒力了被拉過來：正面朝著我們
+      const q = facing(f); ripple(q.img, f.x + Math.sin(T * 2.4) * 0.8, y, q.w, q.h, q.flip, a);
+      c.fillStyle = '#0d2c3a'; c.globalAlpha = a * 0.8; const n = Math.max(2, Math.round(q.h * 0.26)), droop = 0.35 + 0.35 * Math.sin(T * 5);      // 胸鰭慢慢划
+      for (const d of [-1, 1]) for (let i = 0; i < n; i++) dot(f.x + d * (q.w * 0.42 + i), y + q.h * 0.1 + i * droop, 1, Math.max(0.7, (1 - Math.abs(i / n - 0.6)) * q.h * 0.13));
+      continue;
+    }
+    const p = g.state === 'fight' && mine && L.leap && Math.sin(f.ph * 1.5) > 0.2 ? L.leap : L.side, w = long(f) * p.wide;   // 用力時身體會捲起來
+    ripple(p.shade, f.x, y, w, w * p.pic.height / p.pic.width * (0.8 + Math.sin(f.ph * 3) * 0.06), f.dir < 0, a);
   }
   c.globalAlpha = 1;
   for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22 * (r.r || 1)) * persp(r.y), `rgba(232,248,255,${0.75 * (1 - r.t)})`);
@@ -229,51 +349,59 @@ function draw() {
   if (g.state === 'charge') {
     const r = 15 * persp(g.target.y); oval(g.target.x, g.target.y, r + Math.sin(T * 3), '#fff'); oval(g.target.x, g.target.y, r * 0.45, '#ffdf5e');
   }
-  const e = lineEnd();
+  const e = lineEnd(), jump = actPose();
+  if (jump) { const y = g.fish.y + 2; c.save(); c.beginPath(); c.rect(0, -400, W, 400 + y); c.clip(); body(jump, jump.p.pic); c.restore(); }   // 水面以下不畫
   const fw = A.splash.width / 3; c.imageSmoothingEnabled = true;
-  for (const s of flashes) { const i = Math.min(2, Math.floor(s.t / 0.24)); c.globalAlpha = s.t > 0.75 ? 1 - (s.t - 0.75) / 0.35 : 1; c.drawImage(A.splash, i * fw, 0, fw, A.splash.height, Math.round(s.x - fw * s.k / 2), Math.round(s.y - A.splash.height * s.k * 0.94), Math.round(fw * s.k), Math.round(A.splash.height * s.k)); }
+  for (const s of flashes) { const i = s.t < 0.07 ? 0 : s.t < 0.32 ? 1 : 2; c.globalAlpha = s.t > 0.5 ? 1 - (s.t - 0.5) / 0.3 : 1; c.drawImage(A.splash, i * fw, 0, fw, A.splash.height, Math.round(s.x - fw * s.k / 2), Math.round(s.y - A.splash.height * s.k * 0.94), Math.round(fw * s.k), Math.round(A.splash.height * s.k)); }
   c.globalAlpha = 1; c.imageSmoothingEnabled = false;
+  for (const d of drops) { c.fillStyle = d.r > 1.4 ? '#f4fcff' : '#bfe3ef'; dot(d.x, d.y, d.r, d.r * (1 + Math.min(1.5, Math.abs(d.vy) / 90))); }
+  // 浮標飛出去的殘影
+  for (let i = 1; i < wake.length; i++) { const a = wake[i - 1], b = wake[i], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1; c.fillStyle = `rgba(255,255,255,${0.55 * i / wake.length})`; for (let j = 0; j < n; j++) dot(lerp(a.x, b.x, j / n), lerp(a.y, b.y, j / n), b.k * 5 * i / wake.length); }
   // 浮標：水面以下裁掉
-  const bob = (x, y, k, cut) => { c.imageSmoothingEnabled = k < 0.7; const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, Math.round(x - 5.5 * k), Math.round(top), Math.round(A.bob.width * k), Math.round(h * show)); c.imageSmoothingEnabled = false; };
-  if (e.fly !== undefined) bob(e.x, e.y + 7, lerp(0.75, size(g.from.y), e.fly));
+  const bob = (x, y, k, cut) => { c.imageSmoothingEnabled = k < 0.7; const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, snap(x - 5.5 * k), snap(top), snap(A.bob.width * k), snap(h * show)); c.imageSmoothingEnabled = false; };
+  if (e.fly !== undefined) bob(e.x, e.y + 7, lerp(1, size(g.from.y), e.fly));
   else if (e.lift !== undefined) bob(e.x, e.y + 7, lerp(1, 0.75, e.lift));
   else if (e.hang) bob(e.x, e.y + 7, 0.75);
   else if (g.bob && g.state !== 'fight') {
-    const b = g.bob, k = size(b.y), y = b.y + Math.sin(T * 2.2) * 0.8 * k + b.dip * 13 * k; bob(b.x, y, k, b.y + 3 * k);
+    const b = g.bob, k = size(b.y), y = b.y + Math.sin(T * 2.2) * 0.8 * k + (b.dip * 13 + plunge()) * k; bob(b.x, y, k, b.y + 3 * k);
     if (b.dip < 0.9) { c.fillStyle = 'rgba(235,248,255,.7)'; c.fillRect(Math.round(b.x - 6 * k), Math.round(b.y + 3 * k), Math.round(12 * k), 1); }
   }
   if (e.land !== undefined) {          // 嘴巴掛在線上、頭朝上，水面以下還看不到
-    const f = g.caught, [mx, my] = f.kind.mouth, w = Math.round(long(f) * 1.15), h = Math.round(w * f.kind.pic.height / f.kind.pic.width);
+    const f = g.caught, L = f.kind.look, still = Math.exp(-g.t * 0.9), [name, face] = L.leap ? wriggle(f) : ['side', 1], p = L[name];
+    const [mx, my] = p.mouth, w = long(f) * 1.15 * p.wide, h = w * p.pic.height / p.pic.width;
+    let turn = L.leap ? 1 : Math.cos(Math.sin(g.t * 2.6) * 3 * still); if (Math.abs(turn) < 0.3) turn = turn < 0 ? -0.3 : 0.3;   // 沒有其他姿勢的魚：在線上轉身
     c.save(); c.beginPath(); c.rect(0, -400, W, 400 + f.y + 2); c.clip(); c.imageSmoothingEnabled = true;
-    c.translate(Math.round(e.x), Math.round(e.y)); c.rotate(-Math.PI / 2 - e.a + Math.sin(T * 7) * 0.03); c.drawImage(f.kind.pic, Math.round(-w * mx), Math.round(-h * my), w, h); c.restore();
+    c.translate(Math.round(e.x), Math.round(e.y)); c.scale(face, 1); c.rotate(p.hang - e.a + Math.sin(g.t * 11) * (0.03 + 0.22 * still)); c.scale(1, turn); c.drawImage(p.pic, -w * mx, -h * my, w, h); c.restore();
   }
   // 竿身：從握把順著手的方向出去，越用力越彎成大弧
-  const BASE = grip(TOP), ax = axis(), R = rest(), full = Math.hypot(R.x - BASE.x, R.y - BASE.y);
-  const fat = V.hs / 0.9, ctrl = r => ({ x: BASE.x + ax.x * r, y: BASE.y + ax.y * r });
-  const span = (m, e) => { let n = 0, a = BASE; for (let i = 1; i <= 12; i++) { const b = quad(BASE, m, e, i / 12); n += Math.hypot(b.x - a.x, b.y - a.y); a = b; } return n; };
-  const len = span(ctrl(full * 0.55), R);       // 竿子長度不變：竿尖被拉近時，多出來的長度就變成弧
-  let lo = full * 0.5, hi = full * (0.78 + 0.27 * (g.fight ? g.fight.tension : 0)); for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (span(ctrl(m), tip) < len) lo = m; else hi = m; }
-  const mid = ctrl(lo);
-  const thick = t => lerp(7, 1.5, t ** 0.75) * fat, at = t => quad(BASE, mid, tip, t);
-  const nx = t => { const a = at(t), b = at(Math.min(1, t + 0.02)), d = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.y - a.y) / d * hd, y: -(b.x - a.x) / d * hd }; };   // 竿子朝內側的方向，導環掛這邊
-  curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = '#13211d'; dot(x, y, thick(t) + 1.3); });
-  curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = t > 0.985 ? '#d8d2b8' : '#2c4f3d'; dot(x, y, thick(t)); });
-  curve(BASE, mid, tip, (x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = '#5c8a6c'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
+  const pts = blank(), fat = HS() / 0.9, at = t => { const i = Math.min(N - 1, Math.floor(t * N)), f = t * N - i, a = pts[i], b = pts[i + 1]; return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f) }; };
+  const count = Math.ceil(Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) * N * 2.6), along = fn => { for (let i = 0; i <= count; i++) { const p = at(i / count); fn(p.x, p.y, i / count); } };
+  const thick = t => lerp(7, 1.5, t ** 0.75) * fat;
+  const nx = t => { const a = at(Math.min(t, 0.96)), b = at(Math.min(1, t + 0.03)), d = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.y - a.y) / d * hd, y: -(b.x - a.x) / d * hd }; };   // 竿子朝內側的方向，導環掛這邊
   const RINGS = [0.2, 0.42, 0.61, 0.77, 0.9, 0.99];
-  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + 0.8); }
   const eye = t => { const p = at(t), n = nx(t), w = thick(t), r = lerp(3.6, 1, t) * fat; return { x: p.x + n.x * (w / 2 + r + 0.6), y: p.y + n.y * (w / 2 + r + 0.6), r }; };
   c.fillStyle = 'rgba(240,246,250,.85)'; let last = grip(BAIL);
   for (const t of RINGS) { const r = eye(t); curve(last, { x: (last.x + r.x) / 2, y: (last.y + r.y) / 2 }, r, (x, y) => dot(x, y, 0.67)); last = r; }
+  // 釣線：等的時候會垂，魚上鉤後拉成一直線；越遠越細越淡，遠處幾乎看不見
+  const hooked = g.state === 'fight' || g.state === 'land' || g.state === 'bite';
+  const ten = g.state === 'fight' ? g.fight.tension : g.state === 'cast' ? 0.6 : g.bob ? 0.1 + Math.min(0.6, g.bob.v * 0.05) : 0.1;
+  if (g.state !== 'fail') {
+    const thin = e.hang || e.land !== undefined || e.lift !== undefined ? 1 : e.fly !== undefined ? lerp(1, size(g.from.y), e.fly) : size(g.fish && g.state === 'fight' ? g.fish.y : g.bob.y);
+    c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : '#f4f9fc';
+    curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (hooked || e.hang ? 0 : (1 - ten) * 26) }, e, (x, y, t) => { const k = lerp(1, thin, t); c.globalAlpha = clamp((k - 0.2) * 1.3, 0.05, 0.9); dot(x, y, k > 0.6 ? 0.67 : 0.34); });
+    c.globalAlpha = 1;
+  }
+  // 竿子畫在線的前面，線才不會蓋住竿子
+  along((x, y, t) => { c.fillStyle = '#13211d'; dot(x, y, thick(t) + 1.3); });
+  along((x, y, t) => { c.fillStyle = t > 0.985 ? '#d8d2b8' : '#2c4f3d'; dot(x, y, thick(t)); });
+  along((x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = '#5c8a6c'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
+  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + 0.8); }
   for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', 1.3 * fat], ['#8e9a9a', 0.5]]) { c.fillStyle = col; for (let i = 0; i < 20; i++) dot(r.x + Math.cos(i / 20 * 6.2832) * r.r, r.y + Math.sin(i / 20 * 6.2832) * r.r, w); } }
-  // 釣線：越鬆越垂
-  const ten = g.state === 'fight' ? g.fight.tension : g.state === 'land' ? 0.8 : g.state === 'cast' ? 0.6 : g.state === 'bite' ? 0.5 : g.bob ? 0.1 + Math.min(0.6, g.bob.v * 0.05) : 0.1;
-  if (g.state !== 'fail') { c.fillStyle = ten > 0.8 ? '#ffb3a0' : 'rgba(244,249,252,.9)'; curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (1 - ten) * (e.hang ? 0 : 26) }, e, (x, y) => dot(x, y, 0.67)); }
   // 手和捲線器畫在最前面；收線時另一隻手帶著搖把轉
-  const o = pose(), hx = (Math.cos(crank) - 1) * 3, hy = Math.sin(crank) * 6;
+  const o = pose();
   c.save(); c.setTransform(K, 0, 0, K, 0, 0); if (hd < 0) { c.translate(V.w, 0); c.scale(-1, 1); }
-  c.translate(o.x, o.y); c.rotate(o.a); c.scale(V.hs, V.hs); c.translate(-BUTT.x, -BUTT.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  c.lineCap = 'round'; for (const [col, w] of [['#3a2810', 9], ['#c79a3e', 6.5]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(STUB.x + 3, STUB.y); c.lineTo(ELBOW.x + hx, ELBOW.y + hy); c.stroke(); }
-  c.drawImage(A.hand, 0, 0, 240, 155); c.drawImage(A.crank, hx, hy, 240, 155); c.restore();
+  c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-BUTT.x, -BUTT.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.lineCap = c.lineJoin = 'round';
+  c.drawImage(A.hand, 0, 0, 240, 155); reelCrank(); c.restore();
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
   // 咬鉤驚嘆號
   if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
@@ -284,15 +412,25 @@ function step(dt) {
   T += dt;
   if (keys.ArrowLeft) g.aim(-130 * dt); if (keys.ArrowRight) g.aim(130 * dt);
   g.step(dt); for (const e of g.events.splice(0)) handle(e);
-  moveRod(dt); if (g.state === 'cast' && !rel && g.t >= P.swing) { const e = trail(); rel = { x: e.x, y: e.y }; }
+  if (act && ((act.t += dt) > (act.leap ? LEAP : THRASH) || g.state !== 'fight')) {
+    if (g.state === 'fight') { burst(g.fish.x, g.fish.y, act.leap ? 1 : 0.5); spray(g.fish.x, g.fish.y, act.leap ? 22 : 8, 1.1); sfx.plop(); } act = null;
+  }
+  moveRod(dt); if (g.state === 'cast' && !rel && g.t >= g.swing) { const e = trail(); rel = { x: e.x, y: e.y }; }
   camera(dt);
   for (const r of rings) r.t += dt * 0.55; rings = rings.filter(r => r.t < 1);
-  for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 1.1);
+  sunk += dt; if (!leapt && g.state === 'land' && g.t >= loadTime(g.caught)) { leapt = true; sfx.land(); const w = heavy(g.caught); burst(g.caught.x, g.caught.y, 1.25 + w * 0.3); spray(g.caught.x, g.caught.y, 34 + w * 20, 1.35); }
+  if (g.state === 'land') {
+    const f = g.caught, w = heavy(f), t = g.t - loadTime(f), h = lineEnd(), wet = t < lerp(0.1, 1.5, w);
+    if (w > 0.3 && wet && (thrash -= dt) < 0) { thrash = 0.38; sfx.run(); burst(f.x + (Math.random() - 0.5) * 24, f.y, 0.55 + w * 0.4); spray(f.x, f.y, 12 + w * 10, 1.15); }      // 大魚在水面翻騰
+    if (t > 0.15 && t < 2.4 + w * 2 && Math.random() < 0.35) { const x = h.x + (Math.random() - 0.5) * long(f) * 0.35; drops.push({ x, y: h.y + long(f) * (0.4 + Math.random() * 0.6), y0: f.y + 2, vx: (Math.random() - 0.5) * 50, vy: 0, r: 1 }); }   // 身上的水滴下來
+  }
+  const e = lineEnd(); if (e.fly !== undefined && e.fly < 1) { wake.push({ x: e.x, y: e.y + 4, k: lerp(1, size(g.from.y), e.fly) }); if (wake.length > 7) wake.shift(); } else if (wake.length) wake.shift();
+  for (const d of drops) { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; } drops = drops.filter(d => d.y < d.y0);
+  for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 0.8);
   if (!calm) for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * 5) * dt; p.y += p.s * 0.7 * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } }
-  if (g.state === 'wait' && g.reeling && (tick -= dt) <= 0) { sfx.reel(); tick = 0.24; }
   if (g.state === 'fight') {
     const k = g.fight, run = k.run && k.st > 0; tick -= dt;
-    if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (g.held) { sfx.reel(); tick = run ? 0.3 : 0.17; } else if (run) { sfx.drag(); tick = 0.11; } }
+    if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (run && !g.held) { sfx.drag(); tick = 0.11; } }
   }
 }
 let shown = '', since = -9, fading = 0;
@@ -301,7 +439,9 @@ function hud() {
   const s = say(), now = performance.now() / 1000, el = $('say');
   if (fading) { if (now > fading) { fading = 0; shown = s; since = now; el.textContent = s; el.style.opacity = s ? 1 : 0; } }
   else if (s !== shown && (g.state === 'bite' || g.state === 'fail' || /^線/.test(s) || now - since > 2.5)) { el.style.opacity = 0; fading = now + (shown && g.state !== 'bite' ? 0.5 : 0.05); }
+  el.classList.toggle('off', g.state === 'cast');   // 浮標在飛的時候別擋住
   const k = g.fight, on = g.state === 'fight';
+  $('tools').classList.toggle('dim', g.state === 'charge' || g.state === 'cast');      // 竿子舉高時別擋住竿尖
   $('title').hidden = started; $('meter').hidden = !on;
   if (on) {
     $('ten').style.width = `${k.tension * 100}%`; $('ten').className = k.tension > 0.8 ? 'hot' : k.tension < 0.08 ? 'low' : '';
@@ -314,6 +454,6 @@ function frame(now) {
   while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
   draw(); hud(); requestAnimationFrame(frame);
 }
-side(); tip.x = rest().x; tip.y = rest().y;
+side(); bend.a = blank0().b; setTip();
 requestAnimationFrame(frame);
-globalThis.biwako = { g, step, V };
+globalThis.biwako = { g, step, V, tip, bow, crank: () => crank };
