@@ -453,10 +453,6 @@ function draw() {
     const u = i / 46, y = rowOf(7 + 190 * (1 - u) ** 3), a = Math.min(0.95, (0.35 + 0.45 * Math.sin(T * 1.7 + i * 2.4)) * (1 - u) ** 0.6 * (now.orb.shine || 1)), w = lerp(5, 15, u) * (0.6 + 0.4 * Math.sin(i * 5.3)); if (a < 0.05) continue;
     c.fillStyle = `rgba(${now.orb.path},${a})`; c.fillRect(Math.round(now.orb.x + Math.sin(i * 7.7) * lerp(3, 17, u) + Math.sin(T * 0.6 + i) * 1.5 - w / 2), Math.round(y), Math.round(w), 1);
   }
-  if (season.fly && (now.id === 'dusk' || now.id === 'night')) for (let i = 0; i < season.fly; i++) {      // 螢火蟲：在兩岸的樹叢和水邊慢慢飛、一明一暗
-    const left = i % 3 > 0, x = (left ? 6 + (i * 41.7) % 185 : 390 + (i * 29.3) % 88) + Math.sin(T * 0.37 + i * 2.1) * 9, y = 62 + (i * 17.9) % 30 + Math.sin(T * 0.53 + i * 1.3) * 5, a = clamp(Math.sin(T * 1.1 + i * 1.9) * 1.3, 0, 1) * (now.id === 'night' ? 1 : 0.6); if (a < 0.04) continue;
-    halo(x, y, 6, a * 0.55, 1); c.fillStyle = `rgba(222,255,140,${a})`; c.fillRect(Math.round(x), Math.round(y), 1, 1);
-  }
   // 魚影：隨水波忽隱忽現，越遠越深越看不到
   for (const f of g.state === 'fight' ? [...g.school, g.fish] : g.school) {
     const L = f.kind.look, mine = f === g.fish, b = mine && actPose(), a = Math.min(0.85, murk(f, mine) * now.fish);
@@ -526,6 +522,13 @@ function draw() {
   if (oy + low + A.dock.height < V.h) c.drawImage(A.dock, 0, A.dock.height - 1, W, 1, 0, low, W, V.h - oy - low);
   if (oy + low < V.h) c.drawImage(A.dock, 0, low);
   c.drawImage(A.front, 0, low - A.front.height);
+  // 螢火蟲：只在棧道附近偶爾飛過一兩隻，一明一暗；遠處的看不到。每隻隔一陣子才來，每次從不同的地方飛
+  if (season.fly && (now.id === 'dusk' || now.id === 'night')) for (let i = 0; i < season.fly; i++) {
+    const every = 30 + i * 11, n = Math.floor(T / every + i * 0.45), t = (T / every + i * 0.45 - n) * every, stay = 9; if (t > stay) continue;
+    const h = (n * 0.618034 + i * 0.37) % 1, k = (n * 0.754878 + i * 0.21) % 1, go = h < 0.5 ? 1 : -1, blink = clamp(Math.sin(t * 2.5 - 0.6) * 1.5, 0, 1), a = blink * Math.min(1, t, stay - t) * (now.id === 'night' ? 1 : 0.7); if (a < 0.03) continue;
+    const x = 245 + (h - 0.5) * V.w * 0.64 + go * t * 3.2 + Math.sin(t * 1.1 + i) * 6, y = 200 + k * 46 + deck * 0.6 - t * 1.6 + Math.sin(t * 1.7 + i * 2) * 5;
+    halo(x, y, 15, a * 0.5, 1); c.fillStyle = `rgba(226,255,140,${a})`; dot(x, y, 2); c.fillStyle = `rgba(255,255,225,${a})`; dot(x, y, 1);
+  }
   // 竿身：3D 節點投影下來，越遠越細
   const N = ROD.n, flatRod = rod.map(p => { const q = see(p); return { x: back(q.x), y: q.y, z: p.z }; }), fat = HS() / 0.9; tip.x = flatRod[N].x; tip.y = flatRod[N].y;
   const at = t => { const i = Math.min(N - 1, Math.floor(t * N)), f = t * N - i, a = flatRod[i], b = flatRod[i + 1]; return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), z: lerp(a.z, b.z, f) }; };

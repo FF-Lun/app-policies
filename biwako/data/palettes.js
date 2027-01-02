@@ -18,10 +18,10 @@ export const TIMES = [
     orb: { x: 268, y: 33, r: 8, moon: true, disc: [246, 240, 210], glow: [150, 180, 220], size: 42, k: 0.5, path: '236,242,236', shine: 1.5 } },
 ];
 
-// 四季：lake 湖景圖、dock 棧道用哪一版；drift 飄的東西 [幾個, 往下飄多快, 左右晃多大, 顏色, 大小]；fly 黃昏和深夜有幾隻螢火蟲
+// 四季：lake 湖景圖、dock 棧道用哪一版；drift 飄的東西 [幾個, 往下飄多快, 左右晃多大, 顏色, 大小]；fly 黃昏和深夜，棧道附近最多幾隻螢火蟲
 export const SEASONS = [
   { id: 'spring', name: '春天', dock: 'spring', drift: [16, 1, 5, ['#fde3ec', '#f6b7cc', '#f6b7cc'], 3] },
-  { id: 'summer', name: '夏天', dock: 'spring', fly: 22 },
+  { id: 'summer', name: '夏天', dock: 'spring', fly: 2 },
   { id: 'autumn', name: '秋天', dock: 'autumn', drift: [11, 1.15, 11, ['#d8482c', '#e88a34', '#e6b347', '#b8342a'], 4] },
   { id: 'winter', name: '冬天', dock: 'winter', drift: [46, 1.25, 4, ['#ffffff', '#f2f7fc', '#dfeaf4'], 1] },
 ];
