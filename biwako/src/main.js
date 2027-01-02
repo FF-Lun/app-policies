@@ -1,4 +1,4 @@
-import { Fishing, P } from './fishing.js';
+import { Fishing, P, persp, long } from './fishing.js';
 import { FISHES } from '../data/fishes.js';
 import { sfx, unlock, toggle, sound } from './audio.js';
 
@@ -15,7 +15,7 @@ await Promise.all([
   ...[['lake', 'scene/lake_spring'], ['rod', 'gear/rod_handle'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash']]
     .map(async ([k, f]) => { A[k] = await load(`assets/${f}.png`); }),
   ...FISHES.map(async f => { f.pic = await load(f.img); }),
-]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; throw e; });
+]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
 for (const f of FISHES) {           // 水中魚影：同一張圖壓成單色
   const s = document.createElement('canvas'); s.width = f.pic.width; s.height = f.pic.height;
   const x = s.getContext('2d'); x.drawImage(f.pic, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0d2c3a'; x.fillRect(0, 0, s.width, s.height);
@@ -34,7 +34,7 @@ addEventListener('resize', fit); fit(); V.cx = clamp(245 - V.w / 2, 0, W - V.w);
 
 // 狀態與輸入 -----------------------------------------------
 const g = new Fishing(FISHES);
-let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, shake = 0, tick = 0, started = false, recordsOK = true;
+let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, casts = 0, tick = 0, started = false, recordsOK = true;
 let records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
 let pid = null, px = 0;
 const press = () => { unlock(); if (g.state === 'card') return; started = true; g.press(); };
@@ -61,20 +61,19 @@ const mute = () => { $('mute').textContent = sound.on ? '音效開' : '音效關
 $('mute').onclick = () => { toggle(); mute(); };
 
 // 事件 → 聲音與特效 ----------------------------------------
-const persp = y => lerp(0.5, 1, clamp((y - 100) / 115, 0, 1));
-const ring = (x, y, n = 1) => { for (let i = 0; i < n; i++) rings.push({ x, y, t: -i * 0.22 }); };
+const ring = (x, y, n = 1) => { for (let i = 0; i < n; i++) rings.push({ x, y, t: -i * 0.25 }); };
 const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * lerp(0.6, 1, persp(y)) }); ring(x, y, 2); };
 function handle(e) {
-  if (e.name === 'splash') { sfx.splash(); burst(e.x, e.y, 0.8); }
+  if (e.name === 'splash') { sfx.plop(); casts++; burst(e.x, e.y, 0.5); }
   else if (e.name === 'nibble') { sfx.nibble(); ring(e.x, e.y); }
   else if (e.name === 'twitch') { sfx.twitch(); g.bob.dip = 0.3; ring(g.bob.x, g.bob.y); }
   else if (e.name === 'bite') { sfx.bite(); ring(e.x, e.y, 3); }
-  else if (e.name === 'hook') { sfx.hook(); if (e.perfect) sfx.perfect(); pop(e.perfect ? '完美揚竿！' : '上鉤了！'); burst(g.fish.x, g.fish.y, 0.9); tip.vy += 260; }
+  else if (e.name === 'hook') { sfx.hook(); if (e.perfect) pop('提得正好'); burst(g.fish.x, g.fish.y, 0.7); tip.vy += 90; arm.v += 0.5; }
   else if (e.name === 'run') { sfx.run(); burst(e.x, e.y, 0.8); }
   else if (e.name === 'land') { sfx.land(); burst(e.x, e.y, 1); }
-  else if (e.name === 'fail') { (e.why === 'break' ? sfx.snap : sfx.miss)(); if (e.why === 'break') { shake = 0.3; tip.vy -= 300; } }
+  else if (e.name === 'fail') { (e.why === 'break' ? sfx.snap : sfx.miss)(); if (e.why === 'break') { tip.vy -= 200; arm.v += 0.8; } }
   else if (e.name === 'card') showCard();
-  else if (e.name === 'cast') { sfx.cast(); tip.vx -= 420; tip.vy += 120; }
+  else if (e.name === 'cast') { sfx.cast(); tip.vx -= 190; tip.vy += 50; }
 }
 function pop(s) { const p = $('pop'); p.textContent = s; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
 function showCard() {
@@ -88,15 +87,14 @@ function showCard() {
   $('card').hidden = false; $('again').focus({ preventScroll: true });
 }
 
-const WHY = { early: '太早了，魚嚇跑了', late: '太慢了，餌被吃掉了', break: '線斷了！拉太緊', slack: '線太鬆，魚脫鉤了' };
+const WHY = { early: '早了一點，魚游走了', late: '餌被吃掉，魚溜走了', break: '線斷了，再綁一條就好', slack: '線太鬆，魚脫鉤了' };
 function say() {
-  const k = g.fight;
+  const k = g.fight, teach = !Object.keys(records).length || casts < 1 || (casts === 1 && g.state !== 'idle');
   switch (g.state) {
-    case 'idle': return '按住蓄力，放開拋竿';
-    case 'charge': return '左右滑動瞄準，放開拋出';
-    case 'wait': return g.fish && g.nibbles !== null ? '牠在試探，先別動' : g.fish ? '有魚靠近了…' : '等待中，輕點可以逗魚';
-    case 'bite': return '咬了！快點！';
-    case 'fight': return k.tension > 0.8 ? '快斷了，放開！' : k.slack > 0.25 ? '太鬆了，按住！' : k.run && k.st > 0 ? '魚在衝，放開讓牠跑' : '牠累了，按住收線';
+    case 'idle': case 'charge': return teach ? '按住再放開，就會拋竿' : '';
+    case 'cast': case 'wait': return !teach ? '' : '坐著等一會兒，浮標沉下去再提竿';
+    case 'bite': return '浮標沉了，點一下提竿';
+    case 'fight': return k.tension > 0.82 ? '線有點緊，先鬆手' : k.slack > 1 ? '線鬆了，按住慢慢收' : teach ? '魚用力時鬆手，休息時按住收線' : '';
     case 'fail': return WHY[g.why];
     default: return '';
   }
@@ -120,16 +118,18 @@ function sprite(img, x, y, w, flip, sq = 1, rot = 0) {
 
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
 const glints = Array.from({ length: 34 }, (_, i) => ({ x: 130 + i * 137 % 330, y: 92 + (i * 71 % 100), p: i * 1.7, w: 2 + i % 4 }));
-const GRIP = { x: 278, y: 205 }, BASE = { x: GRIP.x + 24, y: GRIP.y + 3 }, SPOOL = { x: GRIP.x + 20, y: GRIP.y + 27 };
+// 整支竿子繞著握把尾端轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
+const GRIP = { x: 278, y: 205 }, BUTT = { x: GRIP.x + 60, y: GRIP.y + 90 };
+const turn = (x, y, a) => { const s = Math.sin(a), k = Math.cos(a), dx = x - BUTT.x, dy = y - BUTT.y; return { x: BUTT.x + dx * k - dy * s, y: BUTT.y + dx * s + dy * k }; };
 
 function lineEnd() {
   if (g.state === 'cast') {
     const t = clamp((g.t - 0.12) / (P.flyTime - 0.12), 0, 1);
     return { x: lerp(tip.x, g.from.x, t), y: lerp(tip.y, g.from.y, t) - Math.sin(t * Math.PI) * 45, fly: t };
   }
-  if (g.state === 'fight') return { x: g.fish.x + Math.sign(g.fight.vx) * 6, y: g.fish.y - 2 };
+  if (g.state === 'fight') return { x: g.fish.x + g.fish.dir * long(g.fish) * 0.48, y: g.fish.y };   // 線接在嘴上
   if (g.bob) return { x: g.bob.x, y: g.bob.y - 6 + g.bob.dip * 7 };
-  if (g.state === 'land') { const t = clamp(g.t / 0.8, 0, 1); return { x: lerp(g.caught.x, 235, t), y: lerp(g.caught.y, 175, t) - Math.sin(t * Math.PI) * 70, land: t }; }
+  if (g.state === 'land') { const t = clamp(g.t / 2.2, 0, 1), u = t * t * (3 - 2 * t), a = Math.sin(g.t * 2.6) * 0.16 * Math.min(1, g.t); return { x: lerp(g.caught.x, tip.x, u) + Math.sin(a) * 40, y: lerp(g.caught.y, 102, u), land: u, a }; }
   return { x: tip.x - 2, y: tip.y + 26 + Math.sin(T * 2) * 1.5, hang: true };
 }
 
@@ -138,12 +138,19 @@ function moveRod(dt) {
   const k = g.fight;
   if (g.state === 'charge') q = { x: 285 + g.power * 45, y: 78 - g.power * 6 };
   else if (g.state === 'cast') q = { x: lerp(222, 240, g.t / P.flyTime), y: 112 };
-  else if (g.state === 'bite') q.y += 7;
+  else if (g.state === 'bite') q.y += 6;
   else if (g.state === 'fight') {
     const e = lineEnd(), b = 0.12 + k.tension * 0.5; q = { x: lerp(246, e.x, b * 0.75), y: lerp(92, Math.max(e.y, 150), b) };
-    if (k.tension > 0.75) { q.x += Math.sin(T * 70) * 1.2; }
-  } else if (g.state === 'land') q = { x: 262, y: 70 };
-  tip.vx += ((q.x - tip.x) * 190 - tip.vx * 17) * dt; tip.vy += ((q.y - tip.y) * 190 - tip.vy * 17) * dt;
+  } else if (g.state === 'land') q = { x: 244, y: 58 };
+  // 手：蓄力往後帶、拋出往前送、收線往後抬、魚衝時被往前拉
+  let a = Math.sin(T * 0.8) * 0.012;
+  if (g.state === 'charge') a = 0.1 + g.power * 0.16;
+  else if (g.state === 'cast') a = -0.14 * Math.max(0, 1 - g.t / P.flyTime);
+  else if (g.state === 'fight') a = (g.held ? 0.07 : -0.03) - k.tension * 0.1 + (g.held ? 0.02 * Math.sin(T * 5) : 0) + (g.fish.x - 240) * 0.0003;
+  else if (g.state === 'land') a = 0.12;
+  arm.v += ((a - arm.a) * 45 - arm.v * 10) * dt; arm.a += arm.v * dt;
+  q.x += Math.sin(arm.a) * 90; q.y += arm.a < 0 ? -arm.a * 50 : 0;
+  tip.vx += ((q.x - tip.x) * 70 - tip.vx * 10) * dt; tip.vy += ((q.y - tip.y) * 70 - tip.vy * 10) * dt;
   tip.x += tip.vx * dt; tip.y += tip.vy * dt;
 }
 
@@ -156,36 +163,35 @@ function camera(dt) {
     const mid = V.cx + V.w / 2, d = g.fish.x - mid, z = V.w * 0.2; want = mid + (Math.abs(d) > z ? d - Math.sign(d) * z : 0);
   }
   const low = g.state === 'fight' ? Math.min(74, W - V.w) : 0;   // 搏魚時竿子要留在畫面裡
-  V.cx += (clamp(want - V.w / 2, low, W - V.w) - V.cx) * (1 - Math.exp(-5 * dt));
+  V.cx += (clamp(want - V.w / 2, low, W - V.w) - V.cx) * (1 - Math.exp(-2 * dt));
 }
 
 function draw() {
-  const sh = shake > 0 && !calm ? Math.round(Math.sin(T * 90) * 3) : 0;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  const ox = -Math.round(V.cx) + sh, oy = V.oy;
+  const ox = -Math.round(V.cx), oy = V.oy;
   if (oy > 0) c.drawImage(A.lake, 0, 0, W, 1, ox, 0, W, oy);                                // 天空往上補
   if (oy + H < V.h) c.drawImage(A.lake, 0, H - 1, W, 1, ox, oy + H - 1, W, V.h - oy - H + 1); // 棧道往下補
   c.translate(ox, oy);
   c.drawImage(A.lake, 0, 0);
   // 水面晃動：逐列左右移 1～2 像素
   if (!calm) for (let y = HORIZON + 10; y < 223; y += 2) {
-    const d = Math.round(Math.sin(y * 0.33 + T * 1.5) * lerp(0.7, 1.9, (y - HORIZON) / 140)); if (d) c.drawImage(A.lake, 0, y, W, 2, d, y, W, 2);
+    const d = Math.round(Math.sin(y * 0.33 + T * 0.9) * lerp(0.7, 1.9, (y - HORIZON) / 140)); if (d) c.drawImage(A.lake, 0, y, W, 2, d, y, W, 2);
   }
   for (const s of glints) { const a = Math.sin(T * 1.4 + s.p); if (a > 0.35) { c.fillStyle = `rgba(255,255,255,${(a - 0.35) * 0.8})`; c.fillRect(Math.round(s.x + Math.sin(T * 0.4 + s.p) * 4), s.y, s.w, 1); } }
   // 魚影
   for (const f of g.state === 'fight' ? [...g.school, g.fish] : g.school) {
     c.globalAlpha = lerp(0.2, 0.5, persp(f.y)) * (f.fear > 0 ? 0.7 : 1);
-    sprite(f.kind.shade, f.x, f.y + Math.sin(f.ph * 2) * 0.8, Math.max(9, f.cm * 1.5 * persp(f.y)), f.dir < 0, 0.8 + Math.sin(f.ph * 5) * 0.06);
+    sprite(f.kind.shade, f.x, f.y + Math.sin(f.ph * 1.2) * 0.8, long(f), f.dir < 0, 0.8 + Math.sin(f.ph * 3) * 0.06);
   }
   c.globalAlpha = 1;
   for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22) * persp(r.y), `rgba(232,248,255,${0.75 * (1 - r.t)})`);
   // 落點
   if (g.state === 'charge') {
-    const r = 15 * persp(g.target.y); oval(g.target.x, g.target.y, r + Math.sin(T * 8), '#fff'); oval(g.target.x, g.target.y, r * 0.45, '#ffdf5e');
+    const r = 15 * persp(g.target.y); oval(g.target.x, g.target.y, r + Math.sin(T * 3), '#fff'); oval(g.target.x, g.target.y, r * 0.45, '#ffdf5e');
   }
   const e = lineEnd();
   const fw = A.splash.width / 3; c.imageSmoothingEnabled = true;
-  for (const s of flashes) { const i = Math.min(2, Math.floor(s.t / 0.13)); c.globalAlpha = s.t > 0.4 ? 1 - (s.t - 0.4) / 0.15 : 1; c.drawImage(A.splash, i * fw, 0, fw, A.splash.height, Math.round(s.x - fw * s.k / 2), Math.round(s.y - A.splash.height * s.k * 0.94), Math.round(fw * s.k), Math.round(A.splash.height * s.k)); }
+  for (const s of flashes) { const i = Math.min(2, Math.floor(s.t / 0.24)); c.globalAlpha = s.t > 0.75 ? 1 - (s.t - 0.75) / 0.35 : 1; c.drawImage(A.splash, i * fw, 0, fw, A.splash.height, Math.round(s.x - fw * s.k / 2), Math.round(s.y - A.splash.height * s.k * 0.94), Math.round(fw * s.k), Math.round(A.splash.height * s.k)); }
   c.globalAlpha = 1; c.imageSmoothingEnabled = false;
   // 浮標：水面以下裁掉
   const bob = (x, y, k, cut) => { const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, Math.round(x - 5.5 * k), Math.round(top), Math.round(A.bob.width * k), Math.round(h * show)); };
@@ -195,9 +201,14 @@ function draw() {
     const b = g.bob, k = persp(b.y), y = b.y + Math.sin(T * 2.2) * 0.8 + b.dip * 13 * k; bob(b.x, y, k, b.y + 3 * k);
     if (b.dip < 0.9) { c.fillStyle = 'rgba(235,248,255,.7)'; c.fillRect(Math.round(b.x - 6 * k), Math.round(b.y + 3 * k), Math.round(12 * k), 1); }
   }
-  if (e.land !== undefined) { const f = g.caught; sprite(f.kind.pic, e.x, e.y + 10, lerp(0.35, 1, e.land) * Math.min(f.kind.pic.width, 60 + f.cm * 1.6), g.caught.dir < 0, 1, Math.sin(T * 22) * 0.18 - 0.5 * (1 - e.land)); }
+  if (e.land !== undefined) {          // 嘴巴掛在線上、頭朝上，水面以下還看不到
+    const f = g.caught, [mx, my] = f.kind.mouth, w = Math.round(lerp(long(f), Math.min(f.kind.pic.width, 52 + f.cm * 1.5), e.land)), h = Math.round(w * f.kind.pic.height / f.kind.pic.width);
+    c.save(); c.beginPath(); c.rect(0, -400, W, 400 + f.y + e.land * 60); c.clip();
+    c.translate(Math.round(e.x), Math.round(e.y)); c.rotate(-Math.PI / 2 - e.a + Math.sin(T * 7) * 0.03); c.drawImage(f.kind.pic, Math.round(-w * mx), Math.round(-h * my), w, h); c.restore();
+  }
   // 竿身（BASE 往握把的方向伸出，再彎向竿尖）
-  const len = Math.hypot(tip.x - BASE.x, tip.y - BASE.y), mid = { x: BASE.x - 0.36 * len * 0.55, y: BASE.y - 0.93 * len * 0.55 };
+  const ang = Math.round(arm.a * 90) / 90, BASE = turn(GRIP.x + 24, GRIP.y + 3, ang), SPOOL = turn(GRIP.x + 20, GRIP.y + 27, ang);
+  const len = Math.hypot(tip.x - BASE.x, tip.y - BASE.y), ux = -0.36 * Math.cos(ang) + 0.93 * Math.sin(ang), uy = -0.93 * Math.cos(ang) - 0.36 * Math.sin(ang), mid = { x: BASE.x + ux * len * 0.55, y: BASE.y + uy * len * 0.55 };
   curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = '#14251f'; dot(x, y, t < 0.35 ? 5 : t < 0.7 ? 4 : 3); });
   curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = t > 0.96 ? '#d8d2b8' : '#2f5b45'; dot(x, y, t < 0.35 ? 3 : t < 0.7 ? 2 : 1); });
   c.fillStyle = 'rgba(240,246,250,.8)'; let last = SPOOL;
@@ -209,36 +220,37 @@ function draw() {
   // 釣線：越鬆越垂
   const ten = g.state === 'fight' ? g.fight.tension : g.state === 'land' ? 0.8 : g.state === 'cast' ? 0.6 : g.state === 'bite' ? 0.5 : 0.1;
   if (g.state !== 'fail') { c.fillStyle = ten > 0.8 ? '#ffb3a0' : 'rgba(244,249,252,.9)'; curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (1 - ten) * (e.hang ? 0 : 26) }, e, (x, y) => dot(x, y)); }
-  const jig = g.state === 'fight' && g.held ? Math.round(Math.sin(T * 30) * 0.6) : 0;
-  c.drawImage(A.rod, GRIP.x + jig, GRIP.y);
+  c.save(); c.translate(BUTT.x, BUTT.y); c.rotate(ang); c.drawImage(A.rod, GRIP.x - BUTT.x, GRIP.y - BUTT.y); c.restore();
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
   // 咬鉤驚嘆號
-  if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 34 - Math.abs(Math.sin(T * 12)) * 4); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
+  if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 34); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
 }
 
 // 主迴圈 ---------------------------------------------------
 function step(dt) {
-  T += dt; shake = Math.max(0, shake - dt);
+  T += dt;
   if (keys.ArrowLeft) g.aim(-130 * dt); if (keys.ArrowRight) g.aim(130 * dt);
   g.step(dt); for (const e of g.events.splice(0)) handle(e);
   moveRod(dt); camera(dt);
-  for (const r of rings) r.t += dt * 1.1; rings = rings.filter(r => r.t < 1);
-  for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 0.55);
+  for (const r of rings) r.t += dt * 0.55; rings = rings.filter(r => r.t < 1);
+  for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 1.1);
   if (!calm) for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * 5) * dt; p.y += p.s * 0.7 * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } }
   if (g.state === 'fight') {
     const k = g.fight, run = k.run && k.st > 0; tick -= dt;
-    if (tick <= 0) { if (k.tension > 0.8) { sfx.creak(); tick = 0.09; } else if (g.held) { sfx.reel(); tick = run ? 0.16 : 0.07; } else if (run) { sfx.drag(); tick = 0.05; } }
+    if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (g.held) { sfx.reel(); tick = run ? 0.3 : 0.17; } else if (run) { sfx.drag(); tick = 0.11; } }
   }
 }
-let shown = '';
+let shown = '', since = -9, fading = 0;
 function hud() {
-  const s = say(); if (s !== shown) { shown = s; $('say').textContent = s; $('say').hidden = !s; }
+  // 提示慢慢淡出再換，每句至少停 2.5 秒；提竿和線太緊、太鬆的提醒不能等
+  const s = say(), now = performance.now() / 1000, el = $('say');
+  if (fading) { if (now > fading) { fading = 0; shown = s; since = now; el.textContent = s; el.style.opacity = s ? 1 : 0; } }
+  else if (s !== shown && (g.state === 'bite' || g.state === 'fail' || /^線/.test(s) || now - since > 2.5)) { el.style.opacity = 0; fading = now + (shown && g.state !== 'bite' ? 0.5 : 0.05); }
   const k = g.fight, on = g.state === 'fight';
   $('title').hidden = started; $('meter').hidden = !on;
-  $('say').className = g.state === 'bite' || (on && (k.tension > 0.8 || k.slack > 0.25)) ? 'hot' : on && !(k.run && k.st > 0) ? 'go' : '';
   if (on) {
     $('ten').style.width = `${k.tension * 100}%`; $('ten').className = k.tension > 0.8 ? 'hot' : k.tension < 0.08 ? 'low' : '';
-    $('sta').style.width = `${k.st * 100}%`; $('far').textContent = `${(k.dist * 18).toFixed(0)} 公尺`;
+    $('sta').style.width = `${k.st * 100}%`; $('far').textContent = k.run && k.st > 0 ? '用力中' : '休息中';
   }
 }
 let prev = performance.now(), acc = 0;
