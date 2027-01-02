@@ -17,7 +17,7 @@ export const P = {
   nibbleGap: [1.1, 2.3],                        // 每次試探隔幾秒
   reel: 0.068, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
   dragSpeed: 18,                                // 等魚時左右帶的速度（近處；越遠看起來越慢）
-  grip: 0.1, turns: 1.6,                        // 搖把兩個握把相距幾公尺；平常每秒轉幾圈
+  grip: 0.1, turns: 0,                          // 搖把轉一圈畫的圓有多寬（公尺）；平常每秒轉幾圈，跟著竿子換
   slackTime: 3.5, breakTime: 1.0,               // 太鬆、滿格各能撐幾秒
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -49,7 +49,7 @@ export class Fishing {
   // 換竿：只有還沒拋的時候可以換。遠的竿子在它拋得到的地方另外有一群魚，岸邊的魚還在
   equip(r) {
     if (this.state && this.state !== 'idle') return false;
-    rod = this.rod = r; Object.assign(P, { nearY: rowOf(r.reach[0]), farY: rowOf(r.reach[1]), runY: rowOf(r.room), swing: r.swing, flyTime: r.flyTime, gear: r.gear, haul: r.haul });
+    rod = this.rod = r; Object.assign(P, { nearY: rowOf(r.reach[0]), farY: rowOf(r.reach[1]), runY: rowOf(r.room), swing: r.swing, flyTime: r.flyTime, gear: r.gear, turns: r.turns, haul: r.haul });
     TURN = Math.PI * P.grip * P.gear; this.school = this.school.filter(f => !f.off); this.target = { x: this.aimX, y: P.nearY }; if (this.state) this.stock(true);
     return true;
   }
@@ -107,7 +107,7 @@ export class Fishing {
     const far = 0.25 + 0.75 * persp(b.y), x0 = b.x, y0 = b.y;
     this.pull = this.lead ? 0 : Math.max(0, this.pull - dt);                      // 左右帶的時候先不收
     this.reeling = !this.lead && (this.pull > 0 || (this.held && !!this.tap && (!this.tap.near || this.tap.t > 0.35)));
-    this.rush = this.reeling && this.held ? Math.min(2.2, (this.rush || 1) + dt * 0.9) : 1;                // 一直按著會越收越快，方便接著再拋
+    this.rush = this.reeling && this.held ? Math.min(2, (this.rush || 1) + dt * 0.9) : 1;                // 一直按著會越收越快，方便接著再拋
     this.spin += ((this.reeling ? 1 : 0) - this.spin) * Math.min(1, 7 * dt);
     if (this.lead) { const dx = this.lead.x - b.x; b.x = clamp(b.x + Math.sign(dx) * Math.min(P.dragSpeed * far, Math.abs(dx) * 1.5) * dt, P.minX, P.maxX); }
     else if (this.spin > 0.05) {

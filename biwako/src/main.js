@@ -15,7 +15,7 @@ const W = 480, H = 270;
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['hand', 'gear/hand_rod'], ['crank', 'gear/hand_reel'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.map(r => [r.bait.img, `gear/${r.bait.img}`])]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['fist', 'gear/hand_reel'], ['crank_arm', 'gear/crank_arm'], ['crank_knob', 'gear/crank_knob'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img]).map(n => [n, `gear/${n}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -174,16 +174,17 @@ function body(b, img) { const kx = img.kx || 1, ky = img.ky || 1; c.save(); c.im
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
 // 水面反光：撒在真實距離上（離岸 0.6～110 公尺），再用和魚、釣線同一把標尺換到畫面，所以近的疏而寬、遠的密而細
 const glints = Array.from({ length: 110 }, (_, i) => { const u = (i * 0.618034) % 1, z = 0.6 + 109 * u ** 2, px = wide(z); return { x: 240 + ((i * 0.754878) % 1 - 0.5) * 500, y: rowOf(z), p: i * 1.7, w: Math.max(1, (0.1 + 0.07 * (i % 4)) * px), h: px > 30 ? 1 : 0.67, sway: 0.09 * px }; });
-// 整支竿子繞著握把尾端轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
+// 整支竿子跟著手轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
 // 手固定在畫面角落（不是固定在湖上）。座標以右手圖的左上角為原點，左手就整個鏡像
 let hd = 1; try { if (localStorage.getItem('biwako.hand') === 'left') hd = -1; } catch {}
-const PALM = { x: 163, y: 92 }, TOP = { x: 134, y: 27 }, AXIS = 0.4, BAIL = { x: 122, y: 79 };
+const U = 170 / 1024, PALM = { x: 690 * U, y: 560 * U }, AXIS = 0.6, spot = ([x, y]) => ({ x: x * U, y: y * U });      // 手的圖：一像素多大、轉動的軸心（掌心）、圖上竿子往左斜幾弧度
 let hand = 0;                           // 手在畫面上轉了多少：跟著竿根投影出來的方向
-let crank = 1.2, turn = 0, wound = 0, was = '', strain = 0;   // 搖把角度、轉速、上一刻的線長、上一刻的狀態、僵持使勁的程度
+let cast = 1, crank = 1.2, turn = 0, wound = 0, was = '', strain = 0;   // 搖把角度、轉速、上一刻的線長、上一刻的狀態、僵持使勁的程度
 // pitch：竿子往後舉過肩（正）或往前指向湖面（負）。往後比較近、看起來大而長，往前就縮短
 const HS = () => V.hs * (1 + (pitch.a > 0 ? 0.26 : 0.08) * pitch.a);
 // 手以掌心為軸跟著竿子左右轉，整隻手比畫面底部再低一點。往內側轉時捲線器會往下掉，手就抬高一點，收線的手才看得到
-const pose = () => { const a = hand, d = Math.max(0, (stand?.hand ?? a) - a); return { a, x: V.w + 3 + (PALM.x - 238 + 14 + d * 22) * HS(), y: V.h + (PALM.y - 153 + lerp(14, 29, clamp((V.h - 270) / 150, 0, 1)) - d * 66) * HS() }; };
+const base = () => { c.setTransform(K, 0, 0, K, 0, 0); if (hd < 0) { c.translate(V.w, 0); c.scale(-1, 1); } };      // 手的座標：固定在畫面上，左手整個鏡像
+const pose = () => { const a = hand, d = Math.max(0, (stand?.hand ?? a) - a); return { a, x: V.w + 3 + (d * 22 - 61) * HS(), y: V.h + (lerp(0, 15, clamp((V.h - 270) / 150, 0, 1)) - g.rod.hold.rise - d * 66) * HS() }; };
 function grip(p) {                              // 圖上的點 → 湖面座標
   const o = pose(), s = Math.sin(o.a), k = Math.cos(o.a), dx = (p.x - PALM.x) * HS(), dy = (p.y - PALM.y) * HS(), x = o.x + dx * k - dy * s;
   return { x: (hd > 0 ? x : V.w - x) + V.cx, y: o.y + dx * s + dy * k - V.oy };
@@ -199,8 +200,8 @@ let rod = [];
 function blank() {
   const u = heading(stand.up + pitch.a * 0.38, stand.side + arm.a * 0.8); let b, bent;
   for (let i = 0; i < 4; i++) {                // 手的角度和竿根位置互相影響，來回幾次就穩定
-    const o = grip(TOP); b = space(o.x, o.y, BASE); bent = bendRod(b, u, aim, load.a, bend.a, flex.a);
-    const p = see(bent[0]), q = see(bent[3]); hand = clamp(Math.atan2(q.x - p.x, p.y - q.y) + AXIS, -0.75, 0.95);      // 對著竿子剛離開握把那一小段的方向
+    const o = grip(spot(g.rod.hold.top)); b = space(o.x, o.y, BASE); bent = bendRod(b, u, aim, load.a, bend.a, flex.a);
+    const p = see(bent[0]), q = see(bent[3]); hand = clamp(Math.atan2(q.x - p.x, p.y - q.y) + AXIS, -0.55, 1.15);      // 對著竿子剛離開握把那一小段的方向
   }
   return bent;
 }
@@ -291,7 +292,7 @@ function moveRod(dt) {
   else if (g.state === 'bite') { a = -0.07; f = 0.42; p = -0.1; }                       // 竿尖被拉下去
   else if (g.state === 'lift') { a = 0.1; f = 0.2; p = 0.2; }
   else if (g.state === 'fight') {              // 休息時斜斜拉著，用力時滿弓、微微發抖
-    const run = k.run && k.st > 0, o = grip(TOP), gap = swap(g.fish.x) - swap(o.x);      // 魚在握竿手的哪一側
+    const run = k.run && k.st > 0, o = grip(spot(g.rod.hold.top)), gap = swap(g.fish.x) - swap(o.x);      // 魚在握竿手的哪一側
     if (!lee || gap * lee < -8) lee = Math.sign(gap) || -1;                          // 魚真的游過手的位置才換邊，換邊時整支竿子掃過去，不停在中間變直棍
     const near = clamp(1 - Math.abs(gap) / 70, 0, 1), lat = lee > 0 ? 1.9 : -Math.tanh(Math.max(-gap, 30) / 30) - 0.9 * near;      // 魚越靠近竿子，手讓開越多，弧才看得出來
     f = run ? clamp(0.55 + 0.4 * k.tension, 0.55, 0.96) + 0.012 * Math.sin(T * 39) : clamp(0.22 + 0.3 * k.tension, 0.2, 0.5);
@@ -300,6 +301,11 @@ function moveRod(dt) {
   } else if (g.state === 'land') {             // 先被壓彎，魚離水後彈起來，跟著魚點頭
     const w = heavy(g.caught), t = g.t - loadTime(g.caught); a = -0.1;
     f = t < 0 ? 0.72 + 0.14 * w + 0.03 * w * Math.sin(g.t * 10) : lerp(0.36, lerp(0.62, 0.46, clamp((t - 0.9) / 1.4, 0, 1)), w) + Math.sin(g.t * 9) * 0.05 * Math.exp(-t); p = t < 0 ? 0 : 0.3;
+  }
+  // 竹竿沒有捲線器，線長固定：把竿子往上、往後抬，浮標或魚就被帶過來
+  if (!g.rod.reel) {
+    if (g.state === 'wait' && was !== 'wait') cast = metres(g.bob.x, g.bob.y);
+    p += 0.75 * (g.state === 'wait' ? clamp(1 - metres(g.bob.x, g.bob.y) / cast, 0, 1) : g.state === 'fight' ? clamp(1 - k.dist, 0, 1) : g.state === 'land' ? 0.5 : 0);
   }
   const whip = (g.state === 'fight' && g.t < STRIKE) || (g.state === 'land' && heavy(g.caught) < 0.5 && g.t < loadTime(g.caught) + 0.75), W = whip ? 17 : 9;
   const go = (v, x, w, z) => { v.v += ((x - v.a) * w * w - v.v * 2 * z * w) * dt; v.a += v.v * dt; };
@@ -315,32 +321,33 @@ function moveRod(dt) {
     else if (g.state === 'land' || g.state === 'lift') pulled = Math.min(0.9, (wound - L) / dt);
   }
   wound = L; was = g.state; turn += (Math.max(0, pulled) / TURN * 2 * Math.PI - turn) * Math.min(1, 12 * dt);
-  const c0 = Math.floor(crank / 1.57); crank += turn * 1.04 * (1 + 0.28 * Math.sin(crank)) * dt; if (Math.floor(crank / 1.57) !== c0) sfx.reel();     // 手往下壓比往上提快；轉到哪，喀到哪
+  const c0 = Math.floor(crank / 1.57); crank += turn * 1.016 * (1 - 0.18 * Math.cos(crank)) * dt; if (Math.floor(crank / 1.57) !== c0 && g.rod.reel) sfx.reel();     // 手往下壓比往上提快；轉到哪，喀到哪
   const stuck = g.state === 'fight' && g.held && k.run && k.st > 0; strain += ((stuck ? 1 : 0) - strain) * Math.min(1, 8 * dt);
 }
 
-// 圖在手腕和握把尾端被切平，手轉動時會露出來，所以順著方向多畫一截
+// 圖的右邊在手腕被切平，手轉動時會露出來，所以順著前臂多畫一截
+const slab = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
+const edge = (x, y, dx, dy) => { c.strokeStyle = '#2c1a14'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y + dy); c.stroke(); };
 function stretch() {
-  const slab = (x0, y0, x1, y1, dx, dy, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x1 + dx, y1 + dy); c.lineTo(x0 + dx, y0 + dy); c.closePath(); c.fill(); };
-  const edge = (x, y, dx, dy) => { c.strokeStyle = '#2c1a14'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y + dy); c.stroke(); };
-  slab(236, 119, 214, 152, 80, 66, '#e6ae84'); slab(231, 152, 214, 152, 80, 66, '#c98468'); edge(237.5, 120, 80, 66); edge(215.5, 152.5, 80, 66);
-  slab(175, 151, 199, 151, 26, 62, '#c9965a'); slab(175, 151, 182, 151, 26, 62, '#94693f'); slab(189, 151, 193, 151, 26, 62, '#dfb06c'); edge(175, 152, 26, 62); edge(199.3, 152, 26, 62);
+  slab([[168, 104], [168, 144], [248, 214], [248, 166]], '#e6ae84'); slab([[168, 134], [168, 144], [248, 214], [248, 200]], '#c98468'); slab([[168, 97], [168, 105], [176, 108], [176, 102]], '#403a2e'); edge(169, 144, 80, 70); edge(169, 98, 80, 66);
 }
 
-// 搖把：一根橫桿兩端各一個握把，從側面看過去是又高又窄的圈。手捏著其中一個握把跟著繞，另一個在對面空轉
-const HUB = { x: 88, y: 121 }, PINCH = { x: 90, y: 133 };
+// 收線：搖把的桿子繞著軸心轉，握丸在桿子尾端自己會轉，所以一直朝著手的方向。
+// 從搖把這一側看，收線是上緣往竿尖的方向走，所以在畫面上是逆時針。手捏著握丸走圓圈，手肘留在畫面左下角外面不動，前臂就跟著一推一拉、微微擺動；手腕比前臂慢半拍
+const PINCH = { x: 88, y: 134 }, ARM = 0.94, HAND = 0.84;      // 手指捏的位置（收線手那張圖）；前臂平常的方向；手的大小
 function reelCrank() {
-  const shake = strain * Math.sin(T * 47) * 0.7, k = Math.cos(crank), s = Math.sin(crank), ends = [1, -1].map(d => ({ x: HUB.x + d * k * 6.5, y: HUB.y + d * s * 21.5, z: 1.22 + d * k * 0.09 }));
-  const rod = (x0, y0, x1, y1, w, col) => { for (const [cl, t] of [['#2c2012', w + 2.2], [col, w]]) { c.strokeStyle = cl; c.lineWidth = t; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } };
-  const knob = e => {                            // 握把永遠朝著手的方向，越外面越粗
-    c.save(); c.translate(e.x, e.y); c.scale(e.z, e.z); rod(0, 0, -4, 0.3, 3, '#8d9694');
-    c.beginPath(); c.moveTo(-4, -3); c.lineTo(-17, -4.8); c.quadraticCurveTo(-20, 0.5, -17, 5.6); c.lineTo(-4, 3.6); c.closePath(); c.fillStyle = '#c99a63'; c.fill();
-    c.fillStyle = '#e3bb86'; c.fillRect(-16.5, -3.2, 12, 2); c.fillStyle = '#a87545'; c.fillRect(-16.5, 2.6, 12, 1.8); c.strokeStyle = '#2c2012'; c.lineWidth = 1.1; c.stroke(); c.restore();
-  };
-  const hold = e => { knob(e); c.save(); c.translate(e.x - 10 + shake, e.y + shake * 0.6); c.scale(e.z * 0.9, e.z * 0.9); c.rotate(-s * 0.06); c.drawImage(A.crank, -PINCH.x, -PINCH.y, 240, 235); c.restore(); };
-  const [mine, free] = ends, arm = () => { rod(free.x, free.y, mine.x, mine.y, 4.4, '#c79a3e'); rod(HUB.x, HUB.y, HUB.x - 1, HUB.y, 6.6, '#e0bb62'); };
-  rod(106, 127.5, HUB.x, HUB.y, 5, '#b98a34');
-  if (k > 0) { knob(free); arm(); hold(mine); } else { arm(); hold(mine); knob(free); }                     // 靠近我們的那端畫在前面
+  const q = g.rod.reel, [hx, hy] = q.hub.map(v => v * U), R = q.arm * U, k = Math.cos(crank), s = -Math.sin(crank), shake = strain * Math.sin(T * 47) * 0.6;
+  const ex = hx + k * R * q.flat + shake, ey = hy + s * R + shake * 0.5, u = R / 128;                   // 128：桿子圖上從軸心到尾端的長度（再一段接到握丸）
+  c.save(); c.translate(hx, hy); c.transform(q.flat, 0, 0, 1, 0, 0); c.rotate(-crank); c.scale(u / 2, u * 0.72); c.drawImage(A.crank_arm, -43, -45); c.restore();
+  const o = pose(), h = HS(), sn = Math.sin(o.a), cs = Math.cos(o.a), to = (x, y) => ({ x: o.x + ((x - PALM.x) * cs - (y - PALM.y) * sn) * h, y: o.y + ((x - PALM.x) * sn + (y - PALM.y) * cs) * h });
+  const axis = to(hx, hy), e = to(ex - 3, ey), L = 165 * h, bow = { x: axis.x - Math.cos(ARM) * L, y: axis.y + Math.sin(ARM) * L };
+  const lean = ARM - Math.atan2(bow.y - e.y, e.x - bow.x), r = lean + 0.08 * Math.cos(crank - 0.3);      // 前臂擺多少，加上手腕
+  c.restore(); c.save(); base(); c.translate(e.x, e.y); c.scale(h, h);
+  c.save(); c.rotate(r - 0.5); c.drawImage(A.crank_knob, -5.8, -11.6, 11.6, 23.2); c.restore();
+  c.rotate(r); c.scale(HAND, HAND); c.translate(-PINCH.x, -PINCH.y);
+  slab([[-12, 209], [1, 212], [1, 234], [22, 234], [-46, 368], [-94, 370]], '#e8ac80'); slab([[20, 234], [35.5, 234], [-32, 368], [-48, 368]], '#cc8862'); slab([[1, 179.5], [1, 213], [-16, 208]], '#50483a');
+  edge(1, 179.5, -17, 28.5); edge(-16, 208, 17, 4.8); edge(-12, 209, -82, 161); edge(35.5, 234, -68, 134);
+  c.drawImage(A.fist, 0, 0, 240, 235);
 }
 
 function camera(dt) {
@@ -430,15 +437,15 @@ function draw() {
   const N = ROD.n, flatRod = rod.map(p => { const q = see(p); return { x: back(q.x), y: q.y, z: p.z }; }), fat = HS() / 0.9; tip.x = flatRod[N].x; tip.y = flatRod[N].y;
   const at = t => { const i = Math.min(N - 1, Math.floor(t * N)), f = t * N - i, a = flatRod[i], b = flatRod[i + 1]; return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), z: lerp(a.z, b.z, f) }; };
   const along = fn => { for (let i = 0; i < N; i++) { const a = flatRod[i], b = flatRod[i + 1], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2.6) + 1; for (let j = 0; j < n; j++) fn(lerp(a.x, b.x, j / n), lerp(a.y, b.y, j / n), (i + j / n) / N); } };
-  const thick = t => Math.max(0.75, 6.5 * fat * lerp(1, ROD.tip / ROD.butt, t) * (BASE / at(t).z) ** 0.8);      // 竿子本身漸細 × 越遠越小
+  const thick = t => Math.max(0.75, 6.5 * ROD.butt / 0.02 * fat * lerp(1, ROD.tip / ROD.butt, t) * (BASE / at(t).z) ** 0.8);      // 竿子本身漸細 × 越遠越小
   const nx = t => { const a = at(Math.min(t, 0.96)), b = at(Math.min(1, t + 0.03)), d = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.y - a.y) / d * hd, y: -(b.x - a.x) / d * hd }; };
-  const RINGS = [0.22, 0.44, 0.63, 0.8, 0.93, 0.995];
+  const RINGS = g.rod.ring ? [0.22, 0.44, 0.63, 0.8, 0.93, 0.995] : [], over = g.rod.ring > 0;
   const eye = t => {                             // 導環掛在竿子的下方內側，越靠竿尖越朝線的方向；正對我們是圓的，斜著看就壓扁
-    const P3 = rod[Math.round(t * N)], n0 = mix({ x: -0.8 * (1 - t), y: -0.6 * (1 - t), z: 0 }, aim, t), n = unit(mix(n0, P3.t, -dot3(n0, P3.t))), r = Math.max(0.6, 3.2 * fat * lerp(1, 0.45, t) * (BASE / P3.z) ** 0.8), off = (thick(t) / 2 + r + 0.3) * P3.z / ROD.focal;
+    const P3 = rod[Math.round(t * N)], n0 = over ? mix({ x: 0.45 * (1 - t), y: 0.9 * (1 - t), z: 0 }, aim, -t) : mix({ x: -0.8 * (1 - t), y: -0.6 * (1 - t), z: 0 }, aim, t), n = unit(mix(n0, P3.t, -dot3(n0, P3.t))), r = Math.max(0.6, 3.2 * fat * lerp(1, 0.45, t) * (BASE / P3.z) ** 0.8), off = (thick(t) / 2 + r + 0.3) * P3.z / ROD.focal;
     const q = see(mix(P3, n, off)), f = see(mix(P3, P3.t, 0.02)), o = see(P3), view = unit(P3);
     return { x: back(q.x), y: q.y, r, t, turn: Math.atan2(f.y - o.y, (f.x - o.x) * hd), thin: clamp(Math.abs(dot3(view, P3.t)), 0.35, 1) };
   };
-  c.fillStyle = 'rgba(240,246,250,.85)'; let last = grip(BAIL);
+  c.fillStyle = 'rgba(240,246,250,.85)'; let last = g.rod.reel && grip(spot(g.rod.reel.line));
   for (const t of RINGS) { const r = eye(t); curve(last, { x: (last.x + r.x) / 2, y: (last.y + r.y) / 2 }, r, (x, y) => dot(x, y, 0.67)); last = r; }
   // 釣線：等的時候會垂，魚上鉤後拉成一直線；越遠越細越淡，遠處幾乎看不見
   const hooked = g.state === 'fight' || g.state === 'land' || g.state === 'bite';
@@ -459,16 +466,17 @@ function draw() {
   along((x, y, t) => { c.fillStyle = edge; dot(x, y, thick(t) + clamp(thick(t) * 0.25, 0.34, 1.1)); });
   along((x, y, t) => { c.fillStyle = t > 0.985 ? end : paint; dot(x, y, thick(t)); });
   along((x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = shine; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
-  const NECK = 0.05, neck = t => lerp(9.6 * HS(), thick(t) + 1, (t / NECK) ** 2);                   // 接頭：竿子插進握把的黑色套管，跟竿子同一個方向
+  for (const t of g.rod.nodes || []) for (const [i, col] of [[-0.0035, '#d4ad63'], [0, '#6f4e22'], [0.0025, edge]]) { const p = at(t + i), n = nx(t), w = thick(t) / 2 + lerp(0.7, 0.1, t); c.fillStyle = col; for (let j = -1; j <= 1; j += 0.1) dot(p.x + n.x * w * j, p.y + n.y * w * j, lerp(0.9, 0.5, t)); }      // 竹節
+  const NECK = g.rod.reel ? 0.05 : 0, neck = t => lerp(9.6 * HS(), thick(t) + 1, (t / NECK) ** 2);                   // 接頭：竿子插進握把的黑色套管，跟竿子同一個方向
   along((x, y, t) => { if (t < NECK) { c.fillStyle = '#11191a'; dot(x, y, neck(t) + 1); } });
   along((x, y, t) => { if (t < NECK) { const n = nx(t), w = neck(t); c.fillStyle = '#2a3234'; dot(x, y, w - 0.6); c.fillStyle = '#6c7677'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, w * 0.2); } });
-  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + lerp(0.8, 0.3, t)); }
-  for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', lerp(1.3, 0.5, t) * fat], ['#8e9a9a', lerp(0.5, 0.34, t)]]) { c.fillStyle = col; const k = Math.cos(r.turn), s = Math.sin(r.turn); for (let i = 0; i < 20; i++) { const u = Math.cos(i / 20 * 6.2832) * r.r * r.thin, v = Math.sin(i / 20 * 6.2832) * r.r; dot(r.x + u * k - v * s, r.y + u * s + v * k, w); } } }
+  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? over ? '#8a949c' : '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + lerp(0.8, 0.3, t)); }
+  for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', lerp(1.3, 0.5, t) * fat], [over ? '#c3ccd2' : '#8e9a9a', lerp(0.5, 0.34, t)]]) { c.fillStyle = col; const k = Math.cos(r.turn), s = Math.sin(r.turn); for (let i = 0; i < 20; i++) { const u = Math.cos(i / 20 * 6.2832) * r.r * r.thin, v = Math.sin(i / 20 * 6.2832) * r.r; dot(r.x + u * k - v * s, r.y + u * s + v * k, w); } } }
   // 手和捲線器畫在最前面；收線時另一隻手帶著搖把轉
   const o = pose();
-  c.save(); c.setTransform(K, 0, 0, K, 0, 0); if (hd < 0) { c.translate(V.w, 0); c.scale(-1, 1); }
+  c.save(); base();
   c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-PALM.x, -PALM.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.lineCap = c.lineJoin = 'round';
-  stretch(); c.drawImage(A.hand, 0, 0, 240, 155); reelCrank(); c.restore();
+  stretch(); c.drawImage(A[g.rod.hold.img], 0, 0, 170, 170); if (g.rod.reel) reelCrank(); c.restore();
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
   // 咬鉤驚嘆號
   if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
@@ -497,7 +505,7 @@ function step(dt) {
   if (!calm) for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * 5) * dt; p.y += p.s * 0.7 * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } }
   if (g.state === 'fight') {
     const k = g.fight, run = k.run && k.st > 0; tick -= dt;
-    if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (run && !g.held) { sfx.drag(); tick = 0.11; } }
+    if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (run && !g.held && g.rod.reel) { sfx.drag(); tick = 0.11; } }
   }
 }
 let shown = '', since = -9, fading = 0;
