@@ -36,13 +36,13 @@ addEventListener('resize', fit); fit(); V.cx = clamp(245 - V.w / 2, 0, W - V.w);
 const g = new Fishing(FISHES);
 let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, casts = 0, tick = 0, started = false, recordsOK = true;
 let records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
-let pid = null, px = 0;
+let pid = null, px = 0, py = 0, dragged = 0;
 const press = () => { unlock(); if (g.state === 'card') return; started = true; g.press(); };
 addEventListener('pointerdown', e => {
   if (e.target.closest('button,#card') || pid !== null || e.button) return;
-  pid = e.pointerId; px = e.clientX; press();
+  pid = e.pointerId; px = e.clientX; py = e.clientY; press();
 });
-addEventListener('pointermove', e => { if (e.pointerId === pid) { g.aim((e.clientX - px) / V.s * 1.6); px = e.clientX; } });
+addEventListener('pointermove', e => { if (e.pointerId === pid) { const k = (g.state === 'wait' ? 0.7 : 1.6) / V.s; g.aim((e.clientX - px) * k, (e.clientY - py) * k); px = e.clientX; py = e.clientY; } });
 const up = e => { if (e.pointerId === pid) { pid = null; g.release(); } };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('contextmenu', e => e.preventDefault());
@@ -67,6 +67,7 @@ function handle(e) {
   if (e.name === 'splash') { sfx.plop(); casts++; burst(e.x, e.y, 0.5); }
   else if (e.name === 'nibble') { sfx.nibble(); ring(e.x, e.y); }
   else if (e.name === 'twitch') { sfx.twitch(); g.bob.dip = 0.3; ring(g.bob.x, g.bob.y); }
+  else if (e.name === 'wake') { sfx.wake(); dragged++; rings.push({ x: e.x, y: e.y + 2, t: 0.02, r: 0.5 }); }
   else if (e.name === 'bite') { sfx.bite(); ring(e.x, e.y, 3); }
   else if (e.name === 'hook') { sfx.hook(); if (e.perfect) pop('提得正好'); burst(g.fish.x, g.fish.y, 0.7); tip.vy += 90; arm.v += 0.5; }
   else if (e.name === 'run') { sfx.run(); burst(e.x, e.y, 0.8); }
@@ -92,7 +93,7 @@ function say() {
   const k = g.fight, teach = !Object.keys(records).length || casts < 1 || (casts === 1 && g.state !== 'idle');
   switch (g.state) {
     case 'idle': case 'charge': return teach ? '按住再放開，就會拋竿' : '';
-    case 'cast': case 'wait': return !teach ? '' : '坐著等一會兒，浮標沉下去再提竿';
+    case 'cast': case 'wait': return teach && (g.state === 'cast' || g.t < 5) ? '坐著等一會兒，浮標沉下去再提竿' : g.state === 'wait' && g.t > 2 && dragged < 3 ? '按住慢慢拖，可以帶動浮標' : '';
     case 'bite': return '浮標沉了，點一下提竿';
     case 'fight': return k.tension > 0.82 ? '線有點緊，先鬆手' : k.slack > 1 ? '線鬆了，按住慢慢收' : teach ? '魚用力時鬆手，休息時按住收線' : '';
     case 'fail': return WHY[g.why];
@@ -138,6 +139,7 @@ function moveRod(dt) {
   const k = g.fight;
   if (g.state === 'charge') q = { x: 285 + g.power * 45, y: 78 - g.power * 6 };
   else if (g.state === 'cast') q = { x: lerp(222, 240, g.t / P.flyTime), y: 112 };
+  else if (g.state === 'wait' && g.lead) { q.x += (g.lead.x - g.bob.x) * 0.9; q.y += 5 + (g.lead.y - g.bob.y) * 0.25; }
   else if (g.state === 'bite') q.y += 6;
   else if (g.state === 'fight') {
     const e = lineEnd(), b = 0.12 + k.tension * 0.5; q = { x: lerp(246, e.x, b * 0.75), y: lerp(92, Math.max(e.y, 150), b) };
@@ -147,6 +149,7 @@ function moveRod(dt) {
   if (g.state === 'charge') a = 0.1 + g.power * 0.16;
   else if (g.state === 'cast') a = -0.14 * Math.max(0, 1 - g.t / P.flyTime);
   else if (g.state === 'fight') a = (g.held ? 0.07 : -0.03) - k.tension * 0.1 + (g.held ? 0.02 * Math.sin(T * 5) : 0) + (g.fish.x - 240) * 0.0003;
+  else if (g.state === 'wait' && g.lead) a = (g.lead.x - g.bob.x) * 0.0035 + (g.lead.y - g.bob.y) * 0.004;   // 往旁邊、往後帶竿
   else if (g.state === 'land') a = 0.12;
   arm.v += ((a - arm.a) * 45 - arm.v * 10) * dt; arm.a += arm.v * dt;
   q.x += Math.sin(arm.a) * 90; q.y += arm.a < 0 ? -arm.a * 50 : 0;
@@ -184,7 +187,7 @@ function draw() {
     sprite(f.kind.shade, f.x, f.y + Math.sin(f.ph * 1.2) * 0.8, long(f), f.dir < 0, 0.8 + Math.sin(f.ph * 3) * 0.06);
   }
   c.globalAlpha = 1;
-  for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22) * persp(r.y), `rgba(232,248,255,${0.75 * (1 - r.t)})`);
+  for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22 * (r.r || 1)) * persp(r.y), `rgba(232,248,255,${0.75 * (1 - r.t)})`);
   // 落點
   if (g.state === 'charge') {
     const r = 15 * persp(g.target.y); oval(g.target.x, g.target.y, r + Math.sin(T * 3), '#fff'); oval(g.target.x, g.target.y, r * 0.45, '#ffdf5e');
@@ -218,7 +221,7 @@ function draw() {
   }
   for (const t of [0.22, 0.48, 0.72, 0.9]) { const p = quad(BASE, mid, tip, t); c.fillStyle = '#14251f'; dot(p.x - 3 + t * 2, p.y + 1, 3); c.fillStyle = '#b9c4c4'; dot(p.x - 3 + t * 2, p.y + 1, 1); }
   // 釣線：越鬆越垂
-  const ten = g.state === 'fight' ? g.fight.tension : g.state === 'land' ? 0.8 : g.state === 'cast' ? 0.6 : g.state === 'bite' ? 0.5 : 0.1;
+  const ten = g.state === 'fight' ? g.fight.tension : g.state === 'land' ? 0.8 : g.state === 'cast' ? 0.6 : g.state === 'bite' ? 0.5 : g.bob ? 0.1 + Math.min(0.6, g.bob.v * 0.05) : 0.1;
   if (g.state !== 'fail') { c.fillStyle = ten > 0.8 ? '#ffb3a0' : 'rgba(244,249,252,.9)'; curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (1 - ten) * (e.hang ? 0 : 26) }, e, (x, y) => dot(x, y)); }
   c.save(); c.translate(BUTT.x, BUTT.y); c.rotate(ang); c.drawImage(A.rod, GRIP.x - BUTT.x, GRIP.y - BUTT.y); c.restore();
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
@@ -230,6 +233,7 @@ function draw() {
 function step(dt) {
   T += dt;
   if (keys.ArrowLeft) g.aim(-130 * dt); if (keys.ArrowRight) g.aim(130 * dt);
+  if (keys.ArrowDown) g.aim(0, 60 * dt);
   g.step(dt); for (const e of g.events.splice(0)) handle(e);
   moveRod(dt); camera(dt);
   for (const r of rings) r.t += dt * 0.55; rings = rings.filter(r => r.t < 1);

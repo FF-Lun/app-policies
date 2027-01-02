@@ -8,6 +8,7 @@ export const P = {
   waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
   nibbleGap: [1.1, 2.3],                        // 每次試探隔幾秒
   reel: 0.07, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
+  dragSpeed: 13,                                // 等魚時拖浮標最快多快；拖得動的時候魚比較快靠過來
   slackTime: 3.5, breakTime: 1.2,               // 太鬆、滿格各能撐幾秒
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -38,21 +39,41 @@ export class Fishing {
   press() {
     this.held = true;
     if (this.state === 'idle') { this.power = 0; this.go('charge'); }
-    else if (this.state === 'wait') {
-      if (this.fish && this.nibbles !== null) return this.fail('early');
-      this.emit('twitch'); if (this.waitFor > 0.8) this.waitFor -= 0.8;
-    } else if (this.state === 'bite') {
+    else if (this.state === 'wait') this.tap = { t: 0, far: 0 };   // 放開時才知道是點一下還是拖
+    else if (this.state === 'bite') {
       const perfect = this.t <= P.perfect;
       this.startFight(perfect);
     }
   }
   release() {
     this.held = false;
+    const tap = this.tap && this.tap.t < 0.35 && this.tap.far < 4; this.tap = null;
+    if (tap && this.state === 'bite') return this.startFight(this.t <= P.perfect);
+    if (tap && this.state === 'wait') {
+      if (this.fish && this.nibbles !== null) return this.fail('early');
+      this.emit('twitch'); if (this.waitFor > 0.8) this.waitFor -= 0.8;
+    }
     if (this.state === 'charge') {
       this.from = { ...this.target }; this.go('cast'); this.emit('cast');
     }
   }
-  aim(dx) { if (this.state === 'charge') this.aimX = clamp(this.aimX + dx, P.minX, P.maxX); }
+  aim(dx, dy = 0) {
+    if (this.state === 'charge') this.aimX = clamp(this.aimX + dx, P.minX, P.maxX);
+    else if (this.state === 'wait') {              // 竿子帶浮標：可以往左右、往岸邊拖，不能往外推
+      if (this.tap) this.tap.far += Math.abs(dx) + Math.abs(dy);
+      const b = this.bob, l = this.lead || b;
+      this.lead = { x: clamp(l.x + dx, b.x - 34, b.x + 34), y: clamp(l.y + dy, b.y, b.y + 26), keep: 0.25 };
+    }
+  }
+  drag(dt) {
+    const b = this.bob; if (this.tap) this.tap.t += dt; b.v = 0;
+    if (!this.lead) return;
+    if (!this.held && (this.lead.keep -= dt) < 0) { this.lead = null; return; }
+    const dx = this.lead.x - b.x, dy = this.lead.y - b.y, d = Math.hypot(dx, dy); if (d < 1) return;
+    const v = Math.min(P.dragSpeed, d * 0.9), nx = clamp(b.x + dx / d * v * dt, P.minX, P.maxX), ny = Math.min(P.nearY + 4, b.y + dy / d * v * dt);
+    b.v = Math.hypot(nx - b.x, ny - b.y) / dt; b.x = nx; b.y = ny;
+    if (b.v > 2 && (this.wake = (this.wake || 0) - dt) < 0) { this.wake = 0.7; this.emit('wake', { x: b.x, y: b.y }); }
+  }
   next() { if (this.state === 'card') this.reset(); }
   reset() { this.go('idle'); this.bob = null; this.fish = null; this.held = false; while (this.school.length < 6) this.spawn(false); }
 
@@ -97,7 +118,7 @@ export class Fishing {
 
   do_cast() {
     if (this.t < P.flyTime) return;
-    this.bob = { ...this.target, dip: 0 }; this.go('wait'); this.emit('splash', { ...this.bob, big: false });
+    this.bob = { ...this.target, dip: 0, v: 0 }; this.lead = null; this.go('wait'); this.emit('splash', { ...this.bob, big: false });
     let best = null, bd = 95;
     for (const f of this.school) {
       const d = Math.hypot(f.x - this.bob.x, (f.y - this.bob.y) * 2);
@@ -109,9 +130,9 @@ export class Fishing {
   }
 
   do_wait(dt) {
-    const b = this.bob; b.dip = Math.max(0, b.dip - dt * 1.6);
+    const b = this.bob; b.dip = Math.max(0, b.dip - dt * 1.6); this.drag(dt);
     if (!this.fish) {
-      this.waitFor -= dt;
+      this.waitFor -= dt * (b.v > 2 ? 1.8 : 1); if (b.v > 2) this.pick = null;   // 換成離浮標現在位置最近的魚
       if (this.waitFor > 0) return;
       if (!this.pick || !this.school.includes(this.pick) || this.pick.fear > 0) {
         this.pick = [...this.school].filter(f => f.fear === 0).sort((m, n) => Math.hypot(m.x - b.x, m.y - b.y) - Math.hypot(n.x - b.x, n.y - b.y))[0];
@@ -123,10 +144,11 @@ export class Fishing {
     const dx = b.x - f.dir * long(f) * 0.48 - f.x, dy = b.y + 5 - f.y, d = Math.hypot(dx, dy);
     f.ph += dt;
     if (this.nibbles === null) {
-      const v = Math.min(d, (d > 25 ? 20 : 7) * dt); f.x += dx / (d || 1) * v; f.y += dy / (d || 1) * v;
+      const v = Math.min(d, Math.max(d > 25 ? 20 : 7, b.v * 1.25) * dt); f.x += dx / (d || 1) * v; f.y += dy / (d || 1) * v;
       if (d < 3) { this.nibbles = Math.floor(this.rnd() * (f.kind.bites + 1)); this.gap = this.range(P.nibbleGap); }
       return;
     }
+    if (d > 1) { const v = Math.min(d, 17 * dt); f.x += dx / d * v; f.y += dy / d * v; }   // 一邊跟一邊試探
     this.gap -= dt;
     if (this.gap > 0) return;
     if (this.nibbles-- > 0) { b.dip = 0.5; this.gap = this.range(P.nibbleGap); this.emit('nibble', { x: b.x, y: b.y }); }
