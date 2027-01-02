@@ -11,7 +11,7 @@ export const RODS = [
     hold: { img: 'hand_bamboo', top: [480, 352], rise: 47 }, bait: { img: 'bait_worm', w: 7, eye: [0.8, 0.02], float: true } },
   { id: 'lure', name: '路亞竿', reach: [15, 40], room: 50, water: [12, 42], swing: [0.28, 0.42], flyTime: [1.15, 1.8], gear: 8, turns: 1.1, haul: 0.9,
     shape: { len: 2.4, soft: 2.0, butt: 0.02, tip: 0.0024 }, paint: ['#2c4f3d', '#5c8a6c', '#13211d', '#f3ecd0'], ring: -1,
-    hold: { img: 'hand_spin', top: [392, 210], rise: 69 }, reel: { img: 'crank_arm', hub: [360, 808], arm: 184, flat: 0.64, tilt: 0.1, rotor: { img: 'reel_rotor', cells: 24, size: 200, at: [50, 225], ratio: 3, hub: [336, 690], r: 122, up: 118, deep: 36.6 }, size: 0.386, elbow: [-295, 245],
+    hold: { img: 'hand_spin', top: [392, 210], rise: 69 }, reel: { img: 'crank_arm', hub: [360, 808], arm: 184, flat: 0.64, tilt: 0.1, rotor: { img: 'reel_rotor', spool: 'reel_spool', cells: 24, size: 200, at: [50, 225], ratio: 3, hub: [336, 690], r: 122, up: 118, deep: 36.6 }, size: 0.386, elbow: [-295, 245],
       hand: { img: 'reel_spin_hand', pinch: [189, 33], wrist: [41.5, 152] }, fore: { img: 'reel_spin_arm', wrist: [360.5, 29], arm: 1.032, len: 195 } }, bait: { img: 'bait_topwater', w: 17, eye: [0.02, 0.3] } },
   { id: 'surf', name: '遠投竿', reach: [40, 75], room: 90, water: [34, 80], swing: [0.36, 0.52], flyTime: [1.7, 2.4], gear: 12.4, turns: 1.1, haul: 0.75,
     shape: { len: 3, soft: 1.5, butt: 0.022, tip: 0.0026 }, paint: ['#252a30', '#6b7580', '#0c0f12', '#f97316'], ring: 1,
