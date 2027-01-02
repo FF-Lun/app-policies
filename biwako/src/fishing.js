@@ -27,7 +27,8 @@ export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 /
 
 // 線長模型：畫面高度換算成離岸幾公尺（照距離標尺），收線一圈＝兩個握把的間距 × 3.14 × 齒輪比
 export const TURN = Math.PI * P.grip * P.gear;                                     // 一圈收回幾公尺
-export function metres(x, y) { const z = depth(y); return Math.hypot(z, (x - P.footX) * (z + DEPTH) / 894, 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
+export const wide = d => 894 / (d + DEPTH);      // 離岸 d 公尺的地方，橫向 1 公尺是幾個像素
+export function metres(x, y) { const z = depth(y); return Math.hypot(z, (x - P.footX) / wide(z), 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
 
 export const heavy = f => { const k = clamp((f.cm - 22) / 28, 0, 1); return k * k * (3 - 2 * k); };  // 多重：0 一下就拔出水面，1 要慢慢拖上來
 export const loadTime = f => 0.26 + heavy(f) * 1.1;                                // 竿子被壓彎、魚還在水面的時間

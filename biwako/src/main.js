@@ -1,4 +1,4 @@
-import { Fishing, P, TURN, metres, depth, HORIZON as FARLINE, persp, long, heavy, loadTime } from './fishing.js';
+import { Fishing, P, TURN, metres, depth, rowOf, wide, HORIZON as FARLINE, persp, long, heavy, loadTime } from './fishing.js';
 import { ROD, bendRod, heading, flat, deep, mix, unit, dot3 } from './rod.js';
 import { FISHES } from '../data/fishes.js';
 import { sfx, unlock, toggle, sound } from './audio.js';
@@ -8,7 +8,7 @@ const cv = $('view'), c = cv.getContext('2d');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const W = 480, H = 270, HORIZON = 84;
+const W = 480, H = 270;
 
 // 載入圖 ---------------------------------------------------
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
@@ -157,7 +157,8 @@ function ripple(img, x, y, w, h, flip, a) {    // 一排一排畫，每排跟著
 function body(b, img) { c.save(); c.imageSmoothingEnabled = true; c.translate(b.x, b.y); c.scale(b.d, 1); c.rotate(b.r); c.drawImage(img, -b.w / 2, -b.h / 2, b.w, b.h); c.restore(); }
 
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
-const glints = Array.from({ length: 34 }, (_, i) => ({ x: 130 + i * 137 % 330, y: 92 + (i * 71 % 100), p: i * 1.7, w: 2 + i % 4 }));
+// 水面反光：撒在真實距離上（離岸 3～110 公尺），再用和魚、釣線同一把標尺換到畫面，所以近的疏而寬、遠的密而細
+const glints = Array.from({ length: 110 }, (_, i) => { const u = (i * 0.618034) % 1, z = 3 + 107 * u ** 2, px = wide(z); return { x: 240 + ((i * 0.754878) % 1 - 0.5) * 500, y: rowOf(z), p: i * 1.7, w: Math.max(1, (0.1 + 0.07 * (i % 4)) * px), h: px > 30 ? 1 : 0.67, sway: 0.09 * px }; });
 // 整支竿子繞著握把尾端轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
 // 手固定在畫面角落（不是固定在湖上）。座標以右手圖的左上角為原點，左手就整個鏡像
 let hd = 1; try { if (localStorage.getItem('biwako.hand') === 'left') hd = -1; } catch {}
@@ -335,10 +336,10 @@ function draw() {
   c.translate(ox, oy);
   c.drawImage(A.lake, 0, 0);
   // 水面晃動：逐列左右移 1～2 像素
-  if (!calm) for (let y = HORIZON + 10; y < 223; y += 2) {
-    const d = Math.round(Math.sin(y * 0.33 + T * 0.9) * lerp(0.7, 1.9, (y - HORIZON) / 140)); if (d) c.drawImage(A.lake, 0, y, W, 2, d, y, W, 2);
+  if (!calm) for (let y = Math.ceil(FARLINE) + 11; y < 223; y += 2) {      // 波紋也照距離排：近的一道道寬而慢，遠的細而密
+    const near = (y - FARLINE) / 140, d = Math.round(Math.sin(14 * Math.log(y - FARLINE) + T * 0.9) * lerp(0.6, 2, near)); if (d) c.drawImage(A.lake, 0, y, W, 2, d, y, W, 2);
   }
-  for (const s of glints) { const a = Math.sin(T * 1.4 + s.p); if (a > 0.35) { c.fillStyle = `rgba(255,255,255,${(a - 0.35) * 0.8})`; c.fillRect(Math.round(s.x + Math.sin(T * 0.4 + s.p) * 4), s.y, s.w, 1); } }
+  for (const s of glints) { const a = Math.sin(T * 1.4 + s.p); if (a > 0.35) { c.fillStyle = `rgba(255,255,255,${(a - 0.35) * 0.8})`; c.fillRect(snap(s.x + Math.sin(T * 0.4 + s.p) * s.sway), snap(s.y), snap(s.w), s.h); } }
   // 魚影：隨水波忽隱忽現，越遠越深越看不到
   for (const f of g.state === 'fight' ? [...g.school, g.fish] : g.school) {
     const L = f.kind.look, mine = f === g.fish, b = mine && actPose(), a = murk(f, mine);

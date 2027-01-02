@@ -1,6 +1,6 @@
 // 釣竿的 3D 模型（規格由 Gemini 整理）：一支長度固定的竿子，在空間裡被線拉彎，再用針孔透視投影到畫面。
 // 座標以眼睛為原點，單位公尺：x 往握竿手的外側、y 往上、z 往湖面深處。只有數學，不碰畫面
-export const ROD = { len: 2.4, n: 32, soft: 1.7, focal: 238, butt: 0.02, tip: 0.0024 };   // soft 越大，後半段越挺、彎曲越集中在竿尾；butt、tip 是直徑
+export const ROD = { len: 2.4, n: 32, soft: 2.0, focal: 238, butt: 0.02, tip: 0.0024 };   // soft 越大，後半段越挺、彎曲越集中在竿尾；butt、tip 是直徑
 export const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 export const mix = (a, b, k) => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.z * k });
 export const unit = a => { const d = Math.sqrt(dot3(a, a)) || 1; return { x: a.x / d, y: a.y / d, z: a.z / d }; };
