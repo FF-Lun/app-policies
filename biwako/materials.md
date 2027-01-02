@@ -5,7 +5,7 @@ title: 琵琶湖釣魚材料清單
 
 # 琵琶湖釣魚：材料清單
 
-共 52 張圖，**已收到 8 張**，其餘 44 張還沒生。現在先生 `F-01P` 和 `F-03P`，其餘等湖邊釣魚好玩了再生。
+共 52 張圖，**已收到 14 張**，其餘 38 張還沒生。其餘等要做到那個場景或季節時再生。
 
 第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`、`F-06P`、`F-01P`、`F-03P`
 
@@ -48,10 +48,10 @@ title: 琵琶湖釣魚材料清單
 | [ROD-01](#rod-01) | 捲線器與握把 | 已收到 | 67×93 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
 | [BOB-01](#bob-01) | 浮標 | 已收到 | 32×42，湖面用 11×14 | 不用 |
 | [BOB-02](#bob-02) | 水花（3 格） | 已收到 | 每格 70×52 | 不用 |
-| [BAIT-01](#bait-01) | 紅蟲／活餌 | 還沒生 | 24×24 | 不用 |
-| [BAIT-02](#bait-02) | 表層擬餌 | 還沒生 | 24×24 | 不用 |
-| [BAIT-03](#bait-03) | 潛水軟蟲 | 還沒生 | 24×24 | 不用 |
-| [BAIT-04](#bait-04) | 夜間發光重型餌 | 還沒生 | 24×24 | 不用 |
+| [BAIT-01](#bait-01) | 紅蟲／活餌 | 已收到 | 18×37 | 不用 |
+| [BAIT-02](#bait-02) | 表層擬餌 | 已收到 | 39×23 | 不用 |
+| [BAIT-03](#bait-03) | 潛水軟蟲 | 已收到 | 48×30 | 不用 |
+| [BAIT-04](#bait-04) | 夜間發光重型餌 | 已收到 | 61×62 | 不用 |
 | [TENT-01A](#tent-01a) | 經典三角帆布帳（關燈） | 還沒生 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
 | [TENT-01B](#tent-01b) | 經典三角帆布帳（點燈） | 還沒生 | 約 157 寬 | 完成的 TENT-01A |
 | [TENT-02A](#tent-02a) | 圓頂登山帳（關燈） | 還沒生 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
@@ -83,8 +83,8 @@ title: 琵琶湖釣魚材料清單
 | [F-11](#f-11) | 巨型大口黑鱸（金冠） | 還沒生 | 約 168 寬 | 不用 |
 | [F-12](#f-12) | 琵琶湖巨鯰 | 還沒生 | 約 200 寬 | 不用 |
 | [F-06P](#f-06p) | 大口黑鱸 4 姿勢 | 已收到 | 側面 178×85 | — |
-| [F-01P](#f-01p) | 藍鰓太陽魚 4 姿勢 | 還沒生 | 側面約 130 寬 | 第一張 [f01_bluegill.png](assets/fish/f01_bluegill.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
-| [F-03P](#f-03p) | 似五郎鯽 4 姿勢 | 還沒生 | 側面約 176 寬 | 第一張 [f03_nigorobuna.png](assets/fish/f03_nigorobuna.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
+| [F-01P](#f-01p) | 藍鰓太陽魚 4 姿勢 | 已收到 | 側面 116×71 | 第一張 [f01_bluegill.png](assets/fish/f01_bluegill.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
+| [F-03P](#f-03p) | 似五郎鯽 4 姿勢 | 已收到 | 側面 176×97 | 第一張 [f03_nigorobuna.png](assets/fish/f03_nigorobuna.png)，第二張 [bass-poses.png](ref/bass-poses.png) |
 | [UI-01](#ui-01) | 復古紙張底紋 | 還沒生 | 240×270 | 不用 |
 | [UI-02](#ui-02) | 6 時段圖示 | 還沒生 | 每格 24×24 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
 | [UI-03](#ui-03) | 4 季節圖示 | 還沒生 | 每格 20×20 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |

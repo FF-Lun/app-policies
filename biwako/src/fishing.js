@@ -2,22 +2,22 @@
 // 狀態：idle → charge → cast → wait → bite → fight → land → card
 // 等魚時按住可以收線，收到岸邊走 lift 回 idle。魚跑掉會回到 wait，只有斷線走 fail
 // 距離標尺（Gemini 照 LAKE-SP 構圖量的）：棧道邊是 0 公尺，HORIZON 是無限遠。換底圖構圖時要重量
+import { RODS } from '../data/rods.js';
 export const HORIZON = 82.5, EDGE = 242, DEPTH = 14;
 export const rowOf = d => HORIZON + (EDGE - HORIZON) * DEPTH / (d + DEPTH);   // 離岸幾公尺 → 畫面高度
 export const depth = y => DEPTH * ((EDGE - HORIZON) / (y - HORIZON) - 1);            // 反過來
-const reach = [5, 15];                          // 這把竿子最近、最遠拋幾公尺（入門竿；之後路亞竿 15–40、遠投竿 40–75）
 export const P = {
-  nearY: rowOf(reach[0]), farY: rowOf(reach[1]), minX: 60, maxX: 420,   // 可以拋到的水面
-  footY: rowOf(3), runY: rowOf(20), landY: EDGE + 5,             // 收到離岸 3 公尺就離水；上鉤的魚最遠能衝到 20 公尺；上鉤的魚一路拉到棧道邊緣底下（landY），從棧道後面提上來
+  nearY: 0, farY: 0, runY: 0, swing: null, flyTime: null, gear: 0, haul: 1,      // 跟著竿子換（data/rods.js），由 equip 填
+  minX: 60, maxX: 420,                          // 左右可以拋到的水面
+  footY: rowOf(3), landY: EDGE + 5,             // 收到離岸 3 公尺就離水；上鉤的魚一路拉到棧道邊緣底下（landY），從棧道後面提上來
   chargeTime: 2.0,                              // 蓄力從近到遠要幾秒（到頂會往回走）
-  swing: [0.2, 0.38], flyTime: [0.6, 1.25],      // 先甩竿，浮標再飛出去；最近、最遠各要幾秒
   footX: 238, tapPull: 0.6,                     // 竿尖正下方的水面；點一下收幾秒的線
   biteWindow: 2.4, perfect: 0.8,                // 提竿時限；前 0.8 秒算提得正好
   waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
   nibbleGap: [1.1, 2.3],                        // 每次試探隔幾秒
   reel: 0.068, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
   dragSpeed: 18,                                // 等魚時左右帶的速度（近處；越遠看起來越慢）
-  grip: 0.1, gear: 2, turns: 1.6,               // 搖把兩個握把相距幾公尺；齒輪比；平常每秒轉幾圈
+  grip: 0.1, turns: 1.6,                        // 搖把兩個握把相距幾公尺；平常每秒轉幾圈
   slackTime: 3.5, breakTime: 1.0,               // 太鬆、滿格各能撐幾秒
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -26,32 +26,47 @@ export const persp = y => clamp((y - HORIZON) / (rowOf(5) - HORIZON), 0.1, 1.15)
 export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 // 魚影在畫面上的長度
 
 // 線長模型：畫面高度換算成離岸幾公尺（照距離標尺），收線一圈＝兩個握把的間距 × 3.14 × 齒輪比
-export const TURN = Math.PI * P.grip * P.gear;                                     // 一圈收回幾公尺
+export let TURN = 0;                            // 一圈收回幾公尺
 export const wide = d => 894 / (d + DEPTH);      // 離岸 d 公尺的地方，橫向 1 公尺是幾個像素
 export function metres(x, y) { const z = depth(y); return Math.hypot(z, (x - P.footX) / wide(z), 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
+
+// 上鉤的魚離岸多遠（dist 0～1）→ 畫面高度。入門竿照畫面高度平均分；遠的竿子照公尺分，不然在遠處收一下就是好幾十公尺
+let rod = RODS[0];
+export const lineRow = k => { k = clamp(k, 0, 1); return rod.water ? rowOf(3 + (rod.room - 3) * k ** 1.5) : lerp(P.footY, P.runY, k); };
+const lineDist = y => clamp(rod.water ? (Math.max(0, depth(y) - 3) / (rod.room - 3)) ** (2 / 3) : (P.footY - y) / (P.footY - P.runY), 0, 1);
 
 export const heavy = f => { const k = clamp((f.cm - 22) / 28, 0, 1); return k * k * (3 - 2 * k); };  // 多重：0 一下就拔出水面，1 要慢慢拖上來
 export const loadTime = f => 0.26 + heavy(f) * 1.1;                                // 竿子被壓彎、魚還在水面的時間
 
 export class Fishing {
   constructor(fishes, rnd = Math.random) {
-    this.fishes = fishes; this.rnd = rnd; this.events = [];
+    this.fishes = fishes; this.rnd = rnd; this.events = []; this.school = []; this.equip(RODS[0]);
     this.state = 'idle'; this.t = 0; this.held = false;
     this.aimX = 190; this.power = 0; this.target = { x: 190, y: P.nearY };
-    this.bob = null; this.school = []; this.hint = '';
+    this.bob = null; this.hint = '';
     for (let i = 0; i < 6; i++) this.spawn(true);
   }
+  // 換竿：只有還沒拋的時候可以換。遠的竿子在它拋得到的地方另外有一群魚，岸邊的魚還在
+  equip(r) {
+    if (this.state && this.state !== 'idle') return false;
+    rod = this.rod = r; Object.assign(P, { nearY: rowOf(r.reach[0]), farY: rowOf(r.reach[1]), runY: rowOf(r.room), swing: r.swing, flyTime: r.flyTime, gear: r.gear, haul: r.haul });
+    TURN = Math.PI * P.grip * P.gear; this.school = this.school.filter(f => !f.off); this.target = { x: this.aimX, y: P.nearY }; if (this.state) this.stock(true);
+    return true;
+  }
+  stock(anywhere) { if (rod.water) while (this.school.filter(f => f.off).length < 5) this.spawn(anywhere, true); }
+
   range([a, b]) { return lerp(a, b, this.rnd()); }
   emit(name, data) { this.events.push({ name, ...data }); }
   go(state) { this.state = state; this.t = 0; }
 
-  spawn(anywhere) {
+  spawn(anywhere, off = false) {
     const any = () => this.fishes[Math.floor(this.rnd() * this.fishes.length)];
     let kind = anywhere && this.school.length < this.fishes.length ? this.fishes[this.school.length] : any();
     if (!anywhere && kind.rare && this.rnd() > kind.rare * this.fishes.length) kind = this.fishes[0];
     const bell = (this.rnd() + this.rnd() + this.rnd()) / 3, dir = this.rnd() < 0.5 ? 1 : -1;
-    this.school.push({ face: dir, kind, cm: Math.round(lerp(...kind.cm, bell) * 10) / 10, dir, speed: this.range([2.5, 6]),
-      x: anywhere ? this.range([70, 410]) : dir > 0 ? -25 : 505, y: this.range(kind.y), ph: this.rnd() * 9, fear: 0 });
+    const y = off ? rowOf(this.range(rod.water)) : this.range(kind.y);
+    this.school.push({ off, top: off ? rowOf(rod.water[1] + 4) : 150, face: dir, kind, cm: Math.round(lerp(...kind.cm, bell) * 10) / 10, dir, speed: this.range([2.5, 6]),
+      x: anywhere ? this.range([70, 410]) : dir > 0 ? -25 : 505, y, ph: this.rnd() * 9, fear: 0 });
   }
 
   // 玩家輸入 ------------------------------------------------
@@ -105,7 +120,7 @@ export class Fishing {
     if (b.v > 2 && (this.wake = (this.wake || 0) - dt) < 0) { this.wake = 0.7; this.emit('wake', { x: b.x, y: b.y }); }
   }
   next() { if (this.state === 'card') this.reset(); }
-  reset() { this.go('idle'); this.bob = null; this.fish = null; this.held = false; while (this.school.length < 6) this.spawn(false); }
+  reset() { this.go('idle'); this.bob = null; this.fish = null; this.held = false; while (this.school.filter(f => !f.off).length < 6) this.spawn(false); }
 
   // 魚跑了但浮標還在水上，接著等
   lose(why, at) {
@@ -123,7 +138,7 @@ export class Fishing {
     const f = this.fish; this.school.splice(this.school.indexOf(f), 1);
     const size = (f.cm - f.kind.cm[0]) / (f.kind.cm[1] - f.kind.cm[0]);
     this.why = null; this.fight = { str: f.kind.power * lerp(0.9, 1.2, size), max: f.kind.stamina * lerp(0.85, 1.25, size), st: perfect ? 0.75 : 1,
-      tension: 0.35, dist: clamp((P.footY - this.bob.y) / (P.footY - P.runY), 0.2, 1) * 0.85 + 0.15,
+      tension: 0.35, dist: Math.max(0.2, lineDist(this.bob.y)) * 0.85 + 0.15,
       run: false, left: 1.8, slack: 0, over: 0, vx: this.rnd() < 0.5 ? -1 : 1 };
     this.go('fight'); this.emit('hook', { perfect });
   }
@@ -144,12 +159,12 @@ export class Fishing {
       f.fear = Math.max(0, f.fear - dt); f.ph += dt;
       this.turn(f, f.dir, f.fear > 0 ? 8 : 2, dt);
       f.x += f.face * f.speed * (0.3 + persp(f.y)) * (f.fear > 0 ? 8 : 1) * dt;
-      f.y = clamp(f.y + Math.sin(f.ph * 0.6) * 3 * dt, 150, 216);
+      f.y = clamp(f.y + Math.sin(f.ph * 0.6) * 3 * persp(f.y) * dt, f.top, 216);
       if (f.x < -30 || f.x > 510) { f.gone = true; }
       else if (f.fear === 0 && ((f.x < 50 && f.dir < 0) || (f.x > 430 && f.dir > 0))) f.dir *= -1;
     }
     this.school = this.school.filter(f => !f.gone);
-    while (this.school.length < 5) this.spawn(false);
+    while (this.school.filter(f => !f.off).length < 5) this.spawn(false); this.stock(false);
   }
 
   do_charge(dt) {
@@ -219,7 +234,7 @@ export class Fishing {
     k.tension = clamp(k.tension, 0, 1);
     // 距離：喘息時收得快；魚用力時按住只能僵持，一點線都收不回來，放開會被拉走
     k.dist += (this.held ? run ? 0 
-      : -P.reel * lerp(1.35, 1, k.st) * lerp(1.35, 0.55, clamp(k.dist, 0, 1)) * (1.2 - 0.4 * k.tension) : run ? P.runOut * k.str : 0) * dt;
+      : -P.reel * P.haul * lerp(1.35, 1, k.st) * lerp(1.35, 0.55, clamp(k.dist, 0, 1)) * (1.2 - 0.4 * k.tension) : run ? P.runOut * k.str : 0) * dt;
     k.dist = clamp(k.dist, 0, 1.15);
     k.st = Math.max(0, k.st - (0.02 + 0.085 * k.tension) / k.max * dt);
     k.slack = k.tension < 0.04 ? k.slack + dt : 0;
@@ -230,7 +245,7 @@ export class Fishing {
     if (run && Math.abs(off) > room && k.vx * off > 0) k.vx = -k.vx;                       // 衝到底了就回頭
     this.turn(f, run ? Math.sign(k.vx) : 0, run ? 7 : 5, dt); if (!run) f.dir = f.x < 240 ? 1 : -1;      // 沒力時正面朝著我們被拉過來
     f.x = clamp(f.x + (run ? f.face * Math.abs(k.vx) * 30 * k.str : k.vx * 4) * (0.3 + 0.7 * persp(f.y)) * dt + (this.held && !run ? (225 - f.x) * 0.25 * dt : 0), 90, 400);
-    f.y += (lerp(P.footY, P.runY, clamp(k.dist, 0, 1)) + (P.landY - P.footY) * clamp(1 - k.dist / 0.35, 0, 1) ** 2 - f.y) * Math.min(1, 2.5 * dt);
+    f.y += (lineRow(k.dist) + (P.landY - P.footY) * clamp(1 - k.dist / 0.35, 0, 1) ** 2 - f.y) * Math.min(1, 2.5 * dt);
     if (Math.abs(f.x - 90) < 1 || Math.abs(f.x - 400) < 1) k.vx *= -1;
     if (Math.abs(off) > room && (!run || f.face * out < 0)) f.x -= out * Math.min(Math.abs(off) - room, 60 * dt);
     if (k.over > P.breakTime) return this.fail('break');
