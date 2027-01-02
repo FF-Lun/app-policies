@@ -85,7 +85,7 @@ function handle(e) {
   else if (e.name === 'land') { sfx.lift(); ring(e.x, e.y, 2); leapt = false; thrash = 0.25; }
   else if (e.name === 'fail') { (e.why === 'break' ? sfx.snap : sfx.miss)(); if (e.why === 'break') { tip.vy -= 200; arm.v += 0.8; } }
   else if (e.name === 'card') showCard();
-  else if (e.name === 'cast') { sfx.cast(); rel = null; }
+  else if (e.name === 'cast') { sfx.cast(g.fly); rel = null; }
 }
 function pop(s) { const p = $('pop'); p.textContent = s; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
 function showCard() {
@@ -175,7 +175,7 @@ const size = y => Math.max(0.2, persp(y) ** 1.25);   // 浮標越遠越小，最
 function lineEnd() {
   if (g.state === 'cast') {
     if (!rel) return trail();                     // 還在甩：浮標跟在竿尖後面
-    const t = clamp((g.t - P.swing) / P.flyTime, 0, 1);
+    const t = clamp((g.t - P.swing) / g.fly, 0, 1);
     const s = 1 - (1 - t) ** 1.9, far = 1 - persp(g.from.y);   // 一開始最快，越飛越慢；高度照重力走，最後直直掉進水裡
     return { x: lerp(rel.x, g.from.x, s), y: lerp(rel.y, g.from.y, t * t * 0.75 + t * 0.25) - 4 * t * (1 - t) * lerp(50, 84, far), fly: s };
   }

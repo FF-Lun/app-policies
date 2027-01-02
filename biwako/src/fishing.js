@@ -4,7 +4,7 @@
 export const P = {
   nearY: 208, farY: 108, minX: 60, maxX: 420,   // 可以拋到的水面
   chargeTime: 2.0,                              // 蓄力從近到遠要幾秒（到頂會往回走）
-  swing: 0.12, flyTime: 0.85,                   // 先甩竿，甩到前面浮標才飛出去
+  swing: 0.12, flyTime: [0.6, 1.25],             // 先甩竿，浮標再飛出去；最近、最遠各飛幾秒
   footX: 238, tapPull: 0.6,                     // 竿尖正下方的水面；點一下收幾秒的線
   biteWindow: 2.4, perfect: 0.8,                // 提竿時限；前 0.8 秒算提得正好
   waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
@@ -140,8 +140,9 @@ export class Fishing {
     this.target = { x: this.aimX, y: lerp(P.nearY, P.farY, this.power) };
   }
 
+  get fly() { return lerp(...P.flyTime, clamp((P.nearY - this.target.y) / (P.nearY - P.farY), 0, 1)); }   // 越遠飛越久
   do_cast() {
-    if (this.t < P.swing + P.flyTime) return;
+    if (this.t < P.swing + this.fly) return;
     this.bob = { ...this.target, dip: 0, v: 0 }; this.lead = null; this.pull = 0; this.spin = 0; this.go('wait'); this.emit('splash', { ...this.bob, big: false });
     let best = null, bd = 95;
     for (const f of this.school) {
