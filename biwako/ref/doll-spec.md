@@ -5,7 +5,7 @@
 ## 做法
 
 1. **一張圖畫四個人**，排成 2×2 四格。同一件衣服四個人各穿一次，所以每件只要生一張圖。
-2. **素體 DOLL-00** 已完成：四人光頭、灰色短袖、戴手套。
+2. **素體 DOLL-00** 已完成：四人光頭、灰色背心、戴手套，一手垂下、一手叉腰。
 3. 其他每一張都**重新附上整理好的素體 [doll-base.png](doll-base.png)** 去改，只換一樣東西，身體完全不動。
 4. 遊戲比對素體和新圖，把不一樣的部分取下來，就是可以換的零件。所以對位比畫得漂亮更重要。
 
@@ -15,7 +15,7 @@
 |---|---|
 | 大小 | 1920×1536，5:4，像素格大小和素體一樣 |
 | 四格 | 左上成年男、右上成年女、左下少年、右下少女，每格 960×768，不畫分隔線 |
-| 位置 | 每人在自己的格子裡左右置中，頭頂留空給帽子，身體在格子底邊切齊 |
+| 位置 | 每人在自己的格子裡左右置中，成人頭頂離格子上緣 135 px，青少年 175 px，身體在格子底邊切齊 |
 | 背景 | 純洋紅色 #FF00FF，沒有影子和邊框 |
 | 新加的東西 | 不能用洋紅、粉紅和紫色，才分得開背景 |
 | 袖子 | 只能是短袖、無袖，或長袖捲到手肘，前臂一定要露出來 |
@@ -96,10 +96,10 @@
 Create a base sheet for a dress-up (paper doll) portrait system. Output a 1920x1536 image (5:4) divided into four equal cells of 960x768, two columns and two rows, without any dividing lines.
 Top left: an adult man of about 30. Top right: an adult woman of about 30. Bottom left: a teenage boy of about 15. Bottom right: a teenage girl of about 15. The teenagers are slightly smaller, with narrower shoulders and younger faces. Four original people, not based on any real person or existing game character.
 Each person is shown from the top of the head to the hips, in the same three-quarter view turned slightly toward the left, with the same calm pose, closed mouth and eyes open. All four are completely bald with smooth heads, like mannequins, because hair is added later.
-Clothes: everyone wears the same plain light-grey short-sleeved crew-neck T-shirt and plain dark-grey trousers. No pattern, no accessories.
-Arms and gloves: the elbows are bent and held slightly away from the body, with an empty gap between each arm and the torso. Both hands rest in front of the waist, side by side and not touching, fully visible. The forearms are bare. Both hands wear the same fingerless gloves as in the attached image: dark olive-brown leather with a short strap cuff at the wrist. Use the attached image only for the glove and the skin color; do not draw the fishing rod or the reel.
+Clothes: everyone wears a plain light-grey tank top and plain dark-grey trousers. The two adults' tank tops are cropped above the waist; the two teenagers' tank tops have normal length and cover the waist. No pattern, no accessories.
+Arms and gloves: the arm on the left side of the cell hangs down relaxed beside the body; the other arm is bent with the hand resting on the hip. There is an empty gap between each arm and the torso. The arms are bare. Both hands wear the same fingerless gloves as in the attached image: dark olive-brown leather with a short strap cuff at the wrist. Use the attached image only for the glove and the skin color; do not draw the fishing rod or the reel.
 Skin: all four have the same light peach skin as the hand in the attached image (the game changes the skin color later).
-Position in every cell: centered horizontally, the top of the head is about 120 px below the top of the cell for the adults and about 170 px for the teenagers, the body is cut off straight at the bottom edge of the cell. Heads, arms and hands stay completely inside their own cell.
+Position in every cell: centered horizontally, the top of the head is 135 px below the top of the cell for the adults and 175 px for the teenagers, the body is cut off straight at the bottom edge of the cell. Heads, arms and hands stay completely inside their own cell.
 Lighting: soft neutral daylight from the upper left.
 Background: one flat solid magenta (#FF00FF) everywhere, no shadow, no frame.
 Style: detailed portrait art from a late-1990s Japanese historical strategy PC game: realistic proportions, dignified and calm, rich dithered shading on cloth and skin, limited palette, crisp square pixels with hard edges, 1-pixel dark outlines. 480x384 native resolution scaled 4x, every pixel a 4x4 block. No chibi or big-eyed anime look, no blur, no smooth gradients, no photorealism, no text, no watermark.
@@ -172,7 +172,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a plaid flannel shirt, buttoned, with the long sleeves neatly rolled up to the elbows.
-It has natural folds and covers the grey T-shirt completely. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+It has natural folds and covers the grey tank top and the bare waist completely, ending just below the waistband. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -188,7 +188,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a sleeveless khaki fishing vest with many small pockets and a metal ring.
-Worn open at the front over the grey T-shirt, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+Worn open at the front over the grey tank top, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -336,7 +336,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a short-sleeved cotton T-shirt with wide horizontal stripes.
-It has natural folds and covers the grey T-shirt completely. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+It has natural folds and covers the grey tank top and the bare waist completely, ending just below the waistband. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -352,7 +352,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a thick cable-knit wool sweater with a round collar, the long sleeves pushed up to the elbows.
-It has natural folds and covers the grey T-shirt completely. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+It has natural folds and covers the grey tank top and the bare waist completely, ending just below the waistband. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -368,7 +368,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a traditional Japanese jinbei summer top with wide short sleeves, tied at the side.
-It has natural folds and covers the grey T-shirt completely. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+It has natural folds and covers the grey tank top and the bare waist completely, ending just below the waistband. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -384,7 +384,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a sleeveless puffy quilted down vest with a high collar.
-Worn open at the front over the grey T-shirt, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+Worn open at the front over the grey tank top, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -400,7 +400,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a hooded raincoat with the hood down and the sleeves rolled up to the elbows.
-Worn open at the front over the grey T-shirt, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+Worn open at the front over the grey tank top, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -416,7 +416,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: a traditional Japanese haori jacket with a small plain round dot on the chest, its wide sleeves tied back above the elbows with a cord.
-Worn open at the front over the grey T-shirt, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
+Worn open at the front over the grey tank top, which stays visible in the middle. The forearms stay bare, and the gloves and hands stay in front of the clothes, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
@@ -432,7 +432,7 @@ Style: detailed portrait art from a late-1990s Japanese historical strategy PC g
 
 ```text
 Edit the attached 1920x1536 image (four bald base characters in a 2x2 grid on a magenta background). Add only this one thing, the same design on all four people, fitted to each body: chest-high fishing waders with shoulder straps.
-They cover the lower half of the T-shirt and the grey trousers. The gloves and hands stay in front of the waders, unchanged.
+They cover the lower half of the tank top, the waist and the grey trousers. The gloves and hands stay in front of the waders, unchanged.
 Everything else stays exactly the same, pixel for pixel: the four people, their skin, pose, arms, gloves, hands, the grey clothes where they are not covered, size, position and the flat magenta (#FF00FF) background. Do not move, resize or redraw the bodies. The result must line up with the original when the two are overlaid, because the game compares both images and cuts out only what was added.
 Use plain mid-tone colors and no magenta, pink or purple in the new item, because the game changes its color later. No other new items.
 Lighting: soft neutral daylight from the upper left.
