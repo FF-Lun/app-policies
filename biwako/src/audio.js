@@ -1,5 +1,8 @@
 // 全部用 Web Audio 合成，沒有音檔。水聲的做法：柔的濾波噪音當水花，加上很多小氣泡（頻率往上滑的短正弦音）
-let ac = null, dry = null, wet = null, noise = null, timer = 0, next = {};
+import { voices } from './wild.js';
+import { SOUNDS } from '../data/sounds.js';
+
+let ac = null, dry = null, wet = null, noise = null, timer = 0, next = {}, place = ['spring', 'day'], stage = null;      // place 現在的季節和時段；stage 這個場景自己的音軌和下一聲的時間
 export const sound = { on: true };
 try { sound.on = localStorage.getItem('biwako.sound') !== '0'; } catch {}
 const R = (a, b) => a + Math.random() * (b - a);
@@ -15,7 +18,7 @@ export function build(ctx) {
   const ir = ac.createBuffer(2, n * 2, n);       // 湖面空曠的回音
   for (let c = 0; c < 2; c++) { d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = l * Math.exp(-i / n * 2.6); } }
   const rv = ac.createConvolver(); rv.buffer = ir; wet = ac.createGain(); wet.gain.value = 0.55; wet.connect(rv); rv.connect(out);
-  bed(); next = { lap: ac.currentTime + 0.5, drip: ac.currentTime + 2, bird: ac.currentTime + 4 };
+  bed(); next = { lap: ac.currentTime + 0.5, drip: ac.currentTime + 2 }; stage = null; enter();
 }
 export function unlock() {
   if (!sound.on) return;
@@ -64,23 +67,21 @@ function bed() {
     o.connect(m).connect(g.gain); s.connect(q).connect(g).connect(dry); s.start(0, R(0, 2)); o.start();
   }
 }
-function whistle(t, pts, vol) {                 // 鳥叫：一條會滑動的哨音，只走回音聽起來比較遠
-  const o = ac.createOscillator(), g = ac.createGain(), near = ac.createGain(), end = t + pts[pts.length - 1][0]; near.gain.value = 0.3;
-  g.gain.setValueAtTime(0.0001, t);
-  pts.forEach(([at, f, v], i) => { i ? o.frequency.exponentialRampToValueAtTime(f, t + at) : o.frequency.setValueAtTime(f, t); g.gain.linearRampToValueAtTime(Math.max(0.0001, v * vol), t + at + (i ? 0 : 0.01)); });
-  o.connect(g); g.connect(wet); g.connect(near).connect(dry); o.start(t); o.stop(end + 0.05);
+// 換季節或時段：舊的蟲鳴鳥叫慢慢淡掉，新的慢慢進來
+function enter() {
+  const t = ac.currentTime, old = stage, k = { ac, noise, dry: ac.createGain(), wet: ac.createGain() };
+  for (const [g, to] of [[k.dry, dry], [k.wet, wet]]) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (old ? 3 : 1)); g.connect(to); }
+  if (old) { for (const g of [old.k.dry, old.k.wet]) g.gain.setTargetAtTime(0, t, 0.7); setTimeout(() => { old.k.dry.disconnect(); old.k.wet.disconnect(); }, 6000); }
+  stage = { k, calls: SOUNDS[place[0]][place[1]].map(([who, lo, hi, vol, first]) => ({ who, lo, hi, vol, at: t + first + R(0, first * 0.6) })) };
 }
-const birds = [
-  t => whistle(t, [[0, 1500, 0], [0.35, 1510, 0.5], [0.95, 1520, 1], [1.02, 1520, 0], [1.1, 2300, 0], [1.16, 3300, 1], [1.24, 2500, 0.3], [1.34, 3000, 0.9], [1.5, 1900, 0.8], [1.62, 1750, 0]], 0.07),   // 黃鶯
-  t => { for (let i = 0, n = 3 + Math.floor(R(0, 3)); i < n; i++) whistle(t + i * R(0.2, 0.26), [[0, 3900, 0], [0.03, 4700, 1], [0.1, 3500, 0]], 0.035); },   // 小鳥短叫
-];
+export function scene(season, time) { if (place[0] === season && place[1] === time) return; place = [season, time]; if (ac) enter(); }
 export function nature(until) {
   while (next.lap < until) {                     // 湖水輕拍棧道
     const t = next.lap; water(t, { vol: R(0.05, 0.1), from: R(500, 800), to: 220, rise: R(0.35, 0.7), len: R(0.9, 1.6), far: 0.2 });
     if (Math.random() < 0.7) bubbles(t + 0.4, 1 + Math.floor(R(0, 4)), 0.9, 260, 700, 0.035); next.lap += R(1.8, 4.2);
   }
   while (next.drip < until) { bubble(next.drip, R(500, 1100), R(0.01, 0.03), 0.06, 1); next.drip += R(3, 9); }
-  while (next.bird < until) { birds[Math.random() < 0.45 ? 0 : 1](next.bird); next.bird += R(8, 20); }
+  for (const c of stage.calls) while (c.at < until) { voices[c.who](stage.k, c.at, c.vol); c.at += R(c.lo, c.hi); }
 }
 
 const at = fn => (...x) => { if (ready()) fn(ac.currentTime + 0.01, ...x); };

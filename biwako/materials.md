@@ -5,7 +5,7 @@ title: 琵琶湖釣魚材料清單
 
 # 琵琶湖釣魚：材料清單
 
-共 52 張圖，**已收到 14 張**，其餘 38 張還沒生。其餘等要做到那個場景或季節時再生。
+共 52 張圖，**已收到 17 張**，其餘 35 張還沒生。其餘等要做到那個場景或季節時再生。
 
 第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`、`F-06P`、`F-01P`、`F-03P`
 
@@ -14,7 +14,7 @@ title: 琵琶湖釣魚材料清單
 1. 使用者會說編號，例如「生 F-01」。請找到該編號，**完整照著那一格的英文提示詞**生一張圖，不要自己改寫或合併。
 2. 該編號的「附圖」不是「不用」時，先請使用者把那張圖上傳到對話，再開始生。不要只憑網址猜圖的內容。
 3. 一張圖只放一個編號的內容，圖上不要有編號、文字或浮水印。
-4. 物件要透明背景的 PNG。「魚的動作」例外，用純白底。場景底圖是 16:9 橫式。
+4. 物件要透明背景的 PNG。「魚的動作」例外，用純白底。場景底圖是 16:9 橫式，夏、秋、冬的湖景例外，是含腳邊湖底的 5:4。
 5. 檔名用「編號_檔名」，檔名照「存成」那一行，例如 `F-02_f02_ayu.png`。全部放同一層，不用分資料夾。
 6. 場景（`LAKE-`、`CAMP-`）和帳篷點燈版要一張一張生；其他編號可以一次生幾張，但每張仍是獨立的圖。
 
@@ -38,9 +38,9 @@ title: 琵琶湖釣魚材料清單
 | 編號 | 名稱 | 狀態 | 尺寸 | 附圖 |
 |---|---|---|---|---|
 | [LAKE-SP](#lake-sp) | 湖邊・春 | 已收到 | 480×270 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
-| [LAKE-SU](#lake-su) | 湖邊・夏 | 還沒生 | 480×270 | 完成的 LAKE-SP |
-| [LAKE-AU](#lake-au) | 湖邊・秋 | 還沒生 | 480×270 | 完成的 LAKE-SP，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色） |
-| [LAKE-WI](#lake-wi) | 湖邊・冬 | 還沒生 | 480×270 | 完成的 LAKE-SP，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
+| [LAKE-SU](#lake-su) | 湖邊・夏 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png) |
+| [LAKE-AU](#lake-au) | 湖邊・秋 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色） |
+| [LAKE-WI](#lake-wi) | 湖邊・冬 | 已收到 | 480×384 | [lake-season-base.png](ref/lake-season-base.png)，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
 | [CAMP-AU](#camp-au) | 營地・秋 | 還沒生 | 480×270 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png) |
 | [CAMP-SP](#camp-sp) | 營地・春 | 還沒生 | 480×270 | 完成的 CAMP-AU |
 | [CAMP-SU](#camp-su) | 營地・夏 | 還沒生 | 480×270 | 完成的 CAMP-AU |
@@ -115,54 +115,59 @@ Aspect ratio 16:9 landscape.
 
 ### LAKE-SU 湖邊・夏
 
-- 附圖：完成的 LAKE-SP
+- 附圖：[lake-season-base.png](ref/lake-season-base.png)。規格見 [lake-seasons-spec.md](ref/lake-seasons-spec.md)
 - 備註：深綠樹
 - 存成：`assets/scene/lake_summer.png`
 
 ```text
-Edit the attached image (the finished spring lake picture) to change only the season.
-Keep the camera, composition, mountain outline, torii gate, shoreline, horizon line, rocks and wooden dock in exactly the same positions and sizes.
-Summer: every cherry tree becomes a full deep-green leafy tree of the same size, tall lush green reeds on the left shore, greener mountains, clear blue-green water.
-Lighting: neutral mid-morning daylight. The sky is a plain pale blue with no sun, no moon, no stars and no clouds. No sunset colors and no bright sun glare on the water (the game tints the picture for dawn, dusk and night).
-Do not add a fishing rod, line, float, ripple rings, fish, icons, bars, people, or falling particles.
-Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
-Aspect ratio 16:9 landscape.
+Edit the attached 1920x1536 pixel-art image (the finished spring lake) to change only the season to summer. Output a full-bleed 5:4 image at the same size.
+Keep the camera and composition locked: the horizon line stays 330 px from the top, and the mountain outline, torii gate, both shorelines, the position and size of every tree, and the large stones all stay exactly where they are. The picture must line up with the original when the two are overlaid.
+Summer: every cherry tree becomes a full deep-green leafy tree of the same size, the reeds on the left shore are tall and lush green, the mountains are greener, and the water is clear blue-green.
+The reflections in the water match the new trees and mountains.
+Lower part (from about 800 px down to the bottom edge, the clear shallows at the viewer's feet): keep the same pebbles, sand and perspective. Add a few more green water plants at the left and right sides. Keep the center calm, medium-dark and low in contrast, because a dark fish and a thin white fishing line will be drawn on top of it.
+Lighting: neutral mid-morning daylight. The sky is a plain pale blue with no sun, no moon, no stars and no clouds. No sunset colors and no sun glare on the water (the game tints the picture for dawn, dusk and night).
+Do not draw: a dock, wooden planks, posts, their shadows or reflections, fish, people, hands, a fishing rod, line, float, ripple rings, boats, icons, bars, or anything falling through the air.
+Style: the same hand-painted retro 16-bit pixel art as the attached image, 480x384 native resolution scaled 4x, crisp 4x4 pixel blocks. No blur, no smooth gradients, no photorealism, no text, no watermark, no border.
 ```
 
 <a id="lake-au"></a>
 
 ### LAKE-AU 湖邊・秋
 
-- 附圖：完成的 LAKE-SP，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色）
+- 附圖：[lake-season-base.png](ref/lake-season-base.png)，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色）。規格見 [lake-seasons-spec.md](ref/lake-seasons-spec.md)
 - 備註：楓紅
 - 存成：`assets/scene/lake_autumn.png`
 
 ```text
-Edit the attached image (the finished spring lake picture) to change only the season.
-Keep the camera, composition, mountain outline, torii gate, shoreline, horizon line, rocks and wooden dock in exactly the same positions and sizes.
-Autumn: the trees turn red, orange and golden yellow, the reeds turn straw-colored, the mountains become brownish purple, and a few fallen leaves lie on the dock. The second attached image shows the tree colors; ignore its sunset light, rod, float, fish and icons.
-Lighting: neutral mid-morning daylight. The sky is a plain pale blue with no sun, no moon, no stars and no clouds. No sunset colors and no bright sun glare on the water (the game tints the picture for dawn, dusk and night).
-Do not add a fishing rod, line, float, ripple rings, fish, icons, bars, people, or falling particles.
-Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
-Aspect ratio 16:9 landscape.
+Edit the attached 1920x1536 pixel-art image (the finished spring lake) to change only the season to autumn. Output a full-bleed 5:4 image at the same size.
+Keep the camera and composition locked: the horizon line stays 330 px from the top, and the mountain outline, torii gate, both shorelines, the position and size of every tree, and the large stones all stay exactly where they are. The picture must line up with the original when the two are overlaid.
+Autumn: the trees turn red, orange and golden yellow, the reeds turn straw-colored, and the mountains become brownish purple.
+The reflections in the water match the new trees and mountains.
+Lower part (from about 800 px down to the bottom edge, the clear shallows at the viewer's feet): keep the same pebbles, sand and perspective. A few red and yellow fallen leaves rest on the lake bed or float near the left and right edges, none in the center. Keep the center calm, medium-dark and low in contrast, because a dark fish and a thin white fishing line will be drawn on top of it.
+Lighting: neutral mid-morning daylight. The sky is a plain pale blue with no sun, no moon, no stars and no clouds. No sunset colors and no sun glare on the water (the game tints the picture for dawn, dusk and night).
+The second attached image shows the tree colors only. Ignore its sunset light, dock, rod, float, fish and icons.
+Do not draw: a dock, wooden planks, posts, their shadows or reflections, fish, people, hands, a fishing rod, line, float, ripple rings, boats, icons, bars, or anything falling through the air.
+Style: the same hand-painted retro 16-bit pixel art as the attached image, 480x384 native resolution scaled 4x, crisp 4x4 pixel blocks. No blur, no smooth gradients, no photorealism, no text, no watermark, no border.
 ```
 
 <a id="lake-wi"></a>
 
 ### LAKE-WI 湖邊・冬
 
-- 附圖：完成的 LAKE-SP，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪）
+- 附圖：[lake-season-base.png](ref/lake-season-base.png)，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪）。規格見 [lake-seasons-spec.md](ref/lake-seasons-spec.md)
 - 備註：積雪、枯樹
 - 存成：`assets/scene/lake_winter.png`
 
 ```text
-Edit the attached image (the finished spring lake picture) to change only the season.
-Keep the camera, composition, mountain outline, torii gate, shoreline, horizon line, rocks and wooden dock in exactly the same positions and sizes.
-Winter: most trees are bare branches with a little snow, the conifers and the mountains carry snow, the shoreline is white, and there is thin snow on the dock planks, dock posts and torii top. The second attached image shows how the snow should look; ignore its night colors, rod, float, fish and icons.
-Lighting: neutral mid-morning daylight. The sky is a plain pale blue with no sun, no moon, no stars and no clouds. No sunset colors and no bright sun glare on the water (the game tints the picture for dawn, dusk and night).
-Do not add a fishing rod, line, float, ripple rings, fish, icons, bars, people, or falling particles.
-Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
-Aspect ratio 16:9 landscape.
+Edit the attached 1920x1536 pixel-art image (the finished spring lake) to change only the season to winter. Output a full-bleed 5:4 image at the same size.
+Keep the camera and composition locked: the horizon line stays 330 px from the top, and the mountain outline, torii gate, both shorelines, the position and size of every tree, and the large stones all stay exactly where they are. The picture must line up with the original when the two are overlaid.
+Winter: the cherry trees are bare branches with a little snow, the conifers and the mountains carry snow, both shorelines are white, and the top of the torii gate has thin snow. The lake is not frozen.
+The reflections in the water match the new trees and mountains.
+Lower part (from about 800 px down to the bottom edge, the clear shallows at the viewer's feet): keep the same pebbles, sand and perspective. The water is a little colder and bluer, the water plants are sparse and brown, and only the stones that rise above the water have thin snow on top. Keep the center calm, medium-dark and low in contrast, because a dark fish and a thin white fishing line will be drawn on top of it.
+Lighting: neutral mid-morning daylight. The sky is a plain pale blue with no sun, no moon, no stars and no clouds. No sunset colors and no sun glare on the water (the game tints the picture for dawn, dusk and night).
+The second attached image shows how the snow looks only. Ignore its night colors, dock, rod, float, fish and icons.
+Do not draw: a dock, wooden planks, posts, their shadows or reflections, fish, people, hands, a fishing rod, line, float, ripple rings, boats, icons, bars, or anything falling through the air.
+Style: the same hand-painted retro 16-bit pixel art as the attached image, 480x384 native resolution scaled 4x, crisp 4x4 pixel blocks. No blur, no smooth gradients, no photorealism, no text, no watermark, no border.
 ```
 
 <a id="camp-au"></a>

@@ -2,7 +2,9 @@ import { Fishing, P, TURN, lineRow, metres, depth, rowOf, wide, EDGE, HORIZON as
 import { ROD, bendRod, heading, flat, deep, mix, unit, dot3 } from './rod.js';
 import { FISHES } from '../data/fishes.js';
 import { RODS } from '../data/rods.js';
-import { sfx, unlock, toggle, sound } from './audio.js';
+import { TIMES, SEASONS } from '../data/palettes.js';
+import { tinted, shade, grade, CAP } from './palette.js';
+import { sfx, unlock, toggle, sound, scene } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('view'), c = cv.getContext('2d');
@@ -13,16 +15,20 @@ const W = 480, H = 270;
 
 // 載入圖 ---------------------------------------------------
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
-const A = {};
+const A = {}, keep = k => { try { return localStorage.getItem(`biwako.${k}`); } catch { return null; } };
+let season = SEASONS.find(s => s.id === keep('season')) || SEASONS[0];
+// 一季三張圖：湖景、棧道、棧道前緣。玩到哪一季才載哪一季
+const scenes = s => Promise.all([`lake_${s.id}`, `dock_${s.dock}`, `dock_front_${s.dock}`].map(n => fetchPic(`assets/scene/${n}.png`)));
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? [r.reel.hand.img, r.reel.fore.img, ...(r.reel.rotor ? [r.reel.rotor.img, r.reel.rotor.spool] : [])] : [])]).map(n => [n, `gear/${n}`])]
+  scenes(season).then(p => { [A.lake, A.dock, A.front] = p; }),
+  ...[['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? [r.reel.hand.img, r.reel.fore.img, ...(r.reel.rotor ? [r.reel.rotor.img, r.reel.rotor.spool] : [])] : [])]).map(n => [n, `gear/${n}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
 for (const f of FISHES) for (const p of Object.values(f.look)) {   // 水中魚影：同一張圖壓成單色
   const s = document.createElement('canvas'); s.width = p.pic.width; s.height = p.pic.height;
   const x = s.getContext('2d'); x.drawImage(p.pic, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0d2c3a'; x.fillRect(0, 0, s.width, s.height);
-  p.shade = s; p.haze = haze(s); p.wide = p.pic.width / f.look.side.pic.width;   // 各姿勢同一個比例
+  p.raw = p.pic; p.shade = s; p.mist = p.haze = haze(s); p.wide = p.pic.width / f.look.side.pic.width;   // 各姿勢同一個比例
 }
 
 // 隔著水看的魚影：輪廓往四周暈開，腹部漸漸看不見。四邊多留空白，kx、ky 是連空白一起算的放大倍數
@@ -32,6 +38,16 @@ function haze(s) {
   const sum = dots.reduce((a, d) => a + d[2], 0); x.globalCompositeOperation = 'lighter'; for (const [dx, dy, w] of dots) { x.globalAlpha = w / sum; x.drawImage(s, R + dx, R + dy); }
   const g = x.createLinearGradient(0, R, 0, R + s.height); for (const [t, a] of [[0, 1], [0.38, 0.95], [0.62, 0.45], [0.85, 0.1], [1, 0.03]]) g.addColorStop(t, `rgba(0,0,0,${a})`);      // 從上面看下去，深色的背最明顯，白肚子融進水裡
   x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, q.width, q.height); return q;
+}
+
+// 時段：換的時候把湖景和所有素材重新調色，舊畫面留一張疊在上面慢慢淡掉
+const RAW = { ...A }, WHITE = [1, 1, 1]; let now = TIMES[1], sky = null, near = WHITE, foam = WHITE, old = null, melt = 0; const inks = new Map(), made = new Map();      // made：這一季算過的時段
+const wood = s => inks.get(s) || (inks.set(s, shade(s, near)), inks.get(s)), white = s => shade(s, foam), pale = a => `rgba(${foam.map(v => Math.round(v * 250))},${a})`;      // 竿子和手的顏色；釣線、水花、波紋的顏色
+function setTime(t) {
+  scene(season.id, t.id); now = t; near = t.near || WHITE; foam = t.foam || WHITE; inks.clear(); const soft = near.map(v => (v + 1) / 2), day = near === WHITE;
+  [A.lake, sky] = made.get(t) || (made.set(t, grade(RAW.lake, t)), made.get(t));
+  for (const k in RAW) if (k !== 'lake') A[k] = day ? RAW[k] : tinted(RAW[k], k === 'bob' ? soft : k === 'splash' ? foam : near);      // 浮標亮一點，晚上才找得到
+  for (const f of FISHES) for (const p of Object.values(f.look)) { p.pic = day ? p.raw : tinted(p.raw, near); p.haze = day ? p.mist : tinted(p.mist, near.map(v => v * v * 0.8)); }      // 天色暗，魚影要更深才看得到
 }
 
 // 版面：寬螢幕看全景，直式只看一部分，多出來的高度往上補天空、往下補棧道 ------
@@ -94,6 +110,21 @@ const swapRod = (r, tell) => {                  // 換竿：拋之前才能換
   try { localStorage.setItem('biwako.rod', r.id); } catch {} if (tell) pop(`${r.name}，${r.reach[0]}～${r.reach[1]} 公尺`);
 };
 $('rod').onclick = () => swapRod(RODS[(RODS.indexOf(g.rod) + 1) % RODS.length], true);
+const melting = () => {                          // 留住現在的畫面，新的畫面慢慢透出來
+  if (!calm) { old = old || document.createElement('canvas'); old.width = cv.width; old.height = cv.height; old.getContext('2d').drawImage(cv, 0, 0); melt = 1; }
+};
+const swapTime = t => {
+  melting(); setTime(t); $('time').textContent = t.name; try { localStorage.setItem('biwako.time', t.id); } catch {}
+};
+$('time').onclick = () => swapTime(TIMES[(TIMES.indexOf(now) + 1) % TIMES.length]);
+const label = () => { $('season').innerHTML = `${season.name[0]}<span>${season.name[1]}</span>`; };      // 直式只留「春」一個字，五顆按鈕才排得進一行
+const swapSeason = async s => {
+  const b = $('season'); b.disabled = true;
+  try { const p = await scenes(s); melting(); season = s; [RAW.lake, RAW.dock, RAW.front] = p; made.clear(); setTime(now); label(); try { localStorage.setItem('biwako.season', s.id); } catch {} }
+  catch { pop('圖片載入失敗，再按一次'); }
+  b.disabled = false;
+};
+$('season').onclick = () => swapSeason(SEASONS[(SEASONS.indexOf(season) + 1) % SEASONS.length]);
 const side = () => { $('hand').textContent = hd > 0 ? '右手' : '左手'; document.body.classList.toggle('left', hd < 0); };
 $('hand').onclick = () => { hd = -hd; try { localStorage.setItem('biwako.hand', hd > 0 ? 'right' : 'left'); } catch {} side(); setTip(); };
 
@@ -181,7 +212,7 @@ function ripple(img, x, y, w, h, flip, a) {    // 一排一排畫，每排跟著
 }
 function body(b, img) { const kx = img.kx || 1, ky = img.ky || 1; c.save(); c.imageSmoothingEnabled = true; c.translate(b.x, b.y); c.scale(b.d, 1); c.rotate(b.r); c.drawImage(img, -b.w * kx / 2, -b.h * ky / 2, b.w * kx, b.h * ky); c.restore(); }
 
-const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
+const petals = Array.from({ length: 46 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
 // 水面反光：撒在真實距離上（離岸 0.6～110 公尺），再用和魚、釣線同一把標尺換到畫面，所以近的疏而寬、遠的密而細
 const glints = Array.from({ length: 110 }, (_, i) => { const u = (i * 0.618034) % 1, z = 0.6 + 109 * u ** 2, px = wide(z); return { x: 240 + ((i * 0.754878) % 1 - 0.5) * 500, y: rowOf(z), p: i * 1.7, w: Math.max(1, (0.1 + 0.07 * (i % 4)) * px), h: px > 30 ? 1 : 0.67, sway: 0.09 * px }; });
 // 整支竿子跟著手轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
@@ -339,8 +370,8 @@ function moveRod(dt) {
 }
 
 // 圖的右邊在手腕被切平，手轉動時會露出來，所以順著前臂多畫一截
-const slab = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
-const edge = (x, y, dx, dy) => { c.strokeStyle = '#2c1a14'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y + dy); c.stroke(); };
+const slab = (pts, col) => { c.fillStyle = wood(col); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
+const edge = (x, y, dx, dy) => { c.strokeStyle = wood('#2c1a14'); c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y + dy); c.stroke(); };
 function stretch() {
   slab([[168, 104], [168, 144], [248, 214], [248, 166]], '#e6ae84'); slab([[168, 134], [168, 144], [248, 214], [248, 200]], '#c98468'); slab([[168, 97], [168, 105], [176, 108], [176, 102]], '#403a2e'); edge(169, 144, 80, 70); edge(169, 98, 80, 66);
 }
@@ -361,13 +392,13 @@ function spool(q) {                              // 線杯：收線時沿著軸�
   if (paid > 0.05) for (let i = 0; i < 3; i++) {
     const a = -slid + i * 2.0944, s = Math.sin(a); if (s < 0.1) continue;
     const at = (r, v) => { const k = r * Math.cos(a), h = v + 0.3 * r * s; return [(q.hub[0] / 2 + 0.824 * k - 0.566 * h) * u, (q.hub[1] / 2 - 0.566 * k - 0.824 * h) * u]; };
-    c.globalAlpha = Math.min(1, paid * 1.5) * s * 0.75; c.strokeStyle = '#fffbe6'; c.lineWidth = 4 * u; for (const [r, v0, v1] of [[33, 34, 64], [38, 0, 26]]) { c.beginPath(); c.moveTo(...at(r, v0)); c.lineTo(...at(r, v1)); c.stroke(); }
+    c.globalAlpha = Math.min(1, paid * 1.5) * s * 0.75; c.strokeStyle = white('#fffbe6'); c.lineWidth = 4 * u; for (const [r, v0, v1] of [[33, 34, 64], [38, 0, 26]]) { c.beginPath(); c.moveTo(...at(r, v0)); c.lineTo(...at(r, v1)); c.stroke(); }
   }
   c.restore();
 }
 function coils(ring, t) {                        // 拋竿：線從線杯前緣一圈圈脫出來，越靠近第一個導環圈越小，很快就收直
   const w = g.rod.reel.rotor, P = (k, v) => grip(spot([w.hub[0] + 0.824 * k - 0.566 * v, w.hub[1] - 0.566 * k - 0.824 * v])), O = P(0, 176), X = P(74, 176), D = P(0, 246), big = 1 - ease(clamp((t - 0.25) / 0.2, 0, 1)), N = 340;
-  c.fillStyle = '#f4f9fc'; for (let i = 0; i <= N; i++) {
+  c.fillStyle = white('#f4f9fc'); for (let i = 0; i <= N; i++) {
     const q = i / N, a = q * 3 * 6.2832 - t * 42, r = (1 - q) * (q < 0.04 ? 1 : big), x = Math.cos(a) * r, y = Math.sin(a) * r;
     c.globalAlpha = 0.6 + 0.3 * y; dot(lerp(O.x, ring.x, q) + (X.x - O.x) * x + (D.x - O.x) * y, lerp(O.y, ring.y, q) + (X.y - O.y) * x + (D.y - O.y) * y, 0.67);
   }
@@ -402,23 +433,32 @@ function camera(dt) {
   V.cx += (clamp(want - V.w / 2, 0, W - V.w) - V.cx) * (1 - Math.exp(-(g.state === 'cast' ? 4.5 : 2) * dt));
 }
 
+function halo(x, y, r, a, flat) {                // 一團柔和的光
+  c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, flat); const q = c.createRadialGradient(0, 0, 0, 0, 0, r); for (const [t, k] of [[0, 1], [0.25, 0.5], [0.6, 0.14], [1, 0]]) q.addColorStop(t, `rgba(150,255,120,${a * k})`);
+  c.fillStyle = q; c.fillRect(-r, -r, r * 2, r * 2); c.restore();
+}
+
 function draw() {
   c.setTransform(K, 0, 0, K, 0, 0);
   const ox = -Math.round(V.cx), oy = V.oy;
-  if (oy > 0) c.drawImage(A.lake, 0, 0, W, 1, ox, 0, W, oy);                                // 天空往上補
+  if (oy > 0) if (sky) c.drawImage(sky, 0, Math.max(0, CAP - oy), W, Math.min(CAP, oy), ox, 0, W, oy); else c.drawImage(A.lake, 0, 0, W, 1, ox, 0, W, oy);                                // 天空往上補
   c.translate(ox, oy);
   c.drawImage(A.lake, 0, 0);
   // 水面晃動：逐列左右移 1～2 像素
   if (!calm) for (let y = Math.ceil(FARLINE) + 11; y < Math.min(A.lake.height, V.h - oy); y += 2) {      // 波紋也照距離排：近的一道道寬而慢，遠的細而密
     const near = (y - FARLINE) / 140, d = Math.round(Math.sin(14 * Math.log(y - FARLINE) + T * 0.9) * lerp(0.6, 2, near)); if (d) c.drawImage(A.lake, 0, y, W, 2, d, y, W, 2);
   }
-  for (const s of glints) { const a = Math.sin(T * 1.4 + s.p); if (a > 0.35) { c.fillStyle = `rgba(255,255,255,${(a - 0.35) * 0.8})`; c.fillRect(snap(s.x + Math.sin(T * 0.4 + s.p) * s.sway), snap(s.y), snap(s.w), s.h); } }
+  for (const s of glints) { const a = Math.sin(T * 1.4 + s.p); if (a > 0.35) { c.fillStyle = pale((a - 0.35) * (now.sky ? 0.45 : 0.8)); c.fillRect(snap(s.x + Math.sin(T * 0.4 + s.p) * s.sway), snap(s.y), snap(s.w), s.h); } }
+  if (now.orb) for (let i = 0; i < 46; i++) {     // 太陽或月亮在水面拖出一條光，越近越散
+    const u = i / 46, y = rowOf(7 + 190 * (1 - u) ** 3), a = Math.min(0.95, (0.35 + 0.45 * Math.sin(T * 1.7 + i * 2.4)) * (1 - u) ** 0.6 * (now.orb.shine || 1)), w = lerp(5, 15, u) * (0.6 + 0.4 * Math.sin(i * 5.3)); if (a < 0.05) continue;
+    c.fillStyle = `rgba(${now.orb.path},${a})`; c.fillRect(Math.round(now.orb.x + Math.sin(i * 7.7) * lerp(3, 17, u) + Math.sin(T * 0.6 + i) * 1.5 - w / 2), Math.round(y), Math.round(w), 1);
+  }
   // 魚影：隨水波忽隱忽現，越遠越深越看不到
   for (const f of g.state === 'fight' ? [...g.school, g.fish] : g.school) {
-    const L = f.kind.look, mine = f === g.fish, b = mine && actPose(), a = murk(f, mine);
+    const L = f.kind.look, mine = f === g.fish, b = mine && actPose(), a = Math.min(0.85, murk(f, mine) * now.fish);
     if (b) { c.globalAlpha = a * (act.leap ? 0.7 : 1.1); if (act.leap) sprite(L.side.shade, f.x, f.y + 2, long(f) * 0.8, f.dir < 0, 0.6); else body(b, b.p.haze); continue; }
     if (a < 0.015) continue;
-    const clear = mine && g.state === 'fight' ? 0.62 * gaze.a * clamp((persp(f.y) - 0.7) / 0.4, 0, 1) : 0;      // 腳邊的水清，看得到魚身上的顏色
+    const clear = mine && g.state === 'fight' ? Math.min(0.85, 0.62 * now.fish) * gaze.a * clamp((persp(f.y) - 0.7) / 0.4, 0, 1) : 0;      // 腳邊的水清，看得到魚身上的顏色
     const y = f.y + Math.sin(f.ph * 1.2) * 0.8;
     if (mine && resting()) {                     // 沒力了被拉過來：正面朝著我們
       const q = facing(f); ripple(q.img, f.x + Math.sin(T * 2.4) * 0.8, y, q.w, q.h, q.flip, a);
@@ -432,7 +472,7 @@ function draw() {
     if (clear > 0.02) ripple(p.pic, f.x, y, w * Math.max(0.3, Math.abs(f.face)), w * p.pic.height / p.pic.width * (0.8 + Math.sin(f.ph * 3) * 0.06), f.face < 0, clear);
   }
   c.globalAlpha = 1;
-  for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22 * (r.r || 1)) * persp(r.y), `rgba(232,248,255,${0.75 * (1 - r.t)})`);
+  for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22 * (r.r || 1)) * persp(r.y), pale(0.75 * (1 - r.t)));
   // 落點
   if (g.state === 'charge') {
     const r = Math.max(5, 15 * persp(g.target.y)); oval(g.target.x, g.target.y, r + Math.sin(T * 3), '#fff'); oval(g.target.x, g.target.y, r * 0.45, '#ffdf5e');
@@ -442,29 +482,32 @@ function draw() {
   const fw = A.splash.width / 3; c.imageSmoothingEnabled = true;
   for (const s of flashes) { const i = s.t < 0.07 ? 0 : s.t < 0.32 ? 1 : 2; c.globalAlpha = s.t > 0.5 ? 1 - (s.t - 0.5) / 0.3 : 1; c.drawImage(A.splash, i * fw, 0, fw, A.splash.height, Math.round(s.x - fw * s.k / 2), Math.round(s.y - A.splash.height * s.k * 0.94), Math.round(fw * s.k), Math.round(A.splash.height * s.k)); }
   c.globalAlpha = 1; c.imageSmoothingEnabled = false;
-  for (const d of drops) { c.fillStyle = d.r > 1.4 ? '#f4fcff' : '#bfe3ef'; dot(d.x, d.y, d.r, d.r * (1 + Math.min(1.5, Math.abs(d.vy) / 90))); }
+  for (const d of drops) { c.fillStyle = white(d.r > 1.4 ? '#f4fcff' : '#bfe3ef'); dot(d.x, d.y, d.r, d.r * (1 + Math.min(1.5, Math.abs(d.vy) / 90))); }
   // 浮標飛出去的殘影
-  for (let i = 1; i < wake.length; i++) { const a = wake[i - 1], b = wake[i], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1; c.fillStyle = `rgba(255,255,255,${0.55 * i / wake.length})`; for (let j = 0; j < n; j++) dot(lerp(a.x, b.x, j / n), lerp(a.y, b.y, j / n), b.k * 5 * i / wake.length); }
+  for (let i = 1; i < wake.length; i++) { const a = wake[i - 1], b = wake[i], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1; c.fillStyle = pale(0.55 * i / wake.length); for (let j = 0; j < n; j++) dot(lerp(a.x, b.x, j / n), lerp(a.y, b.y, j / n), b.k * 5 * i / wake.length); }
   // 浮標：水面以下裁掉
   const bob = (x, y, k, cut) => { c.imageSmoothingEnabled = k < 0.7; const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, snap(x - 5.5 * k), snap(top), snap(A.bob.width * k), snap(h * show)); c.imageSmoothingEnabled = false; };
   // 餌：綁線的位置在 (x, y)，r 是轉幾弧度
   const bait = (x, y, k, r, flip = 1, cut) => {
-    const b = g.rod.bait, p = A[b.img], w = b.w * k, h = w * p.height / p.width; c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    const b = g.rod.bait, lit = b.glow && now.lure, p = lit ? RAW[b.img] : A[b.img], w = b.w * k, h = w * p.height / p.width;
+    if (lit) halo(x, y + 3 * k, lerp(9, 30, k) * (0.94 + 0.06 * Math.sin(T * 2.1)), lit * 0.75, 1);
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     if (cut !== undefined) { c.beginPath(); c.rect(0, -400, W, 400 + cut); c.clip(); } c.translate(x, y); c.scale(flip, 1); c.rotate(r); c.drawImage(p, -w * b.eye[0], -h * b.eye[1], w, h); c.restore();
   };
+  if (g.rod.bait.glow && now.lure && g.bob && g.state !== 'fight' && g.state !== 'lift') { const k = size(g.bob.y); halo(g.bob.x, g.bob.y + 7 * k, Math.max(8, 46 * k) * (0.94 + 0.06 * Math.sin(T * 2.1)), now.lure * 0.8, 0.45); }      // 餌在水裡，光從水面透出來
   const away = Math.atan2(e.y - tip.y, e.x - tip.x), air = k => g.rod.bait.float ? bait(e.x - 0.5 * k, e.y + 11 * k, k, clamp((away - Math.PI / 2) * 0.6, -0.9, 0.9)) : bait(e.x, e.y, k, away);      // 在空中：浮標下面掛著餌，或餌自己吊在線上
   if (e.fly !== undefined) air(lerp(1, size(g.from.y), e.fly)); else if (e.lift !== undefined) air(lerp(1, 0.75, e.lift)); else if (e.hang) air(0.75);
   else if (g.bob && g.state !== 'fight' && !g.rod.bait.float) {
     const b = g.bob, k = size(b.y); if (Math.abs(P.footX - b.x) > 6) nose = Math.sign(P.footX - b.x);
     bait(e.x, e.y + Math.sin(T * 2.2) * 0.6 * k, k, 0.06 * Math.sin(T * 1.7), -nose, b.y + 2.2 * k);
-    if (b.dip < 0.9) { c.fillStyle = 'rgba(235,248,255,.7)'; c.fillRect(snap(b.x - 9 * k), snap(b.y + 2.2 * k), snap(18 * k), 0.67); }
+    if (b.dip < 0.9) { c.fillStyle = pale(0.7); c.fillRect(snap(b.x - 9 * k), snap(b.y + 2.2 * k), snap(18 * k), 0.67); }
   }
   if (!g.rod.bait.float) ; else if (e.fly !== undefined) bob(e.x, e.y + 7, lerp(1, size(g.from.y), e.fly));
   else if (e.lift !== undefined) bob(e.x, e.y + 7, lerp(1, 0.75, e.lift));
   else if (e.hang) bob(e.x, e.y + 7, 0.75);
   else if (g.bob && g.state !== 'fight') {
     const b = g.bob, k = size(b.y), y = b.y + Math.sin(T * 2.2) * 0.8 * k + (b.dip * 13 + plunge()) * k; bob(b.x, y, k, b.y + 3 * k);
-    if (b.dip < 0.9) { c.fillStyle = 'rgba(235,248,255,.7)'; c.fillRect(Math.round(b.x - 6 * k), Math.round(b.y + 3 * k), Math.round(12 * k), 1); }
+    if (b.dip < 0.9) { c.fillStyle = pale(0.7); c.fillRect(Math.round(b.x - 6 * k), Math.round(b.y + 3 * k), Math.round(12 * k), 1); }
   }
   if (e.land !== undefined) {          // 嘴巴掛在線上、頭朝上，水面以下還看不到
     const f = g.caught, L = f.kind.look, still = Math.exp(-g.t * 0.9), [name, face] = L.leap ? wriggle(f) : ['side', 1], p = L[name];
@@ -479,6 +522,13 @@ function draw() {
   if (oy + low + A.dock.height < V.h) c.drawImage(A.dock, 0, A.dock.height - 1, W, 1, 0, low, W, V.h - oy - low);
   if (oy + low < V.h) c.drawImage(A.dock, 0, low);
   c.drawImage(A.front, 0, low - A.front.height);
+  // 螢火蟲：只在棧道附近偶爾飛過一兩隻，一明一暗；遠處的看不到。每隻隔一陣子才來，每次從不同的地方飛
+  if (season.fly && (now.id === 'dusk' || now.id === 'night')) for (let i = 0; i < season.fly; i++) {
+    const every = 30 + i * 11, n = Math.floor(T / every + i * 0.45), t = (T / every + i * 0.45 - n) * every, stay = 9; if (t > stay) continue;
+    const h = (n * 0.618034 + i * 0.37) % 1, k = (n * 0.754878 + i * 0.21) % 1, go = h < 0.5 ? 1 : -1, blink = clamp(Math.sin(t * 2.5 - 0.6) * 1.5, 0, 1), a = blink * Math.min(1, t, stay - t) * (now.id === 'night' ? 1 : 0.7); if (a < 0.03) continue;
+    const x = 245 + (h - 0.5) * V.w * 0.64 + go * t * 3.2 + Math.sin(t * 1.1 + i) * 6, y = 200 + k * 46 + deck * 0.6 - t * 1.6 + Math.sin(t * 1.7 + i * 2) * 5;
+    halo(x, y, 15, a * 0.5, 1); c.fillStyle = `rgba(226,255,140,${a})`; dot(x, y, 2); c.fillStyle = `rgba(255,255,225,${a})`; dot(x, y, 1);
+  }
   // 竿身：3D 節點投影下來，越遠越細
   const N = ROD.n, flatRod = rod.map(p => { const q = see(p); return { x: back(q.x), y: q.y, z: p.z }; }), fat = HS() / 0.9; tip.x = flatRod[N].x; tip.y = flatRod[N].y;
   const at = t => { const i = Math.min(N - 1, Math.floor(t * N)), f = t * N - i, a = flatRod[i], b = flatRod[i + 1]; return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), z: lerp(a.z, b.z, f) }; };
@@ -491,7 +541,7 @@ function draw() {
     const q = see(mix(P3, n, off)), f = see(mix(P3, P3.t, 0.02)), o = see(P3), view = unit(P3);
     return { x: back(q.x), y: q.y, r, t, turn: Math.atan2(f.y - o.y, (f.x - o.x) * hd), thin: clamp(Math.abs(dot3(view, P3.t)), 0.35, 1) };
   };
-  c.fillStyle = 'rgba(240,246,250,.85)'; let last = g.rod.reel && grip(spot(outlet(g.rod.reel))); const out = last;
+  c.fillStyle = pale(0.85); let last = g.rod.reel && grip(spot(outlet(g.rod.reel))); const out = last;
   const loose = g.rod.reel?.rotor && g.state === 'cast' ? g.t - g.swing : -1, coil = loose >= 0 && loose < 0.45;
   for (const t of RINGS) { const r = eye(t); if (!coil || last !== out) curve(last, { x: (last.x + r.x) / 2, y: (last.y + r.y) / 2 }, r, (x, y) => dot(x, y, 0.67)); last = r; }
   // 釣線：等的時候會垂，魚上鉤後拉成一直線；越遠越細越淡，遠處幾乎看不見
@@ -499,7 +549,7 @@ function draw() {
   const ten = g.state === 'fight' ? g.fight.tension : g.state === 'cast' ? 0.6 : g.bob ? 0.1 + Math.min(0.6, g.bob.v * 0.05) : 0.1;
   if (g.state !== 'fail') {
     const thin = e.hang || e.land !== undefined || e.lift !== undefined ? 1 : e.fly !== undefined ? lerp(1, size(g.from.y), e.fly) : size(g.fish && g.state === 'fight' ? g.fish.y : g.bob.y);
-    c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : '#f4f9fc';
+    c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : white('#f4f9fc');
     const wet = g.state === 'fight' && sink > 0.05, q = wet ? 1 - 0.13 * sink : 1, bend = wet ? below(g.fish.y, 0.11) : 0;      // 線在入水點微微折一下，水裡那段比較淡
     const ink = t => { const k = lerp(1, thin, t); c.globalAlpha = clamp((k - 0.2) * 1.3, 0.05, 0.9) * (t > q ? 0.55 : 1); return k > 0.6 ? 0.67 : 0.34; };
     const under = (x, y) => (g.state === 'fight' || e.land !== undefined) && y - deck > EDGE - 1 && Math.abs(x - 239) < y - deck - 119;      // 伸到棧道底下的那段看不到
@@ -509,31 +559,33 @@ function draw() {
     c.globalAlpha = 1;
   }
   // 竿子畫在線的前面，線才不會蓋住竿子
-  const [paint, shine, edge, end] = g.rod.paint;
+  const [paint, shine, edge, end] = g.rod.paint.map(wood);
   along((x, y, t) => { c.fillStyle = edge; dot(x, y, thick(t) + clamp(thick(t) * 0.25, 0.34, 1.1)); });
   along((x, y, t) => { c.fillStyle = t > 0.985 ? end : paint; dot(x, y, thick(t)); });
   along((x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = shine; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
-  for (const t of g.rod.nodes || []) for (const [i, col] of [[-0.0035, '#d4ad63'], [0, '#6f4e22'], [0.0025, edge]]) { const p = at(t + i), n = nx(t), w = thick(t) / 2 + lerp(0.7, 0.1, t); c.fillStyle = col; for (let j = -1; j <= 1; j += 0.1) dot(p.x + n.x * w * j, p.y + n.y * w * j, lerp(0.9, 0.5, t)); }      // 竹節
+  for (const t of g.rod.nodes || []) for (const [i, col] of [[-0.0035, wood('#d4ad63')], [0, wood('#6f4e22')], [0.0025, edge]]) { const p = at(t + i), n = nx(t), w = thick(t) / 2 + lerp(0.7, 0.1, t); c.fillStyle = col; for (let j = -1; j <= 1; j += 0.1) dot(p.x + n.x * w * j, p.y + n.y * w * j, lerp(0.9, 0.5, t)); }      // 竹節
   const NECK = g.rod.reel ? 0.05 : 0, neck = t => lerp(9.6 * HS(), thick(t) + 1, (t / NECK) ** 2);                   // 接頭：竿子插進握把的黑色套管，跟竿子同一個方向
-  along((x, y, t) => { if (t < NECK) { c.fillStyle = '#11191a'; dot(x, y, neck(t) + 1); } });
-  along((x, y, t) => { if (t < NECK) { const n = nx(t), w = neck(t); c.fillStyle = '#2a3234'; dot(x, y, w - 0.6); c.fillStyle = '#6c7677'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, w * 0.2); } });
-  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? over ? '#8a949c' : '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + lerp(0.8, 0.3, t)); }
-  for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', lerp(1.3, 0.5, t) * fat], [over ? '#c3ccd2' : '#8e9a9a', lerp(0.5, 0.34, t)]]) { c.fillStyle = col; const k = Math.cos(r.turn), s = Math.sin(r.turn); for (let i = 0; i < 20; i++) { const u = Math.cos(i / 20 * 6.2832) * r.r * r.thin, v = Math.sin(i / 20 * 6.2832) * r.r; dot(r.x + u * k - v * s, r.y + u * s + v * k, w); } } }
+  along((x, y, t) => { if (t < NECK) { c.fillStyle = wood('#11191a'); dot(x, y, neck(t) + 1); } });
+  along((x, y, t) => { if (t < NECK) { const n = nx(t), w = neck(t); c.fillStyle = wood('#2a3234'); dot(x, y, w - 0.6); c.fillStyle = wood('#6c7677'); dot(x + n.x * w * 0.2, y + n.y * w * 0.2, w * 0.2); } });
+  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = wood(Math.abs(i) === 2 ? over ? '#8a949c' : '#a98a4a' : '#161b1b'); dot(p.x, p.y, thick(t) + lerp(0.8, 0.3, t)); }
+  for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', lerp(1.3, 0.5, t) * fat], [over ? '#c3ccd2' : '#8e9a9a', lerp(0.5, 0.34, t)]]) { c.fillStyle = wood(col); const k = Math.cos(r.turn), s = Math.sin(r.turn); for (let i = 0; i < 20; i++) { const u = Math.cos(i / 20 * 6.2832) * r.r * r.thin, v = Math.sin(i / 20 * 6.2832) * r.r; dot(r.x + u * k - v * s, r.y + u * s + v * k, w); } } }
   // 手和捲線器畫在最前面；收線時另一隻手帶著搖把轉
   const o = pose(), w = g.rod.reel?.rotor, hold = () => { c.save(); base();
   c.translate(o.x, o.y); c.rotate(o.a); c.scale(HS(), HS()); c.translate(-PALM.x, -PALM.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.lineCap = c.lineJoin = 'round'; };
   hold(); stretch(); if (w) rotor(w, false); c.drawImage(A[g.rod.hold.img], 0, 0, 170, 170); if (w) { spool(w); rotor(w, true); } c.restore();
   if (coil) coils(eye(RINGS[0]), loose);
-  else if (w && Math.sin(spin(w)) > 0) { const r = eye(RINGS[0]); c.fillStyle = 'rgba(240,246,250,.85)'; curve(out, { x: (out.x + r.x) / 2, y: (out.y + r.y) / 2 }, r, (x, y, t) => { if (t < 0.45) dot(x, y, 0.67); }); }      // 滾輪在前面時，線從線杯前面經過
+  else if (w && Math.sin(spin(w)) > 0) { const r = eye(RINGS[0]); c.fillStyle = pale(0.85); curve(out, { x: (out.x + r.x) / 2, y: (out.y + r.y) / 2 }, r, (x, y, t) => { if (t < 0.45) dot(x, y, 0.67); }); }      // 滾輪在前面時，線從線杯前面經過
   if (g.rod.reel) { hold(); reelCrank(); c.restore(); }
-  if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
+  if (season.drift && oy + H > 0) {             // 花瓣、落葉、雪
+    const [n, , , cols, big] = season.drift; for (const p of petals.slice(0, n)) { c.fillStyle = wood(cols[p.p % cols.length]); const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; if (big === 1) c.fillRect(x, y, p.p % 3 ? 1 : 2, p.p % 3 ? 1 : 2); else c.fillRect(x, y, f ? big : big - 1, f ? big - 2 : big - 1); }
+  }
   // 咬鉤驚嘆號
   if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
 }
 
 // 主迴圈 ---------------------------------------------------
 function step(dt) {
-  T += dt;
+  T += dt; melt = Math.max(0, melt - dt / 1.6);                 // 換時段時舊畫面 1.6 秒淡掉
   if (keys.ArrowLeft) g.aim(-130 * dt); if (keys.ArrowRight) g.aim(130 * dt);
   g.step(dt); for (const e of g.events.splice(0)) handle(e);
   if (act && ((act.t += dt) > (act.leap ? LEAP : THRASH) || g.state !== 'fight')) {
@@ -551,7 +603,7 @@ function step(dt) {
   const e = lineEnd(); if (e.fly !== undefined && e.fly < 1) { wake.push({ x: e.x, y: e.y + 4, k: lerp(1, size(g.from.y), e.fly) }); if (wake.length > 7) wake.shift(); } else if (wake.length) wake.shift();
   for (const d of drops) { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; } drops = drops.filter(d => d.y < d.y0);
   for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 0.8);
-  if (!calm) for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * 5) * dt; p.y += p.s * 0.7 * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } }
+  if (!calm && season.drift) { const [, fall, sway] = season.drift; for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * sway) * dt; p.y += p.s * 0.7 * fall * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } } }
   if (g.state === 'fight') {
     const k = g.fight, run = k.run && k.st > 0; tick -= dt;
     if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (run && !g.held && g.rod.reel) { sfx.drag(); tick = 0.11; } }
@@ -578,9 +630,11 @@ let prev = performance.now(), acc = 0;
 function frame(now) {
   acc += Math.min(0.1, (now - prev) / 1000); prev = now;
   while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
-  draw(); hud(); requestAnimationFrame(frame);
+  draw(); if (melt > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = melt * melt * (3 - 2 * melt); c.drawImage(old, 0, 0, cv.width, cv.height); c.globalAlpha = 1; }
+  hud(); requestAnimationFrame(frame);
 }
 let kept = null; try { kept = localStorage.getItem('biwako.rod'); } catch {}
+setTime(TIMES.find(t => t.id === keep('time')) || now); $('time').textContent = now.name; label();
 side(); swapRod(RODS.find(r => r.id === kept) || RODS[0]);
 requestAnimationFrame(frame);
 globalThis.biwako = { g, step, V, tip, load, sink: () => sink, aim: () => aim, rod: () => rod, gaze, crank: () => crank };
