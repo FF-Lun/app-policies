@@ -4,7 +4,7 @@ import { FISHES } from '../data/fishes.js';
 import { RODS } from '../data/rods.js';
 import { TIMES, SEASONS } from '../data/palettes.js';
 import { tinted, shade, grade, CAP } from './palette.js';
-import { sfx, unlock, toggle, sound } from './audio.js';
+import { sfx, unlock, toggle, sound, scene } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('view'), c = cv.getContext('2d');
@@ -44,7 +44,7 @@ function haze(s) {
 const RAW = { ...A }, WHITE = [1, 1, 1]; let now = TIMES[1], sky = null, near = WHITE, foam = WHITE, old = null, melt = 0; const inks = new Map(), made = new Map();      // made：這一季算過的時段
 const wood = s => inks.get(s) || (inks.set(s, shade(s, near)), inks.get(s)), white = s => shade(s, foam), pale = a => `rgba(${foam.map(v => Math.round(v * 250))},${a})`;      // 竿子和手的顏色；釣線、水花、波紋的顏色
 function setTime(t) {
-  now = t; near = t.near || WHITE; foam = t.foam || WHITE; inks.clear(); const soft = near.map(v => (v + 1) / 2), day = near === WHITE;
+  scene(season.id, t.id); now = t; near = t.near || WHITE; foam = t.foam || WHITE; inks.clear(); const soft = near.map(v => (v + 1) / 2), day = near === WHITE;
   [A.lake, sky] = made.get(t) || (made.set(t, grade(RAW.lake, t)), made.get(t));
   for (const k in RAW) if (k !== 'lake') A[k] = day ? RAW[k] : tinted(RAW[k], k === 'bob' ? soft : k === 'splash' ? foam : near);      // 浮標亮一點，晚上才找得到
   for (const f of FISHES) for (const p of Object.values(f.look)) { p.pic = day ? p.raw : tinted(p.raw, near); p.haze = day ? p.mist : tinted(p.mist, near.map(v => v * v * 0.8)); }      // 天色暗，魚影要更深才看得到
