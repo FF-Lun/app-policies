@@ -50,7 +50,7 @@ export class Fishing {
     let kind = anywhere && this.school.length < this.fishes.length ? this.fishes[this.school.length] : any();
     if (!anywhere && kind.rare && this.rnd() > kind.rare * this.fishes.length) kind = this.fishes[0];
     const bell = (this.rnd() + this.rnd() + this.rnd()) / 3, dir = this.rnd() < 0.5 ? 1 : -1;
-    this.school.push({ kind, cm: Math.round(lerp(...kind.cm, bell) * 10) / 10, dir, speed: this.range([2.5, 6]),
+    this.school.push({ face: dir, kind, cm: Math.round(lerp(...kind.cm, bell) * 10) / 10, dir, speed: this.range([2.5, 6]),
       x: anywhere ? this.range([70, 410]) : dir > 0 ? -25 : 505, y: this.range(kind.y), ph: this.rnd() * 9, fear: 0 });
   }
 
@@ -135,11 +135,15 @@ export class Fishing {
     const s = this['do_' + this.state]; if (s) s.call(this, dt);
   }
 
+  // 轉身：dir 是想朝的方向，face 是現在朝哪（-1～1，0 是正面），要一點時間才轉過來。魚只往臉朝的方向游，不會倒著退
+  turn(f, dir, rate, dt) { if (dir) f.dir = dir; const to = dir; f.face = clamp(f.face + clamp(to - f.face, -rate * dt, rate * dt), -1, 1); }
+
   swim(dt) {
     for (const f of this.school) {
       if (f === this.fish) continue;
       f.fear = Math.max(0, f.fear - dt); f.ph += dt;
-      f.x += f.dir * f.speed * (0.3 + persp(f.y)) * (f.fear > 0 ? 8 : 1) * dt;
+      this.turn(f, f.dir, f.fear > 0 ? 8 : 2, dt);
+      f.x += f.face * f.speed * (0.3 + persp(f.y)) * (f.fear > 0 ? 8 : 1) * dt;
       f.y = clamp(f.y + Math.sin(f.ph * 0.6) * 3 * dt, 150, 216);
       if (f.x < -30 || f.x > 510) { f.gone = true; }
       else if (f.fear === 0 && ((f.x < 50 && f.dir < 0) || (f.x > 430 && f.dir > 0))) f.dir *= -1;
@@ -181,15 +185,19 @@ export class Fishing {
       if (this.pick) this.fish = this.pick; return;
     }
     // 是嘴巴去碰餌，所以魚身停在半個身長外
-    const f = this.fish; if (Math.abs(b.x - f.x) > long(f) * 0.6) f.dir = Math.sign(b.x - f.x);
-    const dx = b.x - f.dir * long(f) * 0.48 - f.x, dy = b.y + 5 * persp(b.y) - f.y, d = Math.hypot(dx, dy);
-    f.ph += dt;
+    const f = this.fish; if (!f.side || Math.abs(b.x - f.x) > long(f) * 0.6) f.side = Math.sign(b.x - f.x) || f.dir;      // 從哪一邊去咬
+    const dx = b.x - f.side * long(f) * 0.48 - f.x, dy = b.y + 5 * persp(b.y) - f.y, d = Math.hypot(dx, dy), m = Math.sign(dx);
+    // 游過頭了要先回頭游開，再轉回來對著餌
+    if (m && m !== f.side && Math.abs(dx) > (this.nibbles === null ? 2.5 : 9)) f.back = true; else if (m === f.side || Math.abs(dx) < 1) f.back = false;
+    this.turn(f, f.back ? m : f.side, 4, dt); f.ph += dt;
+    const go = v => { f.x += dx / (d || 1) * v * (m * f.face > 0 ? Math.abs(f.face) : 0); f.y += dy / (d || 1) * v; }, ready = !f.back && f.face * f.side > 0.9;
     if (this.nibbles === null) {
-      const v = Math.min(d, Math.max(d > 25 ? 20 : 7, b.v * 1.25) * dt); f.x += dx / (d || 1) * v; f.y += dy / (d || 1) * v;
-      if (d < 3) { this.nibbles = Math.floor(this.rnd() * (f.kind.bites + 1)); this.gap = this.range(P.nibbleGap); }
+      go(Math.min(d, Math.max(d > 25 ? 20 : 7, b.v * 1.25) * dt));
+      if (d < 3 && ready) { this.nibbles = Math.floor(this.rnd() * (f.kind.bites + 1)); this.gap = this.range(P.nibbleGap); }
       return;
     }
-    if (d > 1) { const v = Math.min(d, 17 * dt); f.x += dx / d * v; f.y += dy / d * v; }   // 一邊跟一邊試探
+    if (d > 1) go(Math.min(d, 17 * dt));       // 一邊跟一邊試探
+    if (!ready) return;
     this.gap -= dt;
     if (this.gap > 0) return;
     if (this.nibbles-- > 0) { b.dip = 0.5; this.gap = this.range(P.nibbleGap); this.emit('nibble', { x: b.x, y: b.y }); }
@@ -218,12 +226,13 @@ export class Fishing {
     k.over = k.tension >= 1 ? k.over + dt : 0;
     // 位置
     f.ph += dt * (run ? 4 : 1);
-    f.x = clamp(f.x + k.vx * (run ? 30 * k.str : 4) * (0.3 + 0.7 * persp(f.y)) * dt + (this.held && !run ? (225 - f.x) * 0.25 * dt : 0), 90, 400);
+    const room = 8 + 170 * Math.min(1, k.dist), off = f.x - P.footX, out = Math.sign(off);      // 越近越往竿尖正下方靠
+    if (run && Math.abs(off) > room && k.vx * off > 0) k.vx = -k.vx;                       // 衝到底了就回頭
+    this.turn(f, run ? Math.sign(k.vx) : 0, run ? 7 : 5, dt); if (!run) f.dir = f.x < 240 ? 1 : -1;      // 沒力時正面朝著我們被拉過來
+    f.x = clamp(f.x + (run ? f.face * Math.abs(k.vx) * 30 * k.str : k.vx * 4) * (0.3 + 0.7 * persp(f.y)) * dt + (this.held && !run ? (225 - f.x) * 0.25 * dt : 0), 90, 400);
     f.y += (lerp(P.footY, P.runY, clamp(k.dist, 0, 1)) + (P.landY - P.footY) * clamp(1 - k.dist / 0.35, 0, 1) ** 2 - f.y) * Math.min(1, 2.5 * dt);
     if (Math.abs(f.x - 90) < 1 || Math.abs(f.x - 400) < 1) k.vx *= -1;
-    const room = 8 + 170 * Math.min(1, k.dist), off = f.x - P.footX;                // 越近越往竿尖正下方靠
-    if (Math.abs(off) > room) f.x -= Math.sign(off) * Math.min(Math.abs(off) - room, 60 * dt);
-    f.dir = run ? Math.sign(k.vx) : f.x < 240 ? 1 : -1;   // 衝刺時往外，被拉時頭朝竿子
+    if (Math.abs(off) > room && (!run || f.face * out < 0)) f.x -= out * Math.min(Math.abs(off) - room, 60 * dt);
     if (k.over > P.breakTime) return this.fail('break');
     if (k.slack > P.slackTime) return this.lose('slack', f);
     if (k.dist <= 0 && Math.abs(f.x - P.footX) < 14 && f.y > P.landY - 4) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
