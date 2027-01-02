@@ -40,7 +40,7 @@ addEventListener('resize', fit); fit(); V.cx = clamp(245 - V.w / 2, 0, W - V.w);
 
 // 狀態與輸入 -----------------------------------------------
 const g = new Fishing(FISHES);
-let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, bend = { a: 0, v: 0 }, flex = { a: 0, v: 0 }, load = { a: 0.1, v: 0 }, aim = { x: 0, y: -0.5, z: 0.85 }, pitch = { a: 0, v: 0 }, from = null, lee = 0, casts = 0, tick = 0, started = false, recordsOK = true;
+let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, bend = { a: 0, v: 0 }, flex = { a: 0, v: 0 }, load = { a: 0.1, v: 0 }, aim = { x: 0, y: -0.5, z: 0.85 }, pitch = { a: 0, v: 0 }, from = null, lee = 0, sink = 0, casts = 0, tick = 0, started = false, recordsOK = true;
 let leapt = true, thrash = 0, act = null, note = null, rel = null, records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
 let pid = null, px = 0, dragged = 0;
 const press = () => { unlock(); if (g.state === 'card') return; started = true; g.press(); };
@@ -139,7 +139,7 @@ function sprite(img, x, y, w, flip, sq = 1, rot = 0) {
 // 魚影有多清楚（0 看不到）。上鉤的魚和來試探的魚會浮上來一點，才知道牠在哪
 function murk(f, mine) {
   const near = clamp((persp(f.y) - 0.5) / 0.45, 0, 1), s = f.cm * 7.3, come = clamp(0.5 + 0.7 * Math.sin(T * 0.42 + s) + 0.35 * Math.sin(T * 0.97 + s * 2), 0, 1);
-  if (mine && g.state === 'fight') return 0.17 + 0.2 * near + 0.05 * Math.sin(T * 1.9);
+  if (mine && g.state === 'fight') return (0.17 + 0.2 * near + 0.05 * Math.sin(T * 1.9)) * (1 - 0.2 * sink);      // 潛得越深越淡
   if (mine && g.nibbles !== null) return Math.max(0.1, 0.3 * near);
   return 0.4 * near * come * (f.fear > 0 ? 0.6 : 1);
 }
@@ -241,10 +241,14 @@ function trail() {                             // 掛在竿尖的浮標，竿子
 }
 
 const STRIKE = 0.45;                            // 提竿往上揚的時間
+// 魚離水面多深（公尺）：用力時往下鑽，休息時浮上來，躍出水面是 0。近的時候水深占的比例大，竿尖就更往下壓；遠的時候拉力幾乎是平的
+const deepest = () => { const k = g.fight; return g.state === 'bite' ? 0.4 : g.state !== 'fight' || actPose() ? 0 : Math.min(k.run && k.st > 0 ? lerp(0.9, 1.9, k.tension) : 0.35, depth(g.fish.y) * 0.35); };
+const below = (y, k) => ROD.focal * sink * k / Math.max(3, depth(y) + 1.5);               // 水深換成畫面上往下幾個像素
 // 線往哪裡拉：從竿尖指向浮標或魚（掛在空中時往下）。竿子就往那個方向彎，所以竿子、線、魚永遠在同一個平面
 function pull(dt) {
   const t = rod[ROD.n], e = lineEnd(), hang = e.hang || e.land !== undefined || e.lift !== undefined, w = g.state === 'fight' ? g.fish : g.bob;
-  const to = hang || !w ? { x: 0, y: -1, z: 0.35 } : mix(space(e.x, e.y, clamp(depth(w.y) + 1.5, t.z + 0.4, t.z + 1.1)), t, -1);      // 魚在同一條視線上拉近一點來算，畫面上的線不變，竿子的弧比較看得出來
+  sink += (deepest() - sink) * (1 - Math.exp(-(deepest() > sink ? 2.5 : 1.6) * dt));
+  const to = hang || !w ? { x: 0, y: -1, z: 0.35 } : mix(space(e.x, e.y + below(w.y, 0.5), clamp(depth(w.y) + 1.5, t.z + 0.4, t.z + 1.1)), t, -1);      // 魚在同一條視線上拉近一點來算，畫面上的線不變，竿子的弧比較看得出來
   aim = unit(mix(aim, mix(unit(to), aim, -1), 1 - Math.exp(-9 * dt)));
 }
 const roomy = () => clamp(V.w / 400, 0.5, 1);    // 直式畫面窄，往後帶少一點，竿子才不會整支跑出去
@@ -400,7 +404,11 @@ function draw() {
   if (g.state !== 'fail') {
     const thin = e.hang || e.land !== undefined || e.lift !== undefined ? 1 : e.fly !== undefined ? lerp(1, size(g.from.y), e.fly) : size(g.fish && g.state === 'fight' ? g.fish.y : g.bob.y);
     c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : '#f4f9fc';
-    curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (hooked || e.hang ? 0 : (1 - ten) * 26) }, e, (x, y, t) => { const k = lerp(1, thin, t); c.globalAlpha = clamp((k - 0.2) * 1.3, 0.05, 0.9); dot(x, y, k > 0.6 ? 0.67 : 0.34); });
+    const wet = g.state === 'fight' && sink > 0.05, q = wet ? 1 - 0.13 * sink : 1, bend = wet ? below(g.fish.y, 0.11) : 0;      // 線在入水點微微折一下，水裡那段比較淡
+    const ink = t => { const k = lerp(1, thin, t); c.globalAlpha = clamp((k - 0.2) * 1.3, 0.05, 0.9) * (t > q ? 0.55 : 1); return k > 0.6 ? 0.67 : 0.34; };
+    const dip = { x: lerp(tip.x, e.x, q), y: lerp(tip.y, e.y, q) + bend };
+    curve(tip, { x: (tip.x + dip.x) / 2, y: (tip.y + dip.y) / 2 + (hooked || e.hang ? 0 : (1 - ten) * 26) }, dip, (x, y, t) => { const r = ink(t * q); dot(x, y, r); });
+    if (wet) curve(dip, { x: (dip.x + e.x) / 2, y: (dip.y + e.y) / 2 }, e, (x, y, t) => { const r = ink(q + t * (1 - q) + 1e-6); dot(x, y, r); });
     c.globalAlpha = 1;
   }
   // 竿子畫在線的前面，線才不會蓋住竿子
@@ -469,4 +477,4 @@ function frame(now) {
 }
 side(); setTip();
 requestAnimationFrame(frame);
-globalThis.biwako = { g, step, V, tip, load, rod: () => rod, crank: () => crank };
+globalThis.biwako = { g, step, V, tip, load, sink: () => sink, aim: () => aim, rod: () => rod, crank: () => crank };
