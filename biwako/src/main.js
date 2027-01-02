@@ -15,7 +15,7 @@ const W = 480, H = 270;
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['hand', 'gear/hand_rod'], ['crank', 'gear/hand_reel'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash']]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['hand', 'gear/hand_rod'], ['crank', 'gear/hand_reel'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.map(r => [r.bait.img, `gear/${r.bait.img}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -118,12 +118,12 @@ function showCard() {
 
 const WHY = { early: '早了一點，魚游走了', late: '魚吐了餌，溜走了', break: '線斷了，再綁一條就好', slack: '線太鬆，魚脫鉤了' };
 function say() {
-  const k = g.fight, teach = !Object.keys(records).length || casts < 1 || (casts === 1 && g.state !== 'idle');
+  const it = g.rod.bait.float ? '浮標' : '餌', k = g.fight, teach = !Object.keys(records).length || casts < 1 || (casts === 1 && g.state !== 'idle');
   if (g.state === 'wait' && note && T < note.till) return note.s;
   switch (g.state) {
     case 'idle': case 'charge': return teach ? '按住再放開，就會拋竿' : '';
-    case 'cast': case 'wait': return teach && (g.state === 'cast' || g.t < 5) ? '坐著等一會兒，浮標沉下去再提竿' : g.state === 'wait' && g.t > 2 && dragged < 3 ? mouse ? '點一下收一點線，移動滑鼠帶浮標' : '點一下收一點線，按著滑帶浮標' : '';
-    case 'bite': return '浮標沉了，點一下提竿';
+    case 'cast': case 'wait': return teach && (g.state === 'cast' || g.t < 5) ? `坐著等一會兒，${it}沉下去再提竿` : g.state === 'wait' && g.t > 2 && dragged < 3 ? mouse ? `點一下收一點線，移動滑鼠帶${it}` : `點一下收一點線，按著滑帶${it}` : '';
+    case 'bite': return `${it}沉了，點一下提竿`;
     case 'fight': return k.tension > 0.82 ? '線有點緊，先鬆手' : k.slack > 1 ? '線鬆了，按住慢慢收' : teach ? '魚用力時鬆手，休息時按住收線' : '';
     case 'fail': return WHY[g.why];
     default: return '';
@@ -219,6 +219,7 @@ function setTip(dt) {
 }
 
 const size = y => Math.max(0.14 + 0.57 * persp(y), persp(y) ** 1.6);   // 浮標越遠越小，最遠剩三四個像素
+let nose = 1;                           // 水面餌的頭朝哪一邊（朝我們這頭收線的方向）
 function lineEnd() {
   if (g.state === 'cast') {
     if (!rel) return trail();                     // 還在甩：浮標跟在竿尖後面
@@ -228,6 +229,7 @@ function lineEnd() {
   }
   if (g.state === 'fight') { const b = actPose(), q = !b && resting() && facing(g.fish); return b ? b.at : q ? { x: g.fish.x + (q.flip ? -1 : 1) * (q.mouth[0] - 0.5) * q.w, y: g.fish.y + (q.mouth[1] - 0.5) * q.h } : { x: g.fish.x + g.fish.face * long(g.fish) * 0.48, y: g.fish.y }; }   // 線接在嘴上
   if (g.state === 'lift') { const t = clamp(g.t / 0.7, 0, 1), u = 1 - (1 - t) ** 2.4; return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + DROP, u), lift: u }; }
+  if (g.bob && !g.rod.bait.float) { const k = size(g.bob.y), b = g.rod.bait; return { x: g.bob.x + nose * b.w * k * 0.46, y: g.bob.y + (g.bob.dip * 13 - 1 + plunge()) * k }; }      // 水面餌：線綁在嘴上
   if (g.bob) return { x: g.bob.x, y: g.bob.y + (g.bob.dip * 13 - 6 + plunge()) * size(g.bob.y) };
   if (g.state === 'land') {                       // 小魚：先沉一下，再一口氣拔出水面。大魚：頭先露出來，提起一點又沉回去，最後才拖上來
     const f = g.caught, w = heavy(f), t = Math.max(0, g.t - loadTime(f)), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -394,7 +396,19 @@ function draw() {
   for (let i = 1; i < wake.length; i++) { const a = wake[i - 1], b = wake[i], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1; c.fillStyle = `rgba(255,255,255,${0.55 * i / wake.length})`; for (let j = 0; j < n; j++) dot(lerp(a.x, b.x, j / n), lerp(a.y, b.y, j / n), b.k * 5 * i / wake.length); }
   // 浮標：水面以下裁掉
   const bob = (x, y, k, cut) => { c.imageSmoothingEnabled = k < 0.7; const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, snap(x - 5.5 * k), snap(top), snap(A.bob.width * k), snap(h * show)); c.imageSmoothingEnabled = false; };
-  if (e.fly !== undefined) bob(e.x, e.y + 7, lerp(1, size(g.from.y), e.fly));
+  // 餌：綁線的位置在 (x, y)，r 是轉幾弧度
+  const bait = (x, y, k, r, flip = 1, cut) => {
+    const b = g.rod.bait, p = A[b.img], w = b.w * k, h = w * p.height / p.width; c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    if (cut !== undefined) { c.beginPath(); c.rect(0, -400, W, 400 + cut); c.clip(); } c.translate(x, y); c.scale(flip, 1); c.rotate(r); c.drawImage(p, -w * b.eye[0], -h * b.eye[1], w, h); c.restore();
+  };
+  const away = Math.atan2(e.y - tip.y, e.x - tip.x), air = k => g.rod.bait.float ? bait(e.x - 0.5 * k, e.y + 11 * k, k, clamp((away - Math.PI / 2) * 0.6, -0.9, 0.9)) : bait(e.x, e.y, k, away);      // 在空中：浮標下面掛著餌，或餌自己吊在線上
+  if (e.fly !== undefined) air(lerp(1, size(g.from.y), e.fly)); else if (e.lift !== undefined) air(lerp(1, 0.75, e.lift)); else if (e.hang) air(0.75);
+  else if (g.bob && g.state !== 'fight' && !g.rod.bait.float) {
+    const b = g.bob, k = size(b.y); if (Math.abs(P.footX - b.x) > 6) nose = Math.sign(P.footX - b.x);
+    bait(e.x, e.y + Math.sin(T * 2.2) * 0.6 * k, k, 0.06 * Math.sin(T * 1.7), -nose, b.y + 2.2 * k);
+    if (b.dip < 0.9) { c.fillStyle = 'rgba(235,248,255,.7)'; c.fillRect(snap(b.x - 9 * k), snap(b.y + 2.2 * k), snap(18 * k), 0.67); }
+  }
+  if (!g.rod.bait.float) ; else if (e.fly !== undefined) bob(e.x, e.y + 7, lerp(1, size(g.from.y), e.fly));
   else if (e.lift !== undefined) bob(e.x, e.y + 7, lerp(1, 0.75, e.lift));
   else if (e.hang) bob(e.x, e.y + 7, 0.75);
   else if (g.bob && g.state !== 'fight') {
