@@ -9,9 +9,10 @@ export const P = {
   biteWindow: 2.4, perfect: 0.8,                // 提竿時限；前 0.8 秒算提得正好
   waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
   nibbleGap: [1.1, 2.3],                        // 每次試探隔幾秒
-  reel: 0.06, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
+  reel: 0.053, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
   dragSpeed: 18,                                // 等魚時左右帶的速度（近處；越遠看起來越慢）
-  grip: 0.1, turns: 1.6,                        // 搖把兩個握把相距幾公尺；平常每秒轉幾圈
+  reach: [5, 15],                               // 這把竿子最近、最遠拋幾公尺（入門竿；之後路亞竿 15–40、遠投竿 40–75）
+  grip: 0.1, gear: 2, turns: 1.6,               // 搖把兩個握把相距幾公尺；齒輪比；平常每秒轉幾圈
   slackTime: 3.5, breakTime: 1.0,               // 太鬆、滿格各能撐幾秒
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -19,9 +20,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export const persp = y => lerp(0.22, 1, clamp((y - 100) / 110, 0, 1));         // 越遠越小
 export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 // 魚影在畫面上的長度
 
-// 線長模型：畫面高度換算成離岸幾公尺（透視：越靠近地平線，一個像素代表越遠），收線一圈＝兩個握把的間距 × 3.14
-export const TURN = Math.PI * P.grip;                                          // 一圈收回幾公尺
-export function metres(x, y) { const z = 702 / (y - 30); return Math.hypot(z, (x - P.footX) * z / 230, 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
+// 線長模型：畫面高度換算成離岸幾公尺（透視：越靠近地平線，一個像素代表越遠），收線一圈＝兩個握把的間距 × 3.14 × 齒輪比
+export const TURN = Math.PI * P.grip * P.gear;                                     // 一圈收回幾公尺
+const FLAT = (P.reach[1] * P.farY - P.reach[0] * P.nearY) / (P.reach[1] - P.reach[0]), DEEP = P.reach[0] * (P.nearY - FLAT);
+export function metres(x, y) { const z = DEEP / (y - FLAT); return Math.hypot(z, (x - P.footX) * z / 400, 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
 
 export const heavy = f => { const k = clamp((f.cm - 22) / 28, 0, 1); return k * k * (3 - 2 * k); };  // 多重：0 一下就拔出水面，1 要慢慢拖上來
 export const loadTime = f => 0.26 + heavy(f) * 1.1;                                // 竿子被壓彎、魚還在水面的時間
@@ -204,7 +206,7 @@ export class Fishing {
     k.tension = clamp(k.tension, 0, 1);
     // 距離：喘息時收得快；魚用力時按住只能僵持，一點線都收不回來，放開會被拉走
     k.dist += (this.held ? run ? 0 
-      : -P.reel * lerp(1.35, 1, k.st) * lerp(1.5, 0.72, clamp(k.dist, 0, 1)) * (1.2 - 0.4 * k.tension) : run ? P.runOut * k.str : 0) * dt;
+      : -P.reel * lerp(1.35, 1, k.st) * lerp(1.9, 0.55, clamp(k.dist, 0, 1)) * (1.2 - 0.4 * k.tension) : run ? P.runOut * k.str : 0) * dt;
     k.dist = clamp(k.dist, 0, 1.15);
     k.st = Math.max(0, k.st - (0.02 + 0.085 * k.tension) / k.max * dt);
     k.slack = k.tension < 0.04 ? k.slack + dt : 0;

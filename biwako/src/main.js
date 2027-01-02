@@ -199,7 +199,7 @@ function lineEnd() {
     return { x: lerp(rel.x, g.from.x, s), y: lerp(rel.y, g.from.y, t * t * 0.75 + t * 0.25) - 4 * t * (1 - t) * lerp(50, 84, far), fly: s };
   }
   if (g.state === 'fight') { const b = actPose(), q = !b && resting() && facing(g.fish); return b ? b.at : q ? { x: g.fish.x + (q.flip ? -1 : 1) * (q.mouth[0] - 0.5) * q.w, y: g.fish.y + (q.mouth[1] - 0.5) * q.h } : { x: g.fish.x + g.fish.dir * long(g.fish) * 0.48, y: g.fish.y }; }   // 線接在嘴上
-  if (g.state === 'lift') { const t = clamp(g.t / 0.7, 0, 1), u = 1 - (1 - t) ** 2.4; return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + 26, u), lift: u }; }
+  if (g.state === 'lift') { const t = clamp(g.t / 0.7, 0, 1), u = 1 - (1 - t) ** 2.4; return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + DROP, u), lift: u }; }
   if (g.bob) return { x: g.bob.x, y: g.bob.y + (g.bob.dip * 13 - 6 + plunge()) * size(g.bob.y) };
   if (g.state === 'land') {                       // 小魚：先沉一下，再一口氣拔出水面。大魚：頭先露出來，提起一點又沉回去，最後才拖上來
     const f = g.caught, w = heavy(f), t = Math.max(0, g.t - loadTime(f)), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -224,9 +224,10 @@ const LEAP = 0.85, THRASH = 1.2;
 const WRIGGLE = [['leap', 1], ['twist', -1], ['front', 1], ['leap', -1], ['side', 1], ['twist', 1], ['front', -1], ['side', -1]];
 const wriggle = f => { const t = g.t - loadTime(f), w = heavy(f); return t > lerp(1.9, 3, w) ? ['side', 1] : WRIGGLE[Math.max(0, Math.floor(t / lerp(0.17, 0.3, w))) % WRIGGLE.length]; };
 const plunge = () => sunk > 1.6 ? 0 : 15 * Math.exp(-3.2 * sunk) * Math.cos(10 * sunk);   // 落水先沉下去，再彈上來晃幾下
+const DROP = 40;                                // 拋竿前竿尖垂下的線，大約 40 公分
 function trail() {                             // 掛在竿尖的浮標，竿子動得快就往後飄
-  const x = -tip.vx * 0.07, y = 26 - tip.vy * 0.05, d = Math.hypot(x, y) || 1;
-  return { x: tip.x - 2 + x / d * 26, y: tip.y + y / d * 26 + Math.sin(T * 2) * 1.5, hang: true };
+  const x = -tip.vx * 0.07, y = DROP - tip.vy * 0.05, d = Math.hypot(x, y) || 1;
+  return { x: tip.x - 2 + x / d * DROP, y: tip.y + y / d * DROP + Math.sin(T * 2) * 1.5, hang: true };
 }
 
 const STRIKE = 0.45;                            // 提竿往上揚的時間
