@@ -2,9 +2,9 @@
 // 狀態：idle → charge → cast → wait → bite → fight → land → card
 // 等魚時按住可以收線，收到岸邊走 lift 回 idle。魚跑掉會回到 wait，只有斷線走 fail
 // 距離標尺（Gemini 照 LAKE-SP 構圖量的）：棧道邊是 0 公尺，HORIZON 是無限遠。換底圖構圖時要重量
-const HORIZON = 82.5, EDGE = 242, DEPTH = 14;
+export const HORIZON = 82.5, EDGE = 242, DEPTH = 14;
 export const rowOf = d => HORIZON + (EDGE - HORIZON) * DEPTH / (d + DEPTH);   // 離岸幾公尺 → 畫面高度
-const depth = y => DEPTH * ((EDGE - HORIZON) / (y - HORIZON) - 1);            // 反過來
+export const depth = y => DEPTH * ((EDGE - HORIZON) / (y - HORIZON) - 1);            // 反過來
 const reach = [5, 15];                          // 這把竿子最近、最遠拋幾公尺（入門竿；之後路亞竿 15–40、遠投竿 40–75）
 export const P = {
   nearY: rowOf(reach[0]), farY: rowOf(reach[1]), minX: 60, maxX: 420,   // 可以拋到的水面
