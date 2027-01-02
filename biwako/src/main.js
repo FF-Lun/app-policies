@@ -5,6 +5,7 @@ import { sfx, unlock, toggle, sound } from './audio.js';
 const $ = id => document.getElementById(id);
 const cv = $('view'), c = cv.getContext('2d');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const W = 480, H = 270, HORIZON = 84;
 
@@ -35,14 +36,18 @@ addEventListener('resize', fit); fit(); V.cx = clamp(245 - V.w / 2, 0, W - V.w);
 // 狀態與輸入 -----------------------------------------------
 const g = new Fishing(FISHES);
 let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, casts = 0, tick = 0, started = false, recordsOK = true;
-let records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
-let pid = null, px = 0, py = 0, dragged = 0;
+let note = null, records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
+let pid = null, px = 0, dragged = 0;
 const press = () => { unlock(); if (g.state === 'card') return; started = true; g.press(); };
 addEventListener('pointerdown', e => {
   if (e.target.closest('button,#card') || pid !== null || e.button) return;
-  pid = e.pointerId; px = e.clientX; py = e.clientY; press();
+  pid = e.pointerId; px = e.clientX; press();
 });
-addEventListener('pointermove', e => { if (e.pointerId === pid) { const k = (g.state === 'wait' ? 0.7 : 1.6) / V.s; g.aim((e.clientX - px) * k, (e.clientY - py) * k); px = e.clientX; py = e.clientY; } });
+addEventListener('pointermove', e => {       // 滑鼠不用按，移動就是左右帶；手指要按著滑
+  const mine = e.pointerId === pid; if (!mine && e.pointerType !== 'mouse') return;
+  const dx = e.clientX - px; px = e.clientX;
+  if (mine || g.state === 'wait') g.aim(dx * (g.state === 'wait' ? 0.7 : 1.6) / V.s, mine && e.pointerType !== 'mouse' ? 0.35 : 0.6);
+});
 const up = e => { if (e.pointerId === pid) { pid = null; g.release(); } };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('contextmenu', e => e.preventDefault());
@@ -62,11 +67,13 @@ $('mute').onclick = () => { toggle(); mute(); };
 
 // 事件 → 聲音與特效 ----------------------------------------
 const ring = (x, y, n = 1) => { for (let i = 0; i < n; i++) rings.push({ x, y, t: -i * 0.25 }); };
-const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * lerp(0.6, 1, persp(y)) }); ring(x, y, 2); };
+const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * lerp(0.15, 1, persp(y)) }); ring(x, y, 2); };
 function handle(e) {
   if (e.name === 'splash') { sfx.plop(); casts++; burst(e.x, e.y, 0.5); }
   else if (e.name === 'nibble') { sfx.nibble(); ring(e.x, e.y); }
   else if (e.name === 'twitch') { sfx.twitch(); g.bob.dip = 0.3; ring(g.bob.x, g.bob.y); }
+  else if (e.name === 'lift') { sfx.lift(); ring(e.x, e.y); }
+  else if (e.name === 'lose') { sfx.miss(); note = { s: WHY[e.why], till: T + 3.4 }; }
   else if (e.name === 'wake') { sfx.wake(); dragged++; rings.push({ x: e.x, y: e.y + 2, t: 0.02, r: 0.5 }); }
   else if (e.name === 'bite') { sfx.bite(); ring(e.x, e.y, 3); }
   else if (e.name === 'hook') { sfx.hook(); if (e.perfect) pop('提得正好'); burst(g.fish.x, g.fish.y, 0.7); tip.vy += 90; arm.v += 0.5; }
@@ -88,12 +95,13 @@ function showCard() {
   $('card').hidden = false; $('again').focus({ preventScroll: true });
 }
 
-const WHY = { early: '早了一點，魚游走了', late: '餌被吃掉，魚溜走了', break: '線斷了，再綁一條就好', slack: '線太鬆，魚脫鉤了' };
+const WHY = { early: '早了一點，魚游走了', late: '魚吐了餌，溜走了', break: '線斷了，再綁一條就好', slack: '線太鬆，魚脫鉤了' };
 function say() {
   const k = g.fight, teach = !Object.keys(records).length || casts < 1 || (casts === 1 && g.state !== 'idle');
+  if (g.state === 'wait' && note && T < note.till) return note.s;
   switch (g.state) {
     case 'idle': case 'charge': return teach ? '按住再放開，就會拋竿' : '';
-    case 'cast': case 'wait': return teach && (g.state === 'cast' || g.t < 5) ? '坐著等一會兒，浮標沉下去再提竿' : g.state === 'wait' && g.t > 2 && dragged < 3 ? '按住慢慢拖，可以帶動浮標' : '';
+    case 'cast': case 'wait': return teach && (g.state === 'cast' || g.t < 5) ? '坐著等一會兒，浮標沉下去再提竿' : g.state === 'wait' && g.t > 2 && dragged < 3 ? mouse ? '移動滑鼠帶浮標，按住收線' : '按住收線，按著左右滑帶浮標' : '';
     case 'bite': return '浮標沉了，點一下提竿';
     case 'fight': return k.tension > 0.82 ? '線有點緊，先鬆手' : k.slack > 1 ? '線鬆了，按住慢慢收' : teach ? '魚用力時鬆手，休息時按住收線' : '';
     case 'fail': return WHY[g.why];
@@ -123,13 +131,15 @@ const glints = Array.from({ length: 34 }, (_, i) => ({ x: 130 + i * 137 % 330, y
 const GRIP = { x: 278, y: 205 }, BUTT = { x: GRIP.x + 60, y: GRIP.y + 90 };
 const turn = (x, y, a) => { const s = Math.sin(a), k = Math.cos(a), dx = x - BUTT.x, dy = y - BUTT.y; return { x: BUTT.x + dx * k - dy * s, y: BUTT.y + dx * s + dy * k }; };
 
+const size = y => Math.max(0.36, persp(y));   // 浮標再遠也要看得見
 function lineEnd() {
   if (g.state === 'cast') {
     const t = clamp((g.t - 0.12) / (P.flyTime - 0.12), 0, 1);
     return { x: lerp(tip.x, g.from.x, t), y: lerp(tip.y, g.from.y, t) - Math.sin(t * Math.PI) * 45, fly: t };
   }
   if (g.state === 'fight') return { x: g.fish.x + g.fish.dir * long(g.fish) * 0.48, y: g.fish.y };   // 線接在嘴上
-  if (g.bob) return { x: g.bob.x, y: g.bob.y - 6 + g.bob.dip * 7 };
+  if (g.state === 'lift') { const t = clamp(g.t / 1.3, 0, 1), u = t * t * (3 - 2 * t); return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + 26, u), lift: u }; }
+  if (g.bob) return { x: g.bob.x, y: g.bob.y + (g.bob.dip * 13 - 6) * size(g.bob.y) };
   if (g.state === 'land') { const t = clamp(g.t / 2.2, 0, 1), u = t * t * (3 - 2 * t), a = Math.sin(g.t * 2.6) * 0.16 * Math.min(1, g.t); return { x: lerp(g.caught.x, tip.x, u) + Math.sin(a) * 40, y: lerp(g.caught.y, 102, u), land: u, a }; }
   return { x: tip.x - 2, y: tip.y + 26 + Math.sin(T * 2) * 1.5, hang: true };
 }
@@ -139,7 +149,9 @@ function moveRod(dt) {
   const k = g.fight;
   if (g.state === 'charge') q = { x: 285 + g.power * 45, y: 78 - g.power * 6 };
   else if (g.state === 'cast') q = { x: lerp(222, 240, g.t / P.flyTime), y: 112 };
-  else if (g.state === 'wait' && g.lead) { q.x += (g.lead.x - g.bob.x) * 0.9; q.y += 5 + (g.lead.y - g.bob.y) * 0.25; }
+  else if (g.state === 'wait' && g.lead) { q.x += (g.lead.x - g.bob.x) * 0.9; q.y += 5; }
+  else if (g.reeling) { q.x += (g.bob.x - 240) * 0.12; q.y += 9; }
+  else if (g.state === 'lift') q.y -= 14;
   else if (g.state === 'bite') q.y += 6;
   else if (g.state === 'fight') {
     const e = lineEnd(), b = 0.12 + k.tension * 0.5; q = { x: lerp(246, e.x, b * 0.75), y: lerp(92, Math.max(e.y, 150), b) };
@@ -149,7 +161,9 @@ function moveRod(dt) {
   if (g.state === 'charge') a = 0.1 + g.power * 0.16;
   else if (g.state === 'cast') a = -0.14 * Math.max(0, 1 - g.t / P.flyTime);
   else if (g.state === 'fight') a = (g.held ? 0.07 : -0.03) - k.tension * 0.1 + (g.held ? 0.02 * Math.sin(T * 5) : 0) + (g.fish.x - 240) * 0.0003;
-  else if (g.state === 'wait' && g.lead) a = (g.lead.x - g.bob.x) * 0.0035 + (g.lead.y - g.bob.y) * 0.004;   // 往旁邊、往後帶竿
+  else if (g.state === 'wait' && g.lead) a = (g.lead.x - g.bob.x) * 0.0035;   // 往旁邊帶竿
+  else if (g.reeling) a = 0.05 + 0.012 * Math.sin(T * 4);
+  else if (g.state === 'lift') a = 0.1;
   else if (g.state === 'land') a = 0.12;
   arm.v += ((a - arm.a) * 45 - arm.v * 10) * dt; arm.a += arm.v * dt;
   q.x += Math.sin(arm.a) * 90; q.y += arm.a < 0 ? -arm.a * 50 : 0;
@@ -197,11 +211,12 @@ function draw() {
   for (const s of flashes) { const i = Math.min(2, Math.floor(s.t / 0.24)); c.globalAlpha = s.t > 0.75 ? 1 - (s.t - 0.75) / 0.35 : 1; c.drawImage(A.splash, i * fw, 0, fw, A.splash.height, Math.round(s.x - fw * s.k / 2), Math.round(s.y - A.splash.height * s.k * 0.94), Math.round(fw * s.k), Math.round(A.splash.height * s.k)); }
   c.globalAlpha = 1; c.imageSmoothingEnabled = false;
   // 浮標：水面以下裁掉
-  const bob = (x, y, k, cut) => { const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, Math.round(x - 5.5 * k), Math.round(top), Math.round(A.bob.width * k), Math.round(h * show)); };
-  if (e.fly !== undefined) bob(e.x, e.y + 6, lerp(1, persp(g.from.y), e.fly));
+  const bob = (x, y, k, cut) => { c.imageSmoothingEnabled = k < 0.7; const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, Math.round(x - 5.5 * k), Math.round(top), Math.round(A.bob.width * k), Math.round(h * show)); c.imageSmoothingEnabled = false; };
+  if (e.fly !== undefined) bob(e.x, e.y + 6, lerp(0.75, size(g.from.y), e.fly));
+  else if (e.lift !== undefined) bob(e.x, e.y + 7, lerp(1, 0.75, e.lift));
   else if (e.hang) bob(e.x, e.y + 7, 0.75);
   else if (g.bob && g.state !== 'fight') {
-    const b = g.bob, k = persp(b.y), y = b.y + Math.sin(T * 2.2) * 0.8 + b.dip * 13 * k; bob(b.x, y, k, b.y + 3 * k);
+    const b = g.bob, k = size(b.y), y = b.y + Math.sin(T * 2.2) * 0.8 * k + b.dip * 13 * k; bob(b.x, y, k, b.y + 3 * k);
     if (b.dip < 0.9) { c.fillStyle = 'rgba(235,248,255,.7)'; c.fillRect(Math.round(b.x - 6 * k), Math.round(b.y + 3 * k), Math.round(12 * k), 1); }
   }
   if (e.land !== undefined) {          // 嘴巴掛在線上、頭朝上，水面以下還看不到
@@ -226,19 +241,19 @@ function draw() {
   c.save(); c.translate(BUTT.x, BUTT.y); c.rotate(ang); c.drawImage(A.rod, GRIP.x - BUTT.x, GRIP.y - BUTT.y); c.restore();
   if (oy + H > 0) for (const p of petals) { c.fillStyle = p.p % 3 ? '#f6b7cc' : '#fde3ec'; const x = Math.round(p.x), y = Math.round(p.y), f = Math.sin(T * 3 + p.p) > 0; c.fillRect(x, y, f ? 3 : 2, f ? 1 : 2); }
   // 咬鉤驚嘆號
-  if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 34); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
+  if (g.state === 'bite') { const x = Math.round(g.bob.x), y = Math.round(g.bob.y - 27 - 8 * size(g.bob.y)); c.fillStyle = '#2a1712'; c.fillRect(x - 4, y - 2, 8, 24); c.fillStyle = g.t < P.perfect ? '#ffe14d' : '#fff'; c.fillRect(x - 2, y, 4, 13); c.fillRect(x - 2, y + 16, 4, 4); }
 }
 
 // 主迴圈 ---------------------------------------------------
 function step(dt) {
   T += dt;
   if (keys.ArrowLeft) g.aim(-130 * dt); if (keys.ArrowRight) g.aim(130 * dt);
-  if (keys.ArrowDown) g.aim(0, 60 * dt);
   g.step(dt); for (const e of g.events.splice(0)) handle(e);
   moveRod(dt); camera(dt);
   for (const r of rings) r.t += dt * 0.55; rings = rings.filter(r => r.t < 1);
   for (const s of flashes) s.t += dt; flashes = flashes.filter(s => s.t < 1.1);
   if (!calm) for (const p of petals) { p.x -= (p.s + Math.sin(T + p.p) * 5) * dt; p.y += p.s * 0.7 * dt; if (p.x < -5 || p.y > H + 40) { p.x = (p.x + 300 + p.p * 31) % W + 30; p.y = -V.oy - 10; } }
+  if (g.state === 'wait' && g.reeling && (tick -= dt) <= 0) { sfx.reel(); tick = 0.24; }
   if (g.state === 'fight') {
     const k = g.fight, run = k.run && k.st > 0; tick -= dt;
     if (tick <= 0) { if (k.tension > 0.82) { sfx.strain(); tick = 0.5; } else if (g.held) { sfx.reel(); tick = run ? 0.3 : 0.17; } else if (run) { sfx.drag(); tick = 0.11; } }

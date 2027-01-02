@@ -89,6 +89,7 @@ export const sfx = {
   plop: at(t => { water(t, { vol: 0.3, from: 1500, to: 350, len: 0.35 }); bubble(t + 0.01, 330, 0.3, 0.11); bubbles(t + 0.08, 6, 0.35, 450, 1300, 0.06); }),
   twitch: at(t => { bubble(t, 420, 0.1, 0.08); water(t, { vol: 0.05, from: 900, to: 400, len: 0.2 }); }),
   wake: at(t => water(t, { vol: 0.07, from: 800, to: 350, rise: 0.25, len: 0.5, far: 0.2 })),   // 浮標劃過水面
+  lift: at(t => { water(t, { vol: 0.1, from: 1100, to: 400, len: 0.3 }); for (let i = 0; i < 5; i++) bubble(t + 0.35 + i * R(0.18, 0.3), R(600, 1100), 0.07 * (1 - i / 7), 0.05); }),   // 離水後滴幾滴
   nibble: at(t => bubble(t, R(480, 620), 0.22, 0.07)),
   bite: at(t => { bubble(t, 240, 0.34, 0.16); bubbles(t + 0.1, 5, 0.4, 300, 800, 0.08); note(t + 0.12, 1568, 0.05, 1.2); note(t + 0.34, 1568, 0.035, 1.2); }),   // 咕咚一聲，加遠遠的竿鈴
   hook: at(t => splash(t, 0.45)),
