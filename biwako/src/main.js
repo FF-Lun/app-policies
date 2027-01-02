@@ -15,7 +15,7 @@ const W = 480, H = 270;
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['fist', 'gear/hand_reel'], ['crank_arm', 'gear/crank_arm'], ['crank_knob', 'gear/crank_knob'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img]).map(n => [n, `gear/${n}`])]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_hand', 'gear/crank_hand'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img]).map(n => [n, `gear/${n}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -332,22 +332,21 @@ function stretch() {
   slab([[168, 104], [168, 144], [248, 214], [248, 166]], '#e6ae84'); slab([[168, 134], [168, 144], [248, 214], [248, 200]], '#c98468'); slab([[168, 97], [168, 105], [176, 108], [176, 102]], '#403a2e'); edge(169, 144, 80, 70); edge(169, 98, 80, 66);
 }
 
-// 收線：搖把的桿子繞著軸心轉，握丸在桿子尾端自己會轉，所以一直朝著手的方向。
+// 收線：搖把的桿子繞著軸心轉；手連同捏著的握丸是一張圖（Gemini 收線圖的第 1 格），握丸在桿子尾端自己會轉，所以不跟著桿子翻。
 // 從搖把這一側看，收線是上緣往竿尖的方向走，所以在畫面上是逆時針。手捏著握丸走圓圈，手肘留在畫面左下角外面不動，前臂就跟著一推一拉、微微擺動；手腕比前臂慢半拍
-const PINCH = { x: 88, y: 134 }, ARM = 0.94, HAND = 0.84;      // 手指捏的位置（收線手那張圖）；前臂平常的方向；手的大小
+const PINCH = { x: 123, y: 33 }, ARM = 1.148, HAND = 0.53;      // 握丸接桿子的位置（收線手的原圖 140×188）；前臂平常的方向；手的大小
 function reelCrank() {
   const q = g.rod.reel, [hx, hy] = q.hub.map(v => v * U), R = q.arm * U, k = Math.cos(crank), s = -Math.sin(crank), shake = strain * Math.sin(T * 47) * 0.6;
   const ex = hx + k * R * q.flat + shake, ey = hy + s * R + shake * 0.5, u = R / 128;                   // 128：桿子圖上從軸心到尾端的長度（再一段接到握丸）
-  c.save(); c.translate(hx, hy); c.transform(q.flat, 0, 0, 1, 0, 0); c.rotate(-crank); c.scale(u / 2, u * 0.72); c.drawImage(A.crank_arm, -43, -45); c.restore();
+  c.save(); c.translate(hx, hy); c.transform(q.flat, 0, 0, 1, 0, 0); c.rotate(-crank); c.scale(u / 2, u * 0.72); c.drawImage(A[q.img], -43, -45); c.restore();
   const o = pose(), h = HS(), sn = Math.sin(o.a), cs = Math.cos(o.a), to = (x, y) => ({ x: o.x + ((x - PALM.x) * cs - (y - PALM.y) * sn) * h, y: o.y + ((x - PALM.x) * sn + (y - PALM.y) * cs) * h });
-  const axis = to(hx, hy), e = to(ex - 3, ey), L = 165 * h, bow = { x: axis.x - Math.cos(ARM) * L, y: axis.y + Math.sin(ARM) * L };
+  const axis = to(hx, hy), e = to(ex, ey), L = 165 * h, bow = { x: axis.x - Math.cos(ARM) * L, y: axis.y + Math.sin(ARM) * L };
   const lean = ARM - Math.atan2(bow.y - e.y, e.x - bow.x), r = lean + 0.08 * Math.cos(crank - 0.3);      // 前臂擺多少，加上手腕
   c.restore(); c.save(); base(); c.translate(e.x, e.y); c.scale(h, h);
-  c.save(); c.rotate(r - 0.5); c.drawImage(A.crank_knob, -5.8, -11.6, 11.6, 23.2); c.restore();
   c.rotate(r); c.scale(HAND, HAND); c.translate(-PINCH.x, -PINCH.y);
-  slab([[-12, 209], [1, 212], [1, 234], [22, 234], [-46, 368], [-94, 370]], '#e8ac80'); slab([[20, 234], [35.5, 234], [-32, 368], [-48, 368]], '#cc8862'); slab([[1, 179.5], [1, 213], [-16, 208]], '#50483a');
-  edge(1, 179.5, -17, 28.5); edge(-16, 208, 17, 4.8); edge(-12, 209, -82, 161); edge(35.5, 234, -68, 134);
-  c.drawImage(A.fist, 0, 0, 240, 235);
+  slab([[-3, 121], [1, 122], [1, 187.5], [8, 187.5], [-94, 413], [-135, 413]], '#efb089'); slab([[7, 187.5], [24, 187.5], [-78, 413], [-96, 413]], '#cb7e61'); slab([[1, 112], [1, 122.5], [-4, 121], [-4, 117]], '#4a4236');
+  edge(1, 111.5, -5, 6); edge(-4, 117, 0, 4); edge(-4, 121, 5, 1.5); edge(-3, 121, -132, 292); edge(24, 187.5, -102, 225.5);
+  c.drawImage(A.crank_hand, 0, 0, 140, 188);
 }
 
 function camera(dt) {
