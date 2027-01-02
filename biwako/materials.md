@@ -5,7 +5,7 @@ title: 琵琶湖釣魚材料清單
 
 # 琵琶湖釣魚：材料清單
 
-共 49 張圖。**第一批只要 7 張**，先做出能玩的湖邊釣魚；手感確定好玩，再生其餘 42 張。
+共 49 張圖，**已收到 7 張**（第一批），其餘 42 張還沒生。先用第一批做出能玩的湖邊釣魚，手感確定好玩再生其餘的。
 
 第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`
 
@@ -15,14 +15,15 @@ title: 琵琶湖釣魚材料清單
 2. 該編號的「附圖」不是「不用」時，先請使用者把那張圖上傳到對話，再開始生。不要只憑網址猜圖的內容。
 3. 一張圖只放一個編號的內容，圖上不要有編號、文字或浮水印。
 4. 物件要透明背景的 PNG。場景底圖是 16:9 橫式。
-5. 場景（`LAKE-`、`CAMP-`）和帳篷點燈版要一張一張生；其他編號可以一次生幾張，但每張仍是獨立的圖。
+5. 檔名用「編號_檔名」，檔名照「存成」那一行，例如 `F-02_f02_ayu.png`。全部放同一層，不用分資料夾。
+6. 場景（`LAKE-`、`CAMP-`）和帳篷點燈版要一張一張生；其他編號可以一次生幾張，但每張仍是獨立的圖。
 
 ## 使用方式
 
 1. 開新的 Gemini 對話，貼上這份清單的網址，說「先讀這份清單，照裡面的規則，生 F-01」。
 2. Gemini 若讀不到網址，直接複製該編號的提示詞貼上，效果相同。每格提示詞都是完整的。
-3. 有寫「附圖」的項目，先把那張圖上傳到對話。三張參考圖：[lake-spring-dusk.png](ref/lake-spring-dusk.png)、[lake-winter-night.png](ref/lake-winter-night.png)、[camp-autumn-dusk.png](ref/camp-autumn-dusk.png)。
-4. 下載時選完整尺寸，把圖丟回 Claude 的對話並說編號就好。檔名不用改，去背、縮小、命名由 Claude 處理。
+3. 有寫「附圖」的項目，先把那張圖上傳到對話。四張參考圖：[lake-spring-dusk.png](ref/lake-spring-dusk.png)、[lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)、[lake-winter-night.png](ref/lake-winter-night.png)、[camp-autumn-dusk.png](ref/camp-autumn-dusk.png)。
+4. 圖存在 GeminiHub 的 `P_BiwakoFishing`，新的幾張（或整個資料夾的 zip）丟回 Claude 的對話就好。還原像素、裁切、放進遊戲由 Claude 處理。
 
 ## 看圖時檢查什麼
 
@@ -34,57 +35,57 @@ title: 琵琶湖釣魚材料清單
 
 「尺寸」是放進遊戲後的像素大小（畫面是 480×270），生圖時不用管。
 
-| 編號 | 名稱 | 批次 | 尺寸 | 附圖 |
+| 編號 | 名稱 | 狀態 | 尺寸 | 附圖 |
 |---|---|---|---|---|
-| [LAKE-SP](#lake-sp) | 湖邊・春 | 第一批 | 480×270 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
-| [LAKE-SU](#lake-su) | 湖邊・夏 | 之後 | 480×270 | 完成的 LAKE-SP |
-| [LAKE-AU](#lake-au) | 湖邊・秋 | 之後 | 480×270 | 完成的 LAKE-SP |
-| [LAKE-WI](#lake-wi) | 湖邊・冬 | 之後 | 480×270 | 完成的 LAKE-SP，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
-| [CAMP-AU](#camp-au) | 營地・秋 | 之後 | 480×270 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png) |
-| [CAMP-SP](#camp-sp) | 營地・春 | 之後 | 480×270 | 完成的 CAMP-AU |
-| [CAMP-SU](#camp-su) | 營地・夏 | 之後 | 480×270 | 完成的 CAMP-AU |
-| [CAMP-WI](#camp-wi) | 營地・冬 | 之後 | 480×270 | 完成的 CAMP-AU，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
-| [ROD-01](#rod-01) | 捲線器與握把 | 第一批 | 約 50 寬 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
-| [BOB-01](#bob-01) | 浮標 | 第一批 | 約 10 寬 | 不用 |
-| [BOB-02](#bob-02) | 水花（3 格） | 第一批 | 每格約 32 寬 | 不用 |
-| [BAIT-01](#bait-01) | 紅蟲／活餌 | 之後 | 24×24 | 不用 |
-| [BAIT-02](#bait-02) | 表層擬餌 | 之後 | 24×24 | 不用 |
-| [BAIT-03](#bait-03) | 潛水軟蟲 | 之後 | 24×24 | 不用 |
-| [BAIT-04](#bait-04) | 夜間發光重型餌 | 之後 | 24×24 | 不用 |
-| [TENT-01A](#tent-01a) | 經典三角帆布帳（關燈） | 之後 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
-| [TENT-01B](#tent-01b) | 經典三角帆布帳（點燈） | 之後 | 約 157 寬 | 完成的 TENT-01A |
-| [TENT-02A](#tent-02a) | 圓頂登山帳（關燈） | 之後 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
-| [TENT-02B](#tent-02b) | 圓頂登山帳（點燈） | 之後 | 約 157 寬 | 完成的 TENT-02A |
-| [TENT-03A](#tent-03a) | 復古鐘型帳（關燈） | 之後 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
-| [TENT-03B](#tent-03b) | 復古鐘型帳（點燈） | 之後 | 約 157 寬 | 完成的 TENT-03A |
-| [FIRE-01](#fire-01) | 離地焚火台（無火） | 之後 | 約 46 寬 | 不用 |
-| [FIRE-02](#fire-02) | 火苗（3 格） | 之後 | 每格約 28 寬 | 不用 |
-| [TABLE-01](#table-01) | 木折疊桌 | 之後 | 約 88 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度） |
-| [LAMP-01](#lamp-01) | 營燈（未點亮） | 之後 | 約 18 寬 | 不用 |
-| [DRINK-01](#drink-01) | 手沖黑咖啡 | 之後 | 約 18 寬 | 不用 |
-| [DRINK-02](#drink-02) | 熱焙茶 | 之後 | 約 18 寬 | 不用 |
-| [DRINK-03](#drink-03) | 冰麥茶 | 之後 | 約 18 寬 | 不用 |
-| [DRINK-04](#drink-04) | 熱可可 | 之後 | 約 18 寬 | 不用 |
-| [SNACK-01](#snack-01) | 烤飯糰 | 之後 | 約 22 寬 | 不用 |
-| [SNACK-02](#snack-02) | 厚切鬆餅 | 之後 | 約 22 寬 | 不用 |
-| [SNACK-03](#snack-03) | 烤棉花糖 | 之後 | 約 22 寬 | 不用 |
-| [SNACK-04](#snack-04) | 銅鑼燒 | 之後 | 約 22 寬 | 不用 |
-| [F-01](#f-01) | 藍鰓太陽魚 | 第一批 | 約 64 寬 | 不用 |
-| [F-02](#f-02) | 湖鮎（香魚） | 之後 | 約 64 寬 | 不用 |
-| [F-03](#f-03) | 似五郎鯽 | 第一批 | 約 80 寬 | 不用 |
-| [F-04](#f-04) | 蝦虎／小型溪魚 | 之後 | 約 48 寬 | 不用 |
-| [F-05](#f-05) | 鯉魚 | 之後 | 約 120 寬 | 不用 |
-| [F-06](#f-06) | 青年大口黑鱸 | 第一批 | 約 80 寬 | 不用 |
-| [F-07](#f-07) | 琵琶湖鯪魚（Hasu） | 之後 | 約 80 寬 | 不用 |
-| [F-08](#f-08) | 稀有鰟鮍 | 之後 | 約 48 寬 | 不用 |
-| [F-09](#f-09) | 大口黑鱸（成體） | 之後 | 約 120 寬 | 不用 |
-| [F-10](#f-10) | 琵琶鱒 | 之後 | 約 112 寬 | 不用 |
-| [F-11](#f-11) | 巨型大口黑鱸（金冠） | 之後 | 約 168 寬 | 不用 |
-| [F-12](#f-12) | 琵琶湖巨鯰 | 之後 | 約 200 寬 | 不用 |
-| [UI-01](#ui-01) | 復古紙張底紋 | 之後 | 240×270 | 不用 |
-| [UI-02](#ui-02) | 6 時段圖示 | 之後 | 每格 24×24 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
-| [UI-03](#ui-03) | 4 季節圖示 | 之後 | 每格 20×20 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
-| [UI-04](#ui-04) | 金／銀皇冠 | 之後 | 每格 16×16 | 不用 |
+| [LAKE-SP](#lake-sp) | 湖邊・春 | 已收到 | 480×270 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
+| [LAKE-SU](#lake-su) | 湖邊・夏 | 還沒生 | 480×270 | 完成的 LAKE-SP |
+| [LAKE-AU](#lake-au) | 湖邊・秋 | 還沒生 | 480×270 | 完成的 LAKE-SP，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色） |
+| [LAKE-WI](#lake-wi) | 湖邊・冬 | 還沒生 | 480×270 | 完成的 LAKE-SP，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
+| [CAMP-AU](#camp-au) | 營地・秋 | 還沒生 | 480×270 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png) |
+| [CAMP-SP](#camp-sp) | 營地・春 | 還沒生 | 480×270 | 完成的 CAMP-AU |
+| [CAMP-SU](#camp-su) | 營地・夏 | 還沒生 | 480×270 | 完成的 CAMP-AU |
+| [CAMP-WI](#camp-wi) | 營地・冬 | 還沒生 | 480×270 | 完成的 CAMP-AU，加上 [lake-winter-night.png](ref/lake-winter-night.png)（只參考積雪） |
+| [ROD-01](#rod-01) | 捲線器與握把 | 已收到 | 67×93 | [lake-spring-dusk.png](ref/lake-spring-dusk.png) |
+| [BOB-01](#bob-01) | 浮標 | 已收到 | 32×42，湖面用 11×14 | 不用 |
+| [BOB-02](#bob-02) | 水花（3 格） | 已收到 | 每格 70×52 | 不用 |
+| [BAIT-01](#bait-01) | 紅蟲／活餌 | 還沒生 | 24×24 | 不用 |
+| [BAIT-02](#bait-02) | 表層擬餌 | 還沒生 | 24×24 | 不用 |
+| [BAIT-03](#bait-03) | 潛水軟蟲 | 還沒生 | 24×24 | 不用 |
+| [BAIT-04](#bait-04) | 夜間發光重型餌 | 還沒生 | 24×24 | 不用 |
+| [TENT-01A](#tent-01a) | 經典三角帆布帳（關燈） | 還沒生 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
+| [TENT-01B](#tent-01b) | 經典三角帆布帳（點燈） | 還沒生 | 約 157 寬 | 完成的 TENT-01A |
+| [TENT-02A](#tent-02a) | 圓頂登山帳（關燈） | 還沒生 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
+| [TENT-02B](#tent-02b) | 圓頂登山帳（點燈） | 還沒生 | 約 157 寬 | 完成的 TENT-02A |
+| [TENT-03A](#tent-03a) | 復古鐘型帳（關燈） | 還沒生 | 約 157 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度與大小） |
+| [TENT-03B](#tent-03b) | 復古鐘型帳（點燈） | 還沒生 | 約 157 寬 | 完成的 TENT-03A |
+| [FIRE-01](#fire-01) | 離地焚火台（無火） | 還沒生 | 約 46 寬 | 不用 |
+| [FIRE-02](#fire-02) | 火苗（3 格） | 還沒生 | 每格約 28 寬 | 不用 |
+| [TABLE-01](#table-01) | 木折疊桌 | 還沒生 | 約 88 寬 | [camp-autumn-dusk.png](ref/camp-autumn-dusk.png)（只參考角度） |
+| [LAMP-01](#lamp-01) | 營燈（未點亮） | 還沒生 | 約 18 寬 | 不用 |
+| [DRINK-01](#drink-01) | 手沖黑咖啡 | 還沒生 | 約 18 寬 | 不用 |
+| [DRINK-02](#drink-02) | 熱焙茶 | 還沒生 | 約 18 寬 | 不用 |
+| [DRINK-03](#drink-03) | 冰麥茶 | 還沒生 | 約 18 寬 | 不用 |
+| [DRINK-04](#drink-04) | 熱可可 | 還沒生 | 約 18 寬 | 不用 |
+| [SNACK-01](#snack-01) | 烤飯糰 | 還沒生 | 約 22 寬 | 不用 |
+| [SNACK-02](#snack-02) | 厚切鬆餅 | 還沒生 | 約 22 寬 | 不用 |
+| [SNACK-03](#snack-03) | 烤棉花糖 | 還沒生 | 約 22 寬 | 不用 |
+| [SNACK-04](#snack-04) | 銅鑼燒 | 還沒生 | 約 22 寬 | 不用 |
+| [F-01](#f-01) | 藍鰓太陽魚 | 已收到 | 116×71 | 不用 |
+| [F-02](#f-02) | 湖鮎（香魚） | 還沒生 | 約 64 寬 | 不用 |
+| [F-03](#f-03) | 似五郎鯽 | 已收到 | 176×98 | 不用 |
+| [F-04](#f-04) | 蝦虎／小型溪魚 | 還沒生 | 約 48 寬 | 不用 |
+| [F-05](#f-05) | 鯉魚 | 還沒生 | 約 120 寬 | 不用 |
+| [F-06](#f-06) | 青年大口黑鱸 | 已收到 | 104×44 | 不用 |
+| [F-07](#f-07) | 琵琶湖鯪魚（Hasu） | 還沒生 | 約 80 寬 | 不用 |
+| [F-08](#f-08) | 稀有鰟鮍 | 還沒生 | 約 48 寬 | 不用 |
+| [F-09](#f-09) | 大口黑鱸（成體） | 還沒生 | 約 120 寬 | 不用 |
+| [F-10](#f-10) | 琵琶鱒 | 還沒生 | 約 112 寬 | 不用 |
+| [F-11](#f-11) | 巨型大口黑鱸（金冠） | 還沒生 | 約 168 寬 | 不用 |
+| [F-12](#f-12) | 琵琶湖巨鯰 | 還沒生 | 約 200 寬 | 不用 |
+| [UI-01](#ui-01) | 復古紙張底紋 | 還沒生 | 240×270 | 不用 |
+| [UI-02](#ui-02) | 6 時段圖示 | 還沒生 | 每格 24×24 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
+| [UI-03](#ui-03) | 4 季節圖示 | 還沒生 | 每格 20×20 | [lake-spring-dusk.png](ref/lake-spring-dusk.png)（只參考左上圖示風格） |
+| [UI-04](#ui-04) | 金／銀皇冠 | 還沒生 | 每格 16×16 | 不用 |
 
 ## 場景底圖
 
@@ -129,14 +130,14 @@ Aspect ratio 16:9 landscape.
 
 ### LAKE-AU 湖邊・秋
 
-- 附圖：完成的 LAKE-SP
+- 附圖：完成的 LAKE-SP，加上 [lake-autumn-dusk.jpg](ref/lake-autumn-dusk.jpg)（只參考樹色）
 - 備註：楓紅
 - 存成：`assets/scene/lake_autumn.png`
 
 ```text
 Edit the attached image (the finished spring lake picture) to change only the season.
 Keep the camera, composition, mountain outline, torii gate, shoreline, horizon line, rocks and wooden dock in exactly the same positions and sizes.
-Autumn: the trees turn red, orange and golden yellow, the reeds turn straw-colored, the mountains become brownish purple, and a few fallen leaves lie on the dock.
+Autumn: the trees turn red, orange and golden yellow, the reeds turn straw-colored, the mountains become brownish purple, and a few fallen leaves lie on the dock. The second attached image shows the tree colors; ignore its sunset light, rod, float, fish and icons.
 Lighting: neutral mid-morning daylight. The sky is a plain pale blue with no sun, no moon, no stars and no clouds. No sunset colors and no bright sun glare on the water (the game tints the picture for dawn, dusk and night).
 Do not add a fishing rod, line, float, ripple rings, fish, icons, bars, people, or falling particles.
 Style: late-1990s 16-bit / DOS adventure game pixel art, crisp square pixels with hard edges, limited palette, dithered shading, 1-pixel dark outlines. No blur, no smooth gradients, no photorealism, no text, no watermark.
