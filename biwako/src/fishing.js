@@ -8,7 +8,7 @@ export const depth = y => DEPTH * ((EDGE - HORIZON) / (y - HORIZON) - 1);       
 const reach = [5, 15];                          // 這把竿子最近、最遠拋幾公尺（入門竿；之後路亞竿 15–40、遠投竿 40–75）
 export const P = {
   nearY: rowOf(reach[0]), farY: rowOf(reach[1]), minX: 60, maxX: 420,   // 可以拋到的水面
-  footY: rowOf(3), runY: rowOf(20),             // 收到離岸 3 公尺就離水；上鉤的魚最遠能衝到 20 公尺
+  footY: rowOf(3), runY: rowOf(20), landY: EDGE + 5,             // 收到離岸 3 公尺就離水；上鉤的魚最遠能衝到 20 公尺；上鉤的魚一路拉到棧道邊緣底下（landY），從棧道後面提上來
   chargeTime: 2.0,                              // 蓄力從近到遠要幾秒（到頂會往回走）
   swing: [0.2, 0.38], flyTime: [0.6, 1.25],      // 先甩竿，浮標再飛出去；最近、最遠各要幾秒
   footX: 238, tapPull: 0.6,                     // 竿尖正下方的水面；點一下收幾秒的線
@@ -27,7 +27,8 @@ export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 /
 
 // 線長模型：畫面高度換算成離岸幾公尺（照距離標尺），收線一圈＝兩個握把的間距 × 3.14 × 齒輪比
 export const TURN = Math.PI * P.grip * P.gear;                                     // 一圈收回幾公尺
-export function metres(x, y) { const z = depth(y); return Math.hypot(z, (x - P.footX) * (z + DEPTH) / 894, 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
+export const wide = d => 894 / (d + DEPTH);      // 離岸 d 公尺的地方，橫向 1 公尺是幾個像素
+export function metres(x, y) { const z = depth(y); return Math.hypot(z, (x - P.footX) / wide(z), 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
 
 export const heavy = f => { const k = clamp((f.cm - 22) / 28, 0, 1); return k * k * (3 - 2 * k); };  // 多重：0 一下就拔出水面，1 要慢慢拖上來
 export const loadTime = f => 0.26 + heavy(f) * 1.1;                                // 竿子被壓彎、魚還在水面的時間
@@ -218,14 +219,14 @@ export class Fishing {
     // 位置
     f.ph += dt * (run ? 4 : 1);
     f.x = clamp(f.x + k.vx * (run ? 30 * k.str : 4) * (0.3 + 0.7 * persp(f.y)) * dt + (this.held && !run ? (225 - f.x) * 0.25 * dt : 0), 90, 400);
-    f.y += (lerp(P.footY, P.runY, clamp(k.dist, 0, 1)) - f.y) * Math.min(1, 2.5 * dt);
+    f.y += (lerp(P.footY, P.runY, clamp(k.dist, 0, 1)) + (P.landY - P.footY) * clamp(1 - k.dist / 0.35, 0, 1) ** 2 - f.y) * Math.min(1, 2.5 * dt);
     if (Math.abs(f.x - 90) < 1 || Math.abs(f.x - 400) < 1) k.vx *= -1;
     const room = 8 + 170 * Math.min(1, k.dist), off = f.x - P.footX;                // 越近越往竿尖正下方靠
     if (Math.abs(off) > room) f.x -= Math.sign(off) * Math.min(Math.abs(off) - room, 60 * dt);
     f.dir = run ? Math.sign(k.vx) : f.x < 240 ? 1 : -1;   // 衝刺時往外，被拉時頭朝竿子
     if (k.over > P.breakTime) return this.fail('break');
     if (k.slack > P.slackTime) return this.lose('slack', f);
-    if (k.dist <= 0 && Math.abs(f.x - P.footX) < 14 && f.y > P.footY - 4) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
+    if (k.dist <= 0 && Math.abs(f.x - P.footX) < 14 && f.y > P.landY - 4) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
   }
 
   do_land() { if (this.t > 3.2 + heavy(this.caught) * 3) { this.go('card'); this.emit('card'); } }
