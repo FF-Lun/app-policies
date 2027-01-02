@@ -25,14 +25,15 @@ for (const f of FISHES) for (const p of Object.values(f.look)) {   // 水中魚�
 
 // 版面：寬螢幕看全景，直式只看一部分，多出來的高度往上補天空、往下補棧道 ------
 const K = 3;                       // 畫布是遊戲像素的 3 倍，湖景仍是大像素，手和釣竿可以細一點
-const V = { hs: 1, lean: 0, w: W, h: H, s: 1, oy: 0, cx: 0 };
+const V = { hs: 1, lean: 0, w: W, h: H, s: 1, oy: 0, ty: 28, cx: 0 };
 function fit() {
   const w = innerWidth, h = innerHeight, r = w / h;
-  V.w = Math.round(clamp(330 * r, 230, W)); V.s = w / V.w; V.h = Math.ceil(h / V.s);
-  const extra = V.h - H; V.oy = Math.round(extra > 0 ? extra * 0.48 : extra * 0.3);
+  V.w = Math.round(clamp(330 * r, 212, W)); V.s = w / V.w; V.h = Math.ceil(h / V.s);
+  const extra = V.h - H; V.oy = Math.round(V.h - 242 - clamp(18 + extra * 0.23, 4, 60)); V.ty = 28 - Math.max(0, V.oy - 100);   // 棧道只露出底下一小條，多的高度給天空；竿尖跟著往上
+ 
   cv.width = V.w * K; cv.height = V.h * K; V.hs = Math.min(clamp(V.w / 384, 0.68, 0.9), V.h / 300);
   // 直式畫面竿子比較長，握把要立直一點，竿身才會自然往內彎
-  V.lean = clamp(0.35 - Math.atan2(V.w * 0.46 + 3 - 111 * V.hs, V.h - 141 * V.hs - V.oy - 28), -0.12, 0.24); c.imageSmoothingEnabled = false; V.cx = clamp(V.cx, 0, W - V.w);
+  V.lean = clamp(0.35 - Math.atan2(V.w * 0.46 + 3 - 111 * V.hs, V.h - 141 * V.hs - V.oy - V.ty), -0.12, 0.24); c.imageSmoothingEnabled = false; V.cx = clamp(V.cx, 0, W - V.w);
 }
 addEventListener('resize', fit); fit(); V.cx = clamp(245 - V.w / 2, 0, W - V.w);
 
@@ -72,7 +73,7 @@ $('hand').onclick = () => { hd = -hd; try { localStorage.setItem('biwako.hand', 
 
 // 事件 → 聲音與特效 ----------------------------------------
 const ring = (x, y, n = 1) => { for (let i = 0; i < n; i++) rings.push({ x, y, t: -i * 0.25 }); };
-const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * lerp(0.15, 1, persp(y)) }); ring(x, y, 2); };
+const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * persp(y) ** 1.5 }); ring(x, y, 2); };
 function handle(e) {
   if (e.name === 'splash') { sfx.plop(); casts++; burst(e.x, e.y, 0.75); spray(e.x, e.y, 16, 1.1); sunk = 0; }
   else if (e.name === 'nibble') { sfx.nibble(); ring(e.x, e.y); }
@@ -136,7 +137,7 @@ function sprite(img, x, y, w, flip, sq = 1, rot = 0) {
 
 // 魚影有多清楚（0 看不到）。上鉤的魚和來試探的魚會浮上來一點，才知道牠在哪
 function murk(f, mine) {
-  const near = clamp((persp(f.y) - 0.36) / 0.42, 0, 1), s = f.cm * 7.3, come = clamp(0.5 + 0.7 * Math.sin(T * 0.42 + s) + 0.35 * Math.sin(T * 0.97 + s * 2), 0, 1);
+  const near = clamp((persp(f.y) - 0.5) / 0.45, 0, 1), s = f.cm * 7.3, come = clamp(0.5 + 0.7 * Math.sin(T * 0.42 + s) + 0.35 * Math.sin(T * 0.97 + s * 2), 0, 1);
   if (mine && g.state === 'fight') return 0.17 + 0.2 * near + 0.05 * Math.sin(T * 1.9);
   if (mine && g.nibbles !== null) return Math.max(0.1, 0.3 * near);
   return 0.4 * near * come * (f.fear > 0 ? 0.6 : 1);
@@ -168,7 +169,7 @@ function grip(p) {                              // 圖上的點 → 湖面座標
   const o = pose(), s = Math.sin(o.a), k = Math.cos(o.a), dx = (p.x - BUTT.x) * HS(), dy = (p.y - BUTT.y) * HS(), x = o.x + dx * k - dy * s;
   return { x: (hd > 0 ? x : V.w - x) + V.cx, y: o.y + dx * s + dy * k - V.oy };
 }
-const rest = () => ({ x: V.cx + V.w * (0.5 + 0.04 * hd), y: 28 });   // 平常竿尖的位置
+const rest = () => ({ x: V.cx + V.w * (0.5 + 0.04 * hd), y: V.ty });   // 平常竿尖的位置
 
 // 竿身：長度固定，從握把往竿尖越來越彎，整支是一條連續的弧。arm.a 手的角度、bend.a 竿尖比握把多轉多少，兩個都是正的往外（右手時往右）
 const N = 28;
@@ -179,7 +180,7 @@ function shape(a, b) {                         // 長度 1 的竿子，從原點
 }
 function blank0() {                            // 平常的樣子：竿尖要落在 rest()，倒推竿長和微微的弧度
   const u = TOP.x - BUTT.x, v = TOP.y - BUTT.y, k = Math.cos(V.lean), s = Math.sin(V.lean);
-  const bx = V.w + 3 + (BUTT.x - 238 + u * k - v * s) * V.hs, by = V.h + (BUTT.y - 147 + u * s + v * k) * V.hs - V.oy, ex = V.w * 0.54 - bx, ey = 28 - by, want = Math.atan2(ex, -ey);
+  const bx = V.w + 3 + (BUTT.x - 238 + u * k - v * s) * V.hs, by = V.h + (BUTT.y - 147 + u * s + v * k) * V.hs - V.oy, ex = V.w * 0.54 - bx, ey = V.ty - by, want = Math.atan2(ex, -ey);
   let lo = -2, hi = 1, e; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; e = shape(V.lean, m)[N]; if (Math.atan2(e.x, -e.y) < want) lo = m; else hi = m; }
   if (lo < -0.55) { lo = -0.55; e = shape(V.lean, lo)[N]; return { b: lo, len: ey / e.y }; }   // 橫式畫面：不要平常就彎得像有魚，竿尖高度一樣就好
   return { b: lo, len: Math.hypot(ex, ey) / Math.hypot(e.x, e.y) };
@@ -190,12 +191,12 @@ function blank() {
 }
 function setTip(dt) { const e = blank()[N]; if (dt) { const k = Math.min(1, 16 * dt); tip.vx += ((e.x - tip.x) / dt - tip.vx) * k; tip.vy += ((e.y - tip.y) / dt - tip.vy) * k; } tip.x = e.x; tip.y = e.y; }
 
-const size = y => Math.max(0.2, persp(y) ** 1.25);   // 浮標越遠越小，最遠剩兩三個像素
+const size = y => Math.max(0.2, persp(y) ** 1.6);   // 浮標越遠越小，最遠剩兩三個像素
 function lineEnd() {
   if (g.state === 'cast') {
     if (!rel) return trail();                     // 還在甩：浮標跟在竿尖後面
     const t = clamp((g.t - g.swing) / g.fly, 0, 1);
-    const s = 1 - (1 - t) ** 1.9, far = 1 - persp(g.from.y);   // 一開始最快，越飛越慢；高度照重力走，最後直直掉進水裡
+    const s = 1 - (1 - t) ** 1.9, far = g.far;   // 一開始最快，越飛越慢；高度照重力走，最後直直掉進水裡
     return { x: lerp(rel.x, g.from.x, s), y: lerp(rel.y, g.from.y, t * t * 0.75 + t * 0.25) - 4 * t * (1 - t) * lerp(50, 84, far), fly: s };
   }
   if (g.state === 'fight') { const b = actPose(), q = !b && resting() && facing(g.fish); return b ? b.at : q ? { x: g.fish.x + (q.flip ? -1 : 1) * (q.mouth[0] - 0.5) * q.w, y: g.fish.y + (q.mouth[1] - 0.5) * q.h } : { x: g.fish.x + g.fish.dir * long(g.fish) * 0.48, y: g.fish.y }; }   // 線接在嘴上
@@ -264,7 +265,7 @@ function moveRod(dt) {
   go(bend, b, W, kin ? 0.3 : 0.55); if (Math.abs(bend.a) > 2.6) { bend.a = 2.6 * Math.sign(bend.a); bend.v = 0; }
   setTip(dt);
   // 搖把：轉多少看真正收回多少線。魚把線拉出去、或僵持拉不動時，手就停在那裡
-  const m = lineEnd(), L = g.state === 'fight' ? metres(P.footX, lerp(P.nearY + 6, P.farY, clamp(k.dist, 0, 1))) : g.state === 'wait' ? metres(g.bob.x, g.bob.y) : Math.hypot(tip.x - m.x, tip.y - m.y) * 0.014; let pulled = 0;   // 公尺
+  const m = lineEnd(), L = g.state === 'fight' ? metres(P.footX, lerp(P.footY, P.runY, clamp(k.dist, 0, 1))) : g.state === 'wait' ? metres(g.bob.x, g.bob.y) : Math.hypot(tip.x - m.x, tip.y - m.y) * 0.014; let pulled = 0;   // 公尺
   if (g.state === was) {
     if (g.state === 'wait') pulled = g.lead ? 0 : (wound - L) / dt;
     else if (g.state === 'fight') pulled = k.dist > 0 ? (wound - L) / dt : g.held && !(k.run && k.st > 0) ? 0.35 : 0;
@@ -373,7 +374,7 @@ function draw() {
   const hooked = g.state === 'fight' || g.state === 'land' || g.state === 'bite';
   const ten = g.state === 'fight' ? g.fight.tension : g.state === 'cast' ? 0.6 : g.bob ? 0.1 + Math.min(0.6, g.bob.v * 0.05) : 0.1;
   if (g.state !== 'fail') {
-    const thin = e.hang || e.land !== undefined || e.lift !== undefined ? 1 : e.fly !== undefined ? lerp(1, persp(g.from.y), e.fly) : persp(g.fish && g.state === 'fight' ? g.fish.y : g.bob.y);
+    const thin = e.hang || e.land !== undefined || e.lift !== undefined ? 1 : e.fly !== undefined ? lerp(1, size(g.from.y), e.fly) : size(g.fish && g.state === 'fight' ? g.fish.y : g.bob.y);
     c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : '#f4f9fc';
     curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (hooked || e.hang ? 0 : (1 - ten) * 26) }, e, (x, y, t) => { const k = lerp(1, thin, t); c.globalAlpha = clamp((k - 0.2) * 1.3, 0.05, 0.9); dot(x, y, k > 0.6 ? 0.67 : 0.34); });
     c.globalAlpha = 1;
