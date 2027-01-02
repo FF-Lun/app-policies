@@ -5,7 +5,7 @@ title: 琵琶湖釣魚材料清單
 
 # 琵琶湖釣魚：材料清單
 
-共 88 張圖，**已收到 19 張**，其餘 69 張還沒生。其餘等要做到那個場景或季節時再生。
+共 88 張圖，**已收到 21 張**，其餘 67 張還沒生。其餘等要做到那個場景或季節時再生。
 
 第一批：`LAKE-SP`、`ROD-01`、`BOB-01`、`BOB-02`、`F-01`、`F-03`、`F-06`、`F-06P`、`F-01P`、`F-03P`
 
@@ -96,8 +96,8 @@ title: 琵琶湖釣魚材料清單
 | [EYE-02](#eye-02) | 眼睛：爽朗大眼 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
 | [MOUTH-02](#mouth-02) | 鼻嘴：微笑 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
 | [HAIR-01](#hair-01) | 清爽短髮 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
-| [HAIR-02](#hair-02) | 低馬尾 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
-| [TOP-01](#top-01) | 法蘭絨格紋襯衫 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [HAIR-02](#hair-02) | 低馬尾 | 已收到 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
+| [TOP-01](#top-01) | 法蘭絨格紋襯衫 | 已收到 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
 | [OUTER-01](#outer-01) | 釣魚背心 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
 | [HAT-01](#hat-01) | 漁夫帽 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
 | [EYE-03](#eye-03) | 眼睛：細長鳳眼 | 還沒生 | 480×384，每人 240×192 | [doll-base.png](ref/doll-base.png) |
