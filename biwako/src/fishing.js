@@ -1,0 +1,212 @@
+// 釣魚流程與搏魚規則。只有邏輯，不碰畫面和聲音，所以可以單獨測試。
+// 狀態：idle → charge → cast → wait → bite → fight → land → card
+// 等魚時按住可以收線，收到岸邊走 lift 回 idle。魚跑掉會回到 wait，只有斷線走 fail
+export const P = {
+  nearY: 208, farY: 108, minX: 60, maxX: 420,   // 可以拋到的水面
+  chargeTime: 2.0,                              // 蓄力從近到遠要幾秒（到頂會往回走）
+  swing: 0.42, flyTime: 1.25,                   // 先甩竿，甩到前面浮標才飛出去
+  footX: 238, tapPull: 0.6,                     // 竿尖正下方的水面；點一下收幾秒的線
+  biteWindow: 2.4, perfect: 0.8,                // 提竿時限；前 0.8 秒算提得正好
+  waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
+  nibbleGap: [1.1, 2.3],                        // 每次試探隔幾秒
+  reel: 0.07, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
+  dragSpeed: 18, pullSpeed: 22,                 // 等魚時左右帶、收線的速度（近處；越遠看起來越慢）
+  slackTime: 3.5, breakTime: 1.0,               // 太鬆、滿格各能撐幾秒
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+export const persp = y => lerp(0.22, 1, clamp((y - 100) / 110, 0, 1));         // 越遠越小
+export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 // 魚影在畫面上的長度
+
+export class Fishing {
+  constructor(fishes, rnd = Math.random) {
+    this.fishes = fishes; this.rnd = rnd; this.events = [];
+    this.state = 'idle'; this.t = 0; this.held = false;
+    this.aimX = 190; this.power = 0; this.target = { x: 190, y: P.nearY };
+    this.bob = null; this.school = []; this.hint = '';
+    for (let i = 0; i < 6; i++) this.spawn(true);
+  }
+  range([a, b]) { return lerp(a, b, this.rnd()); }
+  emit(name, data) { this.events.push({ name, ...data }); }
+  go(state) { this.state = state; this.t = 0; }
+
+  spawn(anywhere) {
+    const kind = this.fishes[this.school.length < this.fishes.length ? this.school.length : Math.floor(this.rnd() * this.fishes.length)];
+    const bell = (this.rnd() + this.rnd() + this.rnd()) / 3, dir = this.rnd() < 0.5 ? 1 : -1;
+    this.school.push({ kind, cm: Math.round(lerp(...kind.cm, bell) * 10) / 10, dir, speed: this.range([2.5, 6]),
+      x: anywhere ? this.range([70, 410]) : dir > 0 ? -25 : 505, y: this.range(kind.y), ph: this.rnd() * 9, fear: 0 });
+  }
+
+  // 玩家輸入 ------------------------------------------------
+  press() {
+    this.held = true;
+    if (this.state === 'idle') { this.power = 0; this.go('charge'); }
+    else if (this.state === 'wait') {
+      const near = !!this.fish && this.nibbles !== null;   // 魚在試探：點是提竿；平常：點是收一小段線
+      this.tap = { t: 0, far: 0, near }; if (!near) this.pull = P.tapPull;
+    }
+    else if (this.state === 'bite') {
+      const perfect = this.t <= P.perfect;
+      this.startFight(perfect);
+    }
+  }
+  release() {
+    this.held = false;
+    const tap = this.tap && this.tap.t < 0.35 && this.tap.far < 4, near = this.tap?.near; this.tap = null;
+    if (tap && this.state === 'bite') return this.startFight(this.t <= P.perfect);
+    if (tap && this.state === 'wait') {
+      if (near && this.fish && this.nibbles !== null) return this.lose('early');
+    }
+    if (this.state === 'charge') {
+      this.from = { ...this.target }; this.go('cast'); this.emit('cast');
+    }
+  }
+  aim(dx, keep = 0.25) {
+    if (this.state === 'charge') this.aimX = clamp(this.aimX + dx, P.minX, P.maxX);
+    else if (this.state === 'wait') {              // 竿子往旁邊帶，浮標慢慢跟
+      if (this.tap) this.tap.far += Math.abs(dx);
+      const b = this.bob, l = this.lead || b;
+      this.lead = { x: clamp(l.x + dx, b.x - 34, b.x + 34), keep };
+    }
+  }
+  drag(dt) {
+    const b = this.bob; if (this.tap) this.tap.t += dt; b.v = 0;
+    if (this.lead && ((this.lead.keep -= dt) < 0 || Math.abs(this.lead.x - b.x) < 1)) this.lead = null;
+    const far = 0.25 + 0.75 * persp(b.y), x0 = b.x, y0 = b.y;
+    this.pull = this.lead ? 0 : Math.max(0, this.pull - dt);                      // 左右帶的時候先不收
+    this.reeling = !this.lead && (this.pull > 0 || (this.held && !!this.tap && (!this.tap.near || this.tap.t > 0.35)));
+    this.spin += ((this.reeling ? 1 : 0) - this.spin) * Math.min(1, 7 * dt);
+    if (this.lead) { const dx = this.lead.x - b.x; b.x = clamp(b.x + Math.sign(dx) * Math.min(P.dragSpeed * far, Math.abs(dx) * 1.5) * dt, P.minX, P.maxX); }
+    else if (this.spin > 0.05) {
+      const dx = P.footX - b.x, dy = P.nearY + 6 - b.y, d = Math.hypot(dx, dy), v = P.pullSpeed * far * this.spin;
+      if (d < 3) { this.reeling = false; this.fish = null; this.go('lift'); this.emit('lift', { x: b.x, y: b.y }); return; }
+      b.x += dx / d * v * dt; b.y += dy / d * v * dt;
+    }
+    b.v = Math.hypot(b.x - x0, b.y - y0) / dt;
+    if (b.v > 2 && (this.wake = (this.wake || 0) - dt) < 0) { this.wake = 0.7; this.emit('wake', { x: b.x, y: b.y }); }
+  }
+  next() { if (this.state === 'card') this.reset(); }
+  reset() { this.go('idle'); this.bob = null; this.fish = null; this.held = false; while (this.school.length < 6) this.spawn(false); }
+
+  // 魚跑了但浮標還在水上，接著等
+  lose(why, at) {
+    if (this.fish) { this.fish.fear = 3; if (!this.school.includes(this.fish)) this.school.push(this.fish); }
+    if (at) this.bob = { x: at.x, y: at.y, dip: 0, v: 0 }; this.pull = 0; this.spin = 0;
+    this.why = why; this.fish = null; this.pick = null; this.nibbles = null; this.lead = null; this.tap = null;
+    this.waitFor = this.range(P.waitFar); this.go('wait'); this.emit('lose', { why });
+  }
+  fail(why) {
+    if (this.fish) { this.fish.fear = 3; if (!this.school.includes(this.fish)) this.school.push(this.fish); }
+    this.why = why; this.fish = null; this.bob = null; this.go('fail'); this.emit('fail', { why });
+  }
+
+  startFight(perfect) {
+    const f = this.fish; this.school.splice(this.school.indexOf(f), 1);
+    const size = (f.cm - f.kind.cm[0]) / (f.kind.cm[1] - f.kind.cm[0]);
+    this.why = null; this.fight = { str: f.kind.power * lerp(0.9, 1.2, size), max: f.kind.stamina * lerp(0.85, 1.25, size), st: perfect ? 0.75 : 1,
+      tension: 0.35, dist: clamp((P.nearY - this.bob.y) / (P.nearY - P.farY), 0.12, 1) * 0.85 + 0.15,
+      run: false, left: 1.8, slack: 0, over: 0, vx: this.rnd() < 0.5 ? -1 : 1 };
+    this.go('fight'); this.emit('hook', { perfect });
+  }
+
+  // 每 1/60 秒一步 ------------------------------------------
+  step(dt) {
+    this.t += dt;
+    this.swim(dt);
+    const s = this['do_' + this.state]; if (s) s.call(this, dt);
+  }
+
+  swim(dt) {
+    for (const f of this.school) {
+      if (f === this.fish) continue;
+      f.fear = Math.max(0, f.fear - dt); f.ph += dt;
+      f.x += f.dir * f.speed * (0.3 + persp(f.y)) * (f.fear > 0 ? 8 : 1) * dt;
+      f.y = clamp(f.y + Math.sin(f.ph * 0.6) * 3 * dt, 104, 214);
+      if (f.x < -30 || f.x > 510) { f.gone = true; }
+      else if (f.fear === 0 && ((f.x < 50 && f.dir < 0) || (f.x > 430 && f.dir > 0))) f.dir *= -1;
+    }
+    this.school = this.school.filter(f => !f.gone);
+    while (this.school.length < 5) this.spawn(false);
+  }
+
+  do_charge(dt) {
+    const c = (this.t / P.chargeTime) % 2; this.power = c < 1 ? c : 2 - c;
+    this.target = { x: this.aimX, y: lerp(P.nearY, P.farY, this.power) };
+  }
+
+  do_cast() {
+    if (this.t < P.swing + P.flyTime) return;
+    this.bob = { ...this.target, dip: 0, v: 0 }; this.lead = null; this.pull = 0; this.spin = 0; this.go('wait'); this.emit('splash', { ...this.bob, big: false });
+    let best = null, bd = 95;
+    for (const f of this.school) {
+      const d = Math.hypot(f.x - this.bob.x, (f.y - this.bob.y) * 2);
+      if (d < 4 + 10 * persp(f.y)) { f.fear = 1.5; f.dir = f.x < this.bob.x ? -1 : 1; }   // 正中頭上會嚇跑
+      else if (f.fear === 0 && d < bd) { bd = d; best = f; }
+    }
+    this.pick = best; this.fish = null; this.nibbles = null;
+    this.waitFor = this.range(best ? P.waitNear : P.waitFar);
+  }
+
+  do_wait(dt) {
+    const b = this.bob; b.dip = Math.max(0, b.dip - dt * 1.6); this.drag(dt);
+    if (this.state !== 'wait') return;
+    if (!this.fish) {
+      this.waitFor -= dt * (b.v > 2 ? 1.8 : 1); if (b.v > 2) this.pick = null;   // 換成離浮標現在位置最近的魚
+      if (this.waitFor > 0) return;
+      if (!this.pick || !this.school.includes(this.pick) || this.pick.fear > 0) {
+        this.pick = [...this.school].filter(f => f.fear === 0).sort((m, n) => Math.hypot(m.x - b.x, m.y - b.y) - Math.hypot(n.x - b.x, n.y - b.y))[0];
+      }
+      if (this.pick) this.fish = this.pick; return;
+    }
+    // 是嘴巴去碰餌，所以魚身停在半個身長外
+    const f = this.fish; if (Math.abs(b.x - f.x) > long(f) * 0.6) f.dir = Math.sign(b.x - f.x);
+    const dx = b.x - f.dir * long(f) * 0.48 - f.x, dy = b.y + 5 * persp(b.y) - f.y, d = Math.hypot(dx, dy);
+    f.ph += dt;
+    if (this.nibbles === null) {
+      const v = Math.min(d, Math.max(d > 25 ? 20 : 7, b.v * 1.25) * dt); f.x += dx / (d || 1) * v; f.y += dy / (d || 1) * v;
+      if (d < 3) { this.nibbles = Math.floor(this.rnd() * (f.kind.bites + 1)); this.gap = this.range(P.nibbleGap); }
+      return;
+    }
+    if (d > 1) { const v = Math.min(d, 17 * dt); f.x += dx / d * v; f.y += dy / d * v; }   // 一邊跟一邊試探
+    this.gap -= dt;
+    if (this.gap > 0) return;
+    if (this.nibbles-- > 0) { b.dip = 0.5; this.gap = this.range(P.nibbleGap); this.emit('nibble', { x: b.x, y: b.y }); }
+    else { this.nibbles = 0; b.dip = 1; this.go('bite'); this.emit('bite', { x: b.x, y: b.y }); }
+  }
+
+  do_bite() { if (this.t > P.biteWindow) this.lose('late'); }
+
+  do_fight(dt) {
+    const k = this.fight, f = this.fish, run = k.run && k.st > 0;
+    k.left -= dt;
+    if (k.left <= 0) {
+      k.run = !k.run; k.left = this.range(k.run ? f.kind.run : f.kind.rest) * (k.run ? lerp(0.55, 1, k.st) : 1);
+      if (k.run && k.st > 0) { k.vx = f.x < 130 ? 1 : f.x > 350 ? -1 : this.rnd() < 0.5 ? -1 : 1; this.emit('run', { x: f.x, y: f.y }); }
+    }
+    // 張力：衝刺時按住會一路往上，喘息時按住停在中間；放開會往下掉
+    if (this.held) k.tension += (run ? 0.36 * k.str : (0.45 - k.tension) * 1.1) * dt;
+    else k.tension += (run ? (0.2 - k.tension) * 1.2 : -0.16) * dt;
+    k.tension = clamp(k.tension, 0, 1);
+    // 距離：喘息時收得快，衝刺時放開會被拉走
+    k.dist += (this.held ? -P.reel * (run ? 0.15 : lerp(1.35, 1, k.st)) : run ? P.runOut * k.str : 0) * dt;
+    k.dist = clamp(k.dist, 0, 1.15);
+    k.st = Math.max(0, k.st - (0.02 + 0.085 * k.tension) / k.max * dt);
+    k.slack = k.tension < 0.04 ? k.slack + dt : 0;
+    k.over = k.tension >= 1 ? k.over + dt : 0;
+    // 位置
+    f.ph += dt * (run ? 4 : 1);
+    f.x = clamp(f.x + k.vx * (run ? 30 * k.str : 4) * (0.3 + 0.7 * persp(f.y)) * dt + (this.held && !run ? (225 - f.x) * 0.25 * dt : 0), 90, 400);
+    f.y += (lerp(P.nearY + 6, P.farY, clamp(k.dist, 0, 1)) - f.y) * Math.min(1, 2.5 * dt);
+    if (Math.abs(f.x - 90) < 1 || Math.abs(f.x - 400) < 1) k.vx *= -1;
+    const room = 8 + 170 * Math.min(1, k.dist), off = f.x - P.footX;                // 越近越往竿尖正下方靠
+    if (Math.abs(off) > room) f.x -= Math.sign(off) * Math.min(Math.abs(off) - room, 60 * dt);
+    f.dir = run ? Math.sign(k.vx) : f.x < 240 ? 1 : -1;   // 衝刺時往外，被拉時頭朝竿子
+    if (k.over > P.breakTime) return this.fail('break');
+    if (k.slack > P.slackTime) return this.lose('slack', f);
+    if (k.dist <= 0 && Math.abs(f.x - P.footX) < 14 && f.y > P.nearY + 2) { this.caught = f; this.bob = null; this.go('land'); this.emit('land', { x: f.x, y: f.y }); }
+  }
+
+  do_land() { if (this.t > 3.6) { this.go('card'); this.emit('card'); } }
+  do_lift() { if (this.t > 1.5) this.reset(); }
+  do_fail() { if (this.t > 3.4) this.reset(); }
+}

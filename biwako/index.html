@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>琵琶湖釣魚</title>
+<meta name="claude:search" content="琵琶湖釣魚 is a first-person pixel-art fishing game prototype in Traditional Chinese, set on a wooden dock at Lake Biwa in cherry blossom season. Hold and release to cast, tap when the float sinks, then hold or let go of the line to tire the fish. Three kinds of fish, one-thumb or space-bar control, 16-bit DOS look.">
+<meta name="description" content="在櫻花季的琵琶湖棧道上拋竿、等魚、拉扯，釣起三種湖魚的像素風小遊戲。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="從木棧道望向湖面的釣魚畫面"></canvas>
+<div id="top">
+  <h1 id="title">琵琶湖釣魚</h1>
+  <p id="say" role="status" style="opacity:0"></p>
+  <div id="meter" hidden>
+    <span>張力</span><div class="bar t"><i id="ten"></i></div>
+    <span>體力</span><div class="bar s"><i id="sta"></i></div>
+    <span id="far"></span>
+  </div>
+</div>
+<div id="pop" aria-hidden="true"></div>
+<div id="tools"><button id="hand" type="button" aria-label="切換左右手">右手</button><button id="mute" type="button">音效開</button></div>
+<div id="card" role="dialog" aria-labelledby="name" hidden><div>
+  <img id="pic" alt=""><h2 id="name"></h2><p id="cm"></p><p id="best"></p><p id="note"></p>
+  <button id="again" type="button">再拋一竿</button>
+</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
