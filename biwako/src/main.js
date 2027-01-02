@@ -15,7 +15,7 @@ const W = 480, H = 270;
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? r.reel.hands.map(h => h.img) : [])]).map(n => [n, `gear/${n}`])]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['crank_arm', 'gear/crank_arm'], ['crank_arm_silver', 'gear/crank_arm_silver'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash'], ...RODS.flatMap(r => [r.bait.img, r.hold.img, ...(r.reel ? [r.reel.hand.img, r.reel.fore.img] : [])]).map(n => [n, `gear/${n}`])]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -184,7 +184,7 @@ let cast = 1, crank = 1.2, turn = 0, wound = 0, was = '', strain = 0;   // 搖�
 const HS = () => V.hs * (1 + (pitch.a > 0 ? 0.26 : 0.08) * pitch.a);
 // 手以掌心為軸跟著竿子左右轉，整隻手比畫面底部再低一點。往內側轉時捲線器會往下掉，手就抬高一點，收線的手才看得到
 const base = () => { c.setTransform(K, 0, 0, K, 0, 0); if (hd < 0) { c.translate(V.w, 0); c.scale(-1, 1); } };      // 手的座標：固定在畫面上，左手整個鏡像
-const pose = () => { const a = hand, d = Math.max(0, (stand?.hand ?? a) - a); return { a, x: V.w + 3 + (d * 22 - 61) * HS(), y: V.h + (lerp(0, 15, clamp((V.h - 270) / 150, 0, 1)) - g.rod.hold.rise - d * 66) * HS() }; };
+const pose = rest => { const a = hand, d = rest ? 0 : Math.max(0, (stand?.hand ?? a) - a), z = rest ? V.hs : HS(); return { a, x: V.w + 3 + (d * 22 - 61) * z, y: V.h + (lerp(0, 15, clamp((V.h - 270) / 150, 0, 1)) - g.rod.hold.rise - d * 66) * z }; };
 function grip(p) {                              // 圖上的點 → 湖面座標
   const o = pose(), s = Math.sin(o.a), k = Math.cos(o.a), dx = (p.x - PALM.x) * HS(), dy = (p.y - PALM.y) * HS(), x = o.x + dx * k - dy * s;
   return { x: (hd > 0 ? x : V.w - x) + V.cx, y: o.y + dx * s + dy * k - V.oy };
@@ -332,18 +332,21 @@ function stretch() {
   slab([[168, 104], [168, 144], [248, 214], [248, 166]], '#e6ae84'); slab([[168, 134], [168, 144], [248, 214], [248, 200]], '#c98468'); slab([[168, 97], [168, 105], [176, 108], [176, 102]], '#403a2e'); edge(169, 144, 80, 70); edge(169, 98, 80, 66);
 }
 
-// 收線：搖把的桿子繞著軸心轉；手連同捏著的握丸和前臂是一張圖（剪自 Gemini 依透視畫的收線圖，每把竿子幾個高度各一張），握丸在桿子尾端自己會轉，所以不跟著桿子翻。
-// 從搖把這一側看，收線是上緣往竿尖的方向走，所以在畫面上是逆時針。手捏著握丸走圓圈，前臂在上面時比較直、在下面時比較平
+// 收線：搖把的桿子繞著軸心轉；手連同捏著的握丸是一張圖、前臂是另一張（剪自 Gemini 依透視畫的收線圖），握丸在桿子尾端自己會轉，所以不跟著桿子翻。
+// 從搖把這一側看，收線是上緣往竿尖的方向走，所以在畫面上是逆時針。手捏著握丸走圓圈，手肘固定在畫面左下角外面不動，前臂繞著它轉，手腕跟著彎一半
 function reelCrank() {
   const q = g.rod.reel, [hx, hy] = q.hub.map(v => v * U), R = q.arm * U, k = Math.cos(crank), s = -Math.sin(crank), shake = strain * Math.sin(T * 47) * 0.6;
   const ex = hx + (k * q.flat + s * q.tilt) * R + shake, ey = hy + s * R + shake * 0.5, u = R / 123;     // 桿子圖上從軸心到尾端是 128，多的一點插進握丸裡
   c.save(); c.translate(hx, hy); c.transform(q.flat, 0, q.tilt, 1, 0, 0); c.rotate(-crank); c.scale(u / 2, u * 0.72); c.drawImage(A[q.img], -43, -45); c.restore();
-  const o = pose(), h = HS(), sn = Math.sin(o.a), cs = Math.cos(o.a), x = ex - PALM.x, y = ey - PALM.y;
-  // 手：握丸在多高就用哪一格的圖（at，-1 最上、1 最下），兩格之間前臂慢慢轉過去，換圖時才不會跳
-  const H = q.hands; let n = 0; while (n < H.length - 2 && s > H[n + 1].at) n++;
-  const a = H[n], b = H[n + 1], t = Math.max(0, Math.min(1, (s - a.at) / (b.at - a.at))), m = t < 0.5 ? a : b;
-  c.restore(); c.save(); base(); c.translate(o.x + (x * cs - y * sn) * h, o.y + (x * sn + y * cs) * h);
-  c.rotate(m.arm - a.arm - (b.arm - a.arm) * t); c.scale(h * q.size, h * q.size); c.drawImage(A[m.img], -m.pinch[0], -m.pinch[1]);
+  const o = pose(), h = HS(), sn = Math.sin(o.a), cs = Math.cos(o.a), x = ex - PALM.x, y = ey - PALM.y, { hand: m, fore: f } = q, z = q.size;
+  const kx = o.x + (x * cs - y * sn) * h, ky = o.y + (x * sn + y * cs) * h, S = V.hs, rest = pose(true);      // 握丸在畫面上的位置
+  const bx = rest.x + (hx - PALM.x + q.elbow[0] * z) * S, by = rest.y + (hy - PALM.y + q.elbow[1] * z) * S;   // 手肘
+  const px = (m.wrist[0] - m.pinch[0]) * z * h, py = (m.wrist[1] - m.pinch[1]) * z * h;
+  let wx, wy, turn = 0, bend = 0;                  // 手腕的位置和前臂的方向互相影響，算幾次就穩了
+  for (let i = 0; i < 4; i++) { bend = turn / 2; const a = Math.cos(bend), b = Math.sin(bend); wx = kx + px * a - py * b; wy = ky + px * b + py * a; turn = f.arm - Math.atan2(by - wy, wx - bx); }
+  const long = Math.max(0.75, Math.min(1.6, Math.hypot(bx - wx, by - wy) / (f.len * z * h)));                  // 前臂朝向或遠離鏡頭，看起來就短一點或長一點
+  c.restore(); c.save(); base(); c.translate(wx, wy); c.rotate(turn - f.arm); c.scale(long, 1); c.rotate(f.arm); c.scale(z * h, z * h); c.drawImage(A[f.img], -f.wrist[0], -f.wrist[1]);
+  base(); c.translate(kx, ky); c.rotate(bend); c.scale(z * h, z * h); c.drawImage(A[m.img], -m.pinch[0], -m.pinch[1]);
 }
 
 function camera(dt) {
