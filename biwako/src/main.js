@@ -256,17 +256,17 @@ function moveRod(dt) {
 }
 
 // 搖把：一根橫桿兩端各一個握把，從側面看過去是又高又窄的圈。手捏著其中一個握把跟著繞，另一個在對面空轉
-const HUB = { x: 89, y: 126 }, PINCH = { x: 90, y: 133 };
+const HUB = { x: 88, y: 121 }, PINCH = { x: 90, y: 133 };
 function reelCrank() {
-  const shake = strain * Math.sin(T * 47) * 0.7, k = Math.cos(crank), s = Math.sin(crank), ends = [1, -1].map(d => ({ x: HUB.x + d * k * 5, y: HUB.y + d * s * 17, z: 1 + d * k * 0.07 }));
+  const shake = strain * Math.sin(T * 47) * 0.7, k = Math.cos(crank), s = Math.sin(crank), ends = [1, -1].map(d => ({ x: HUB.x + d * k * 6.5, y: HUB.y + d * s * 21.5, z: 1.22 + d * k * 0.09 }));
   const rod = (x0, y0, x1, y1, w, col) => { for (const [cl, t] of [['#2c2012', w + 2.2], [col, w]]) { c.strokeStyle = cl; c.lineWidth = t; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } };
   const knob = e => {                            // 握把永遠朝著手的方向，越外面越粗
     c.save(); c.translate(e.x, e.y); c.scale(e.z, e.z); rod(0, 0, -4, 0.3, 3, '#8d9694');
     c.beginPath(); c.moveTo(-4, -3); c.lineTo(-17, -4.8); c.quadraticCurveTo(-20, 0.5, -17, 5.6); c.lineTo(-4, 3.6); c.closePath(); c.fillStyle = '#c99a63'; c.fill();
     c.fillStyle = '#e3bb86'; c.fillRect(-16.5, -3.2, 12, 2); c.fillStyle = '#a87545'; c.fillRect(-16.5, 2.6, 12, 1.8); c.strokeStyle = '#2c2012'; c.lineWidth = 1.1; c.stroke(); c.restore();
   };
-  const hold = e => { knob(e); c.save(); c.translate(e.x - 8 + shake, e.y + shake * 0.6); c.scale(e.z, e.z); c.rotate(-s * 0.06); c.drawImage(A.crank, -PINCH.x, -PINCH.y, 240, 235); c.restore(); };
-  const [mine, free] = ends, arm = () => { rod(free.x, free.y, mine.x, mine.y, 3.6, '#c79a3e'); rod(HUB.x, HUB.y, HUB.x - 1, HUB.y, 5.4, '#e0bb62'); };
+  const hold = e => { knob(e); c.save(); c.translate(e.x - 10 + shake, e.y + shake * 0.6); c.scale(e.z * 0.9, e.z * 0.9); c.rotate(-s * 0.06); c.drawImage(A.crank, -PINCH.x, -PINCH.y, 240, 235); c.restore(); };
+  const [mine, free] = ends, arm = () => { rod(free.x, free.y, mine.x, mine.y, 4.4, '#c79a3e'); rod(HUB.x, HUB.y, HUB.x - 1, HUB.y, 6.6, '#e0bb62'); };
   rod(106, 127.5, HUB.x, HUB.y, 5, '#b98a34');
   if (k > 0) { knob(free); arm(); hold(mine); } else { arm(); hold(mine); knob(free); }                     // 靠近我們的那端畫在前面
 }
