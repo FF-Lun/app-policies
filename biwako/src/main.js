@@ -153,7 +153,7 @@ function grip(p) {                              // 圖上的點 → 湖面座標
 const axis = () => { const a = pose().a; return { x: hd * (-0.417 * Math.cos(a) + 0.909 * Math.sin(a)), y: -0.909 * Math.cos(a) - 0.417 * Math.sin(a) }; };
 const rest = () => ({ x: V.cx + V.w * (0.5 + 0.04 * hd), y: 28 });   // 平常竿尖的位置
 
-const size = y => Math.max(0.36, persp(y));   // 浮標再遠也要看得見
+const size = y => Math.max(0.2, persp(y) ** 1.25);   // 浮標越遠越小，最遠剩兩三個像素
 function lineEnd() {
   if (g.state === 'cast') {
     if (!rel) return trail();                     // 還在甩：浮標跟在竿尖後面
@@ -276,7 +276,7 @@ function draw() {
   // 浮標飛出去的殘影
   for (let i = 1; i < wake.length; i++) { const a = wake[i - 1], b = wake[i], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1; c.fillStyle = `rgba(255,255,255,${0.55 * i / wake.length})`; for (let j = 0; j < n; j++) dot(lerp(a.x, b.x, j / n), lerp(a.y, b.y, j / n), b.k * 5 * i / wake.length); }
   // 浮標：水面以下裁掉
-  const bob = (x, y, k, cut) => { c.imageSmoothingEnabled = k < 0.7; const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, Math.round(x - 5.5 * k), Math.round(top), Math.round(A.bob.width * k), Math.round(h * show)); c.imageSmoothingEnabled = false; };
+  const bob = (x, y, k, cut) => { c.imageSmoothingEnabled = k < 0.7; const h = A.bob.height * k, top = y - h * 0.62, show = cut ? clamp(1 - (top + h - cut) / h, 0, 1) : 1; if (show > 0) c.drawImage(A.bob, 0, 0, A.bob.width, A.bob.height * show, snap(x - 5.5 * k), snap(top), snap(A.bob.width * k), snap(h * show)); c.imageSmoothingEnabled = false; };
   if (e.fly !== undefined) bob(e.x, e.y + 7, lerp(1, size(g.from.y), e.fly));
   else if (e.lift !== undefined) bob(e.x, e.y + 7, lerp(1, 0.75, e.lift));
   else if (e.hang) bob(e.x, e.y + 7, 0.75);
@@ -300,18 +300,25 @@ function draw() {
   const mid = ctrl(lo);
   const thick = t => lerp(7, 1.5, t ** 0.75) * fat, at = t => quad(BASE, mid, tip, t);
   const nx = t => { const a = at(t), b = at(Math.min(1, t + 0.02)), d = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.y - a.y) / d * hd, y: -(b.x - a.x) / d * hd }; };   // 竿子朝內側的方向，導環掛這邊
-  curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = '#13211d'; dot(x, y, thick(t) + 1.3); });
-  curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = t > 0.985 ? '#d8d2b8' : '#2c4f3d'; dot(x, y, thick(t)); });
-  curve(BASE, mid, tip, (x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = '#5c8a6c'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
   const RINGS = [0.2, 0.42, 0.61, 0.77, 0.9, 0.99];
-  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + 0.8); }
   const eye = t => { const p = at(t), n = nx(t), w = thick(t), r = lerp(3.6, 1, t) * fat; return { x: p.x + n.x * (w / 2 + r + 0.6), y: p.y + n.y * (w / 2 + r + 0.6), r }; };
   c.fillStyle = 'rgba(240,246,250,.85)'; let last = grip(BAIL);
   for (const t of RINGS) { const r = eye(t); curve(last, { x: (last.x + r.x) / 2, y: (last.y + r.y) / 2 }, r, (x, y) => dot(x, y, 0.67)); last = r; }
+  // 釣線：等的時候會垂，魚上鉤後拉成一直線；越遠越細越淡，遠處幾乎看不見
+  const hooked = g.state === 'fight' || g.state === 'land' || g.state === 'bite';
+  const ten = g.state === 'fight' ? g.fight.tension : g.state === 'cast' ? 0.6 : g.bob ? 0.1 + Math.min(0.6, g.bob.v * 0.05) : 0.1;
+  if (g.state !== 'fail') {
+    const thin = e.hang || e.land !== undefined || e.lift !== undefined ? 1 : e.fly !== undefined ? lerp(1, persp(g.from.y), e.fly) : persp(g.fish && g.state === 'fight' ? g.fish.y : g.bob.y);
+    c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : '#f4f9fc';
+    curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (hooked || e.hang ? 0 : (1 - ten) * 26) }, e, (x, y, t) => { const k = lerp(1, thin, t); c.globalAlpha = clamp((k - 0.2) * 1.3, 0.05, 0.9); dot(x, y, k > 0.6 ? 0.67 : 0.34); });
+    c.globalAlpha = 1;
+  }
+  // 竿子畫在線的前面，線才不會蓋住竿子
+  curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = '#13211d'; dot(x, y, thick(t) + 1.3); });
+  curve(BASE, mid, tip, (x, y, t) => { c.fillStyle = t > 0.985 ? '#d8d2b8' : '#2c4f3d'; dot(x, y, thick(t)); });
+  curve(BASE, mid, tip, (x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = '#5c8a6c'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
+  for (const t of RINGS.slice(0, 5)) for (let i = -2; i <= 2; i++) { const p = at(t + i * 0.006); c.fillStyle = Math.abs(i) === 2 ? '#a98a4a' : '#161b1b'; dot(p.x, p.y, thick(t) + 0.8); }
   for (const t of RINGS) { const r = eye(t); for (const [col, w] of [['#13211d', 1.3 * fat], ['#8e9a9a', 0.5]]) { c.fillStyle = col; for (let i = 0; i < 20; i++) dot(r.x + Math.cos(i / 20 * 6.2832) * r.r, r.y + Math.sin(i / 20 * 6.2832) * r.r, w); } }
-  // 釣線：越鬆越垂
-  const ten = g.state === 'fight' ? g.fight.tension : g.state === 'land' ? 0.8 : g.state === 'cast' ? 0.6 : g.state === 'bite' ? 0.95 : g.bob ? 0.1 + Math.min(0.6, g.bob.v * 0.05) : 0.1;
-  if (g.state !== 'fail') { c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : 'rgba(244,249,252,.9)'; curve(tip, { x: (tip.x + e.x) / 2, y: (tip.y + e.y) / 2 + (1 - ten) * (e.hang ? 0 : 26) }, e, (x, y) => dot(x, y, 0.67)); }
   // 手和捲線器畫在最前面；收線時另一隻手帶著搖把轉
   const o = pose(), hx = (Math.cos(crank) - 1) * 3, hy = Math.sin(crank) * 6;
   c.save(); c.setTransform(K, 0, 0, K, 0, 0); if (hd < 0) { c.translate(V.w, 0); c.scale(-1, 1); }
