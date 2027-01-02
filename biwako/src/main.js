@@ -1,4 +1,4 @@
-import { Fishing, P, TURN, metres, depth, rowOf, wide, HORIZON as FARLINE, persp, long, heavy, loadTime } from './fishing.js';
+import { Fishing, P, TURN, metres, depth, rowOf, wide, EDGE, HORIZON as FARLINE, persp, long, heavy, loadTime } from './fishing.js';
 import { ROD, bendRod, heading, flat, deep, mix, unit, dot3 } from './rod.js';
 import { FISHES } from '../data/fishes.js';
 import { sfx, unlock, toggle, sound } from './audio.js';
@@ -14,7 +14,7 @@ const W = 480, H = 270;
 const fetchPic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const A = {};
 await Promise.all([
-  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['hand', 'gear/hand_rod'], ['crank', 'gear/hand_reel'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash']]
+  ...[['lake', 'scene/lake_spring'], ['dock', 'scene/dock_spring'], ['front', 'scene/dock_front_spring'], ['hand', 'gear/hand_rod'], ['crank', 'gear/hand_reel'], ['bob', 'gear/bobber_s'], ['splash', 'gear/splash']]
     .map(async ([k, f]) => { A[k] = await fetchPic(`assets/${f}.png`); }),
   ...FISHES.flatMap(f => { f.look = { side: { img: f.img, mouth: f.mouth, hang: -Math.PI / 2 }, ...f.poses }; return Object.values(f.look).map(async p => { p.pic = await fetchPic(p.img); }); }),
 ]).catch(e => { $('say').textContent = '圖片載入失敗，請重新整理'; $('say').style.opacity = 1; throw e; });
@@ -157,8 +157,8 @@ function ripple(img, x, y, w, h, flip, a) {    // 一排一排畫，每排跟著
 function body(b, img) { c.save(); c.imageSmoothingEnabled = true; c.translate(b.x, b.y); c.scale(b.d, 1); c.rotate(b.r); c.drawImage(img, -b.w / 2, -b.h / 2, b.w, b.h); c.restore(); }
 
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: i * 53 % W, y: i * 97 % 300 - 20, s: 7 + i % 5 * 2, p: i }));
-// 水面反光：撒在真實距離上（離岸 3～110 公尺），再用和魚、釣線同一把標尺換到畫面，所以近的疏而寬、遠的密而細
-const glints = Array.from({ length: 110 }, (_, i) => { const u = (i * 0.618034) % 1, z = 3 + 107 * u ** 2, px = wide(z); return { x: 240 + ((i * 0.754878) % 1 - 0.5) * 500, y: rowOf(z), p: i * 1.7, w: Math.max(1, (0.1 + 0.07 * (i % 4)) * px), h: px > 30 ? 1 : 0.67, sway: 0.09 * px }; });
+// 水面反光：撒在真實距離上（離岸 0.6～110 公尺），再用和魚、釣線同一把標尺換到畫面，所以近的疏而寬、遠的密而細
+const glints = Array.from({ length: 110 }, (_, i) => { const u = (i * 0.618034) % 1, z = 0.6 + 109 * u ** 2, px = wide(z); return { x: 240 + ((i * 0.754878) % 1 - 0.5) * 500, y: rowOf(z), p: i * 1.7, w: Math.max(1, (0.1 + 0.07 * (i % 4)) * px), h: px > 30 ? 1 : 0.67, sway: 0.09 * px }; });
 // 整支竿子繞著握把尾端轉，arm.a 是手抬起的角度；竿身從握把頂端接出去，所以後半截也跟著動
 // 手固定在畫面角落（不是固定在湖上）。座標以右手圖的左上角為原點，左手就整個鏡像
 let hd = 1; try { if (localStorage.getItem('biwako.hand') === 'left') hd = -1; } catch {}
@@ -331,12 +331,10 @@ function draw() {
   c.setTransform(K, 0, 0, K, 0, 0);
   const ox = -Math.round(V.cx), oy = V.oy;
   if (oy > 0) c.drawImage(A.lake, 0, 0, W, 1, ox, 0, W, oy);                                // 天空往上補
-  if (oy + H + A.dock.height < V.h) c.drawImage(A.dock, 0, A.dock.height - 1, W, 1, ox, oy + H, W, V.h - oy - H);
-  if (oy + H < V.h) c.drawImage(A.dock, ox, oy + H);                                      // 棧道往下接
   c.translate(ox, oy);
   c.drawImage(A.lake, 0, 0);
   // 水面晃動：逐列左右移 1～2 像素
-  if (!calm) for (let y = Math.ceil(FARLINE) + 11; y < 223; y += 2) {      // 波紋也照距離排：近的一道道寬而慢，遠的細而密
+  if (!calm) for (let y = Math.ceil(FARLINE) + 11; y < H; y += 2) {      // 波紋也照距離排：近的一道道寬而慢，遠的細而密
     const near = (y - FARLINE) / 140, d = Math.round(Math.sin(14 * Math.log(y - FARLINE) + T * 0.9) * lerp(0.6, 2, near)); if (d) c.drawImage(A.lake, 0, y, W, 2, d, y, W, 2);
   }
   for (const s of glints) { const a = Math.sin(T * 1.4 + s.p); if (a > 0.35) { c.fillStyle = `rgba(255,255,255,${(a - 0.35) * 0.8})`; c.fillRect(snap(s.x + Math.sin(T * 0.4 + s.p) * s.sway), snap(s.y), snap(s.w), s.h); } }
@@ -382,9 +380,13 @@ function draw() {
     const f = g.caught, L = f.kind.look, still = Math.exp(-g.t * 0.9), [name, face] = L.leap ? wriggle(f) : ['side', 1], p = L[name];
     const [mx, my] = p.mouth, w = long(f) * 1.15 * p.wide, h = w * p.pic.height / p.pic.width;
     let turn = L.leap ? 1 : Math.cos(Math.sin(g.t * 2.6) * 3 * still); if (Math.abs(turn) < 0.3) turn = turn < 0 ? -0.3 : 0.3;   // 沒有其他姿勢的魚：在線上轉身
-    c.save(); c.beginPath(); c.rect(0, -400, W, 400 + f.y + 2); c.clip(); c.imageSmoothingEnabled = true;
+    c.save(); c.beginPath(); c.rect(0, -400, W, 400 + H); c.clip(); c.imageSmoothingEnabled = true;
     c.translate(Math.round(e.x), Math.round(e.y)); c.scale(face, 1); c.rotate(p.hang - e.a + Math.sin(g.t * 11) * (0.03 + 0.22 * still)); c.scale(1, turn); c.drawImage(p.pic, -w * mx, -h * my, w, h); c.restore();
   }
+  // 棧道畫在水、魚和水花的前面：魚可以游到棧道底下，再從邊緣後面被拉上來
+  if (oy + H + A.dock.height < V.h) c.drawImage(A.dock, 0, A.dock.height - 1, W, 1, 0, H, W, V.h - oy - H);
+  if (oy + H < V.h) c.drawImage(A.dock, 0, H);
+  c.drawImage(A.front, 0, H - A.front.height);
   // 竿身：3D 節點投影下來，越遠越細
   const N = ROD.n, flatRod = rod.map(p => { const q = see(p); return { x: back(q.x), y: q.y, z: p.z }; }), fat = HS() / 0.9; tip.x = flatRod[N].x; tip.y = flatRod[N].y;
   const at = t => { const i = Math.min(N - 1, Math.floor(t * N)), f = t * N - i, a = flatRod[i], b = flatRod[i + 1]; return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), z: lerp(a.z, b.z, f) }; };
@@ -407,9 +409,10 @@ function draw() {
     c.fillStyle = ten > 0.8 && g.state === 'fight' ? '#ffb3a0' : '#f4f9fc';
     const wet = g.state === 'fight' && sink > 0.05, q = wet ? 1 - 0.13 * sink : 1, bend = wet ? below(g.fish.y, 0.11) : 0;      // 線在入水點微微折一下，水裡那段比較淡
     const ink = t => { const k = lerp(1, thin, t); c.globalAlpha = clamp((k - 0.2) * 1.3, 0.05, 0.9) * (t > q ? 0.55 : 1); return k > 0.6 ? 0.67 : 0.34; };
+    const under = (x, y) => (g.state === 'fight' || e.land !== undefined) && y > EDGE - 1 && Math.abs(x - 239) < y - 119;      // 伸到棧道底下的那段看不到
     const dip = { x: lerp(tip.x, e.x, q), y: lerp(tip.y, e.y, q) + bend };
-    curve(tip, { x: (tip.x + dip.x) / 2, y: (tip.y + dip.y) / 2 + (hooked || e.hang ? 0 : (1 - ten) * 26) }, dip, (x, y, t) => { const r = ink(t * q); dot(x, y, r); });
-    if (wet) curve(dip, { x: (dip.x + e.x) / 2, y: (dip.y + e.y) / 2 }, e, (x, y, t) => { const r = ink(q + t * (1 - q) + 1e-6); dot(x, y, r); });
+    curve(tip, { x: (tip.x + dip.x) / 2, y: (tip.y + dip.y) / 2 + (hooked || e.hang ? 0 : (1 - ten) * 26) }, dip, (x, y, t) => { const r = ink(t * q); if (!under(x, y)) dot(x, y, r); });
+    if (wet) curve(dip, { x: (dip.x + e.x) / 2, y: (dip.y + e.y) / 2 }, e, (x, y, t) => { const r = ink(q + t * (1 - q) + 1e-6); if (!under(x, y)) dot(x, y, r); });
     c.globalAlpha = 1;
   }
   // 竿子畫在線的前面，線才不會蓋住竿子
