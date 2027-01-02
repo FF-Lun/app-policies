@@ -232,10 +232,22 @@ function trail() {                             // 掛在竿尖的浮標，竿子
 }
 
 const STRIKE = 0.45;                            // 提竿往上揚的時間
+// 受力時，握把、竿身、線、魚在同一個平面上：魚在竿子的哪一邊，竿子就往那一邊彎，竿尖轉向線的方向
+const bow = { s: -1, to: -1, room: 2.4 };      // s：往外彎 1、往內彎 -1，換邊時慢慢過去；room：握把方向到線的方向差幾弧度，彎到這裡就和線成一直線
+function pull(dt) {
+  const f = g.state === 'fight' ? g.fish : g.bob, o = grip(TOP), th = pose().a - 0.43;
+  if (f) {
+    const off = (f.x - o.x) * hd * Math.cos(th) + (f.y - o.y) * Math.sin(th); if (Math.abs(off) > 5) bow.to = Math.sign(off);      // 魚離握把延長線多遠，正的在外側
+    const e = lineEnd(), way = Math.atan2((e.x - tip.x) * hd, tip.y - e.y); let r = (way - th) * bow.to; r = ((r % 6.2832) + 6.2832) % 6.2832; bow.room += (clamp(r, 0.5, 2.9) - bow.room) * Math.min(1, 8 * dt);
+  } else bow.to = -1;
+  bow.s += (bow.to - bow.s) * (1 - Math.exp(-6 * dt));
+}
+const bent = n => { const B = blank0().b, k = (bow.s + 1) / 2; return lerp(B - n, 0.12 + n, k); };
 const roomy = () => clamp(V.w / 400, 0.5, 1);    // 直式畫面窄，往後帶少一點，竿子才不會整支跑出去
 const ease = k => { k = clamp(k, 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
 function moveRod(dt) {
   const R = rest(), k = g.fight, B = blank0().b, out = x => (x - R.x) * hd;      // out：在竿子的外側（正）還是內側（負）
+  pull(dt);
   // 每個階段想要的 手的角度 a、竿子的彎 b、前後 p。下面再讓它們順順地跟過去
   let a = Math.sin(T * 0.8) * 0.012, b = B + Math.sin(T * 1.3) * 0.02, p = 0, kin = false;
   if (g.state === 'charge') {                  // 往目標的反方向、過肩往後帶，越遠帶得越多
@@ -247,13 +259,13 @@ function moveRod(dt) {
     const acc = set(arm, lerp(lerp(from.a + back * (0.05 + 0.1 * f) * (from.d + 0.3) * roomy(), a1, go), -0.08, calm)), push = set(pitch, lerp(lerp(from.p + back * 0.22 * f, p1, go), 0, calm));
     bend.v -= (acc * 1.5 + push * 0.55 * (from.d + 0.5)) * dt; kin = true;       // 竿尖有慣性：手往前揮，竿子先往後彎，再彈回來
   } else if (g.state === 'wait' && g.lead) { const d = (g.lead.x - g.bob.x) * hd; a = d * 0.0045; b = B - d * 0.007 - 0.05; }   // 往旁邊帶，竿子被線拖著往回彎
-  else if (g.state === 'wait') { a = g.reeling ? 0.03 + 0.012 * Math.sin(T * 4) : -0.07; b = B - (g.reeling ? 0.22 : 0.1); p = g.reeling ? 0 : -0.06; }
-  else if (g.state === 'bite') { a = -0.07; b = B - 0.42; p = -0.14; }                       // 竿尖被拉下去
+  else if (g.state === 'wait') { a = g.reeling ? 0.03 + 0.012 * Math.sin(T * 4) : -0.07; b = bent(g.reeling ? 0.22 : 0.1); p = g.reeling ? 0 : -0.06; }
+  else if (g.state === 'bite') { a = -0.07; b = bent(0.42); p = -0.14; }                       // 竿尖被拉下去
   else if (g.state === 'lift') { a = 0.1; b = B - 0.12; }
   else if (g.state === 'fight') {              // 魚往哪邊，整支竿子就往哪邊彎
-    const lat = Math.tanh((out(g.fish.x) - 60) / 42), run = k.run && k.st > 0;
-    b = lat * (0.3 + (1.9 + 0.5 * heavy(g.fish)) * k.tension); p = -0.34 * k.tension * (1 - 0.5 * Math.abs(lat));
-    a = (g.held ? 0.13 + 0.02 * Math.sin(T * 5) : run ? -0.06 : 0.03) + lat * 0.1 * k.tension;
+    const run = k.run && k.st > 0, w = clamp(0.24 + 0.58 * k.tension + 0.08 * heavy(g.fish), 0, 0.9);
+    b = bow.s * bow.room * w; p = -0.3 * k.tension - 0.2 * (1 - Math.abs(bow.s)) * k.tension;
+    a = (g.held ? 0.05 + 0.02 * Math.sin(T * 5) : run ? -0.04 : 0) - bow.s * (0.06 + 0.16 * k.tension);      // 手往魚的反方向撐
     if (g.t < STRIKE) { a = 0.26; b *= 0.8; p = 0.35; }                            // 揚竿
   } else if (g.state === 'land') {             // 先被壓彎，魚離水後彈起來，跟著魚點頭
     const w = heavy(g.caught), t = g.t - loadTime(g.caught); a = t < 0 ? 0.1 : 0.2;
@@ -429,6 +441,7 @@ function hud() {
   else if (s !== shown && (g.state === 'bite' || g.state === 'fail' || /^線/.test(s) || now - since > 2.5)) { el.style.opacity = 0; fading = now + (shown && g.state !== 'bite' ? 0.5 : 0.05); }
   el.classList.toggle('off', g.state === 'cast');   // 浮標在飛的時候別擋住
   const k = g.fight, on = g.state === 'fight';
+  $('tools').classList.toggle('dim', g.state === 'charge' || g.state === 'cast');      // 竿子舉高時別擋住竿尖
   $('title').hidden = started; $('meter').hidden = !on;
   if (on) {
     $('ten').style.width = `${k.tension * 100}%`; $('ten').className = k.tension > 0.8 ? 'hot' : k.tension < 0.08 ? 'low' : '';
@@ -443,4 +456,4 @@ function frame(now) {
 }
 side(); bend.a = blank0().b; setTip();
 requestAnimationFrame(frame);
-globalThis.biwako = { g, step, V, tip, crank: () => crank };
+globalThis.biwako = { g, step, V, tip, bow, crank: () => crank };
