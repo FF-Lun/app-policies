@@ -1,6 +1,7 @@
-import { Fishing, P, TURN, metres, depth, rowOf, wide, EDGE, HORIZON as FARLINE, persp, long, heavy, loadTime } from './fishing.js';
+import { Fishing, P, TURN, lineRow, metres, depth, rowOf, wide, EDGE, HORIZON as FARLINE, persp, long, heavy, loadTime } from './fishing.js';
 import { ROD, bendRod, heading, flat, deep, mix, unit, dot3 } from './rod.js';
 import { FISHES } from '../data/fishes.js';
+import { RODS } from '../data/rods.js';
 import { sfx, unlock, toggle, sound } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -52,7 +53,7 @@ const g = new Fishing(FISHES);
 let T = 0, flashes = [], rings = [], tip = { x: 240, y: 96, vx: 0, vy: 0 }, arm = { a: 0, v: 0 }, bend = { a: 0, v: 0 }, flex = { a: 0, v: 0 }, load = { a: 0.1, v: 0 }, aim = { x: 0, y: -0.5, z: 0.85 }, pitch = { a: 0, v: 0 }, from = null, lee = 0, sink = 0, casts = 0, tick = 0, started = false, recordsOK = true;
 let leapt = true, thrash = 0, act = null, note = null, rel = null, records = {}; try { records = JSON.parse(localStorage.getItem('biwako.records') || '{}') || {}; } catch { recordsOK = false; }
 let pid = null, px = 0, dragged = 0;
-const press = () => { unlock(); if (g.state === 'card') return; started = true; g.press(); };
+const press = () => { unlock(); if (g.state === 'card') return; started = true; if (g.state === 'idle') $('pop').classList.remove('go'); g.press(); };
 addEventListener('pointerdown', e => {
   if (e.target.closest('button,#card') || pid !== null || e.button) return;
   pid = e.pointerId; px = e.clientX; press();
@@ -78,12 +79,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) letGo
 $('again').onclick = () => { $('card').hidden = true; g.next(); };
 const mute = () => { $('mute').textContent = sound.on ? '音效開' : '音效關'; }; mute();
 $('mute').onclick = () => { toggle(); mute(); };
+const swapRod = (r, tell) => {                  // 換竿：拋之前才能換
+  if (!g.equip(r)) return; Object.assign(ROD, r.shape); stand = null; setTip(); $('rod').textContent = r.name;
+  try { localStorage.setItem('biwako.rod', r.id); } catch {} if (tell) pop(`${r.name}，${r.reach[0]}～${r.reach[1]} 公尺`);
+};
+$('rod').onclick = () => swapRod(RODS[(RODS.indexOf(g.rod) + 1) % RODS.length], true);
 const side = () => { $('hand').textContent = hd > 0 ? '右手' : '左手'; document.body.classList.toggle('left', hd < 0); };
 $('hand').onclick = () => { hd = -hd; try { localStorage.setItem('biwako.hand', hd > 0 ? 'right' : 'left'); } catch {} side(); setTip(); };
 
 // 事件 → 聲音與特效 ----------------------------------------
 const ring = (x, y, n = 1) => { for (let i = 0; i < n; i++) rings.push({ x, y, t: -i * 0.25 }); };
-const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * persp(y) ** 1.5 }); ring(x, y, 2); };
+const burst = (x, y, k) => { flashes.push({ x, y, t: 0, k: k * Math.max(0.3, persp(y) ** 1.5) }); ring(x, y, 2); };
 function handle(e) {
   if (e.name === 'splash') { sfx.plop(); casts++; burst(e.x, e.y, 0.75); spray(e.x, e.y, 16, 1.1); sunk = 0; }
   else if (e.name === 'nibble') { sfx.nibble(); ring(e.x, e.y); }
@@ -212,13 +218,13 @@ function setTip(dt) {
   if (dt) { const k = Math.min(1, 16 * dt); tip.vx += ((e.x - tip.x) / dt - tip.vx) * k; tip.vy += ((e.y - tip.y) / dt - tip.vy) * k; } tip.x = e.x; tip.y = e.y;
 }
 
-const size = y => Math.max(0.2, persp(y) ** 1.6);   // 浮標越遠越小，最遠剩兩三個像素
+const size = y => Math.max(0.14 + 0.57 * persp(y), persp(y) ** 1.6);   // 浮標越遠越小，最遠剩三四個像素
 function lineEnd() {
   if (g.state === 'cast') {
     if (!rel) return trail();                     // 還在甩：浮標跟在竿尖後面
     const t = clamp((g.t - g.swing) / g.fly, 0, 1);
     const s = 1 - (1 - t) ** 1.9, far = g.far;   // 一開始最快，越飛越慢；高度照重力走，最後直直掉進水裡
-    return { x: lerp(rel.x, g.from.x, s), y: lerp(rel.y, g.from.y, t * t * 0.75 + t * 0.25) - 4 * t * (1 - t) * lerp(50, 84, far), fly: s };
+    return { x: lerp(rel.x, g.from.x, s), y: lerp(rel.y, g.from.y, t * t * 0.75 + t * 0.25) - 4 * t * (1 - t) * (P.farY < 130 ? 72 : lerp(50, 84, far)), fly: s };
   }
   if (g.state === 'fight') { const b = actPose(), q = !b && resting() && facing(g.fish); return b ? b.at : q ? { x: g.fish.x + (q.flip ? -1 : 1) * (q.mouth[0] - 0.5) * q.w, y: g.fish.y + (q.mouth[1] - 0.5) * q.h } : { x: g.fish.x + g.fish.face * long(g.fish) * 0.48, y: g.fish.y }; }   // 線接在嘴上
   if (g.state === 'lift') { const t = clamp(g.t / 0.7, 0, 1), u = 1 - (1 - t) ** 2.4; return { x: lerp(g.bob.x, tip.x - 2, u), y: lerp(g.bob.y - 6, tip.y + DROP, u), lift: u }; }
@@ -300,7 +306,7 @@ function moveRod(dt) {
   go(load, f, W, 0.6); load.a = clamp(load.a, 0, 1); go(bend, 0, 15, 0.3); go(flex, 0, 15, 0.3); bend.a = clamp(bend.a, -1.2, 1.2); flex.a = clamp(flex.a, -1.2, 1.2);
   setTip(dt);
   // 搖把：轉多少看真正收回多少線。魚把線拉出去、或僵持拉不動時，手就停在那裡
-  const m = lineEnd(), L = g.state === 'fight' ? metres(P.footX, lerp(P.footY, P.runY, clamp(k.dist, 0, 1))) : g.state === 'wait' ? metres(g.bob.x, g.bob.y) : Math.hypot(tip.x - m.x, tip.y - m.y) * 0.014; let pulled = 0;   // 公尺
+  const m = lineEnd(), L = g.state === 'fight' ? metres(P.footX, lineRow(k.dist)) : g.state === 'wait' ? metres(g.bob.x, g.bob.y) : Math.hypot(tip.x - m.x, tip.y - m.y) * 0.014; let pulled = 0;   // 公尺
   if (g.state === was) {
     if (g.state === 'wait') pulled = g.lead ? 0 : (wound - L) / dt;
     else if (g.state === 'fight') pulled = k.dist > 0 ? (wound - L) / dt : g.held && !(k.run && k.st > 0) ? 0.35 : 0;
@@ -376,7 +382,7 @@ function draw() {
   for (const r of rings) if (r.t > 0) oval(r.x, r.y, (3 + r.t * 22 * (r.r || 1)) * persp(r.y), `rgba(232,248,255,${0.75 * (1 - r.t)})`);
   // 落點
   if (g.state === 'charge') {
-    const r = 15 * persp(g.target.y); oval(g.target.x, g.target.y, r + Math.sin(T * 3), '#fff'); oval(g.target.x, g.target.y, r * 0.45, '#ffdf5e');
+    const r = Math.max(5, 15 * persp(g.target.y)); oval(g.target.x, g.target.y, r + Math.sin(T * 3), '#fff'); oval(g.target.x, g.target.y, r * 0.45, '#ffdf5e');
   }
   const e = lineEnd(), jump = actPose();
   if (jump) { const y = g.fish.y + 2; c.save(); c.beginPath(); c.rect(0, -400, W, 400 + y); c.clip(); body(jump, jump.p.pic); c.restore(); }   // 水面以下不畫
@@ -435,9 +441,10 @@ function draw() {
     c.globalAlpha = 1;
   }
   // 竿子畫在線的前面，線才不會蓋住竿子
-  along((x, y, t) => { c.fillStyle = '#13211d'; dot(x, y, thick(t) + clamp(thick(t) * 0.25, 0.34, 1.1)); });
-  along((x, y, t) => { c.fillStyle = t > 0.985 ? '#d8d2b8' : '#2c4f3d'; dot(x, y, thick(t)); });
-  along((x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = '#5c8a6c'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
+  const [paint, shine, edge, end] = g.rod.paint;
+  along((x, y, t) => { c.fillStyle = edge; dot(x, y, thick(t) + clamp(thick(t) * 0.25, 0.34, 1.1)); });
+  along((x, y, t) => { c.fillStyle = t > 0.985 ? end : paint; dot(x, y, thick(t)); });
+  along((x, y, t) => { const n = nx(t), w = thick(t); c.fillStyle = shine; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, Math.max(0.34, w * 0.22)); });
   const NECK = 0.05, neck = t => lerp(9.6 * HS(), thick(t) + 1, (t / NECK) ** 2);                   // 接頭：竿子插進握把的黑色套管，跟竿子同一個方向
   along((x, y, t) => { if (t < NECK) { c.fillStyle = '#11191a'; dot(x, y, neck(t) + 1); } });
   along((x, y, t) => { if (t < NECK) { const n = nx(t), w = neck(t); c.fillStyle = '#2a3234'; dot(x, y, w - 0.6); c.fillStyle = '#6c7677'; dot(x + n.x * w * 0.2, y + n.y * w * 0.2, w * 0.2); } });
@@ -489,6 +496,7 @@ function hud() {
   const k = g.fight, on = g.state === 'fight';
   $('tools').classList.toggle('away', g.state === 'fight' || g.state === 'land');      // 拉魚時收起來，不蓋到張力和體力
   $('tools').classList.toggle('dim', g.state === 'charge' || g.state === 'cast');      // 竿子舉高時別擋住竿尖
+  $('rod').disabled = g.state !== 'idle';
   $('title').hidden = started; $('meter').hidden = !on;
   if (on) {
     $('ten').style.width = `${k.tension * 100}%`; $('ten').className = k.tension > 0.8 ? 'hot' : k.tension < 0.08 ? 'low' : '';
@@ -501,6 +509,7 @@ function frame(now) {
   while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
   draw(); hud(); requestAnimationFrame(frame);
 }
-side(); setTip();
+let kept = null; try { kept = localStorage.getItem('biwako.rod'); } catch {}
+side(); swapRod(RODS.find(r => r.id === kept) || RODS[0]);
 requestAnimationFrame(frame);
 globalThis.biwako = { g, step, V, tip, load, sink: () => sink, aim: () => aim, rod: () => rod, crank: () => crank };
