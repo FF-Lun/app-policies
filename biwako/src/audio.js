@@ -82,10 +82,10 @@ export function nature(until) {
   while (next.bird < until) { birds[Math.random() < 0.45 ? 0 : 1](next.bird); next.bird += R(8, 20); }
 }
 
-const at = fn => x => { if (ready()) fn(ac.currentTime + 0.01, x); };
+const at = fn => (...x) => { if (ready()) fn(ac.currentTime + 0.01, ...x); };
 const splash = (t, k) => { water(t, { vol: 0.5 * k, from: 2600, to: 420, rise: 0.015, len: 0.35 + 0.35 * k }); water(t + 0.12, { vol: 0.2 * k, from: 1300, to: 300, rise: 0.15, len: 0.9 }); bubble(t + 0.03, 190, 0.3 * k, 0.14); bubbles(t + 0.04, Math.round(8 + 16 * k), 0.35 + 0.5 * k, 320, 1500, 0.09 * k); };
 export const sfx = {
-  cast: at((t, fly) => { water(t, { vol: 0.34, from: 900, to: 5200, rise: 0.13, len: 0.12, far: 0.15 }); water(t + 0.2, { vol: 0.1, from: 6500, to: 1800, rise: 0.03, len: fly * 0.75, far: 0.1 }); }),   // 竿子劃破空氣，接著線嘶嘶放出去
+  cast: at((t, fly, swing) => { t += swing - 0.14; water(t, { vol: 0.34, from: 900, to: 5200, rise: 0.13, len: 0.12, far: 0.15 }); water(t + 0.2, { vol: 0.1, from: 6500, to: 1800, rise: 0.03, len: fly * 0.75, far: 0.1 }); }),   // 竿子劃破空氣，接著線嘶嘶放出去
   plop: at(t => { water(t, { vol: 0.42, from: 2400, to: 350, rise: 0.006, len: 0.32 }); bubble(t + 0.01, 330, 0.3, 0.11); bubbles(t + 0.08, 6, 0.35, 450, 1300, 0.06); }),
   wake: at(t => water(t, { vol: 0.07, from: 800, to: 350, rise: 0.25, len: 0.5, far: 0.2 })),   // 浮標劃過水面
   lift: at(t => { water(t, { vol: 0.1, from: 1100, to: 400, len: 0.3 }); for (let i = 0; i < 5; i++) bubble(t + 0.35 + i * R(0.18, 0.3), R(600, 1100), 0.07 * (1 - i / 7), 0.05); }),   // 離水後滴幾滴

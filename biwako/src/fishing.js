@@ -4,19 +4,24 @@
 export const P = {
   nearY: 208, farY: 108, minX: 60, maxX: 420,   // 可以拋到的水面
   chargeTime: 2.0,                              // 蓄力從近到遠要幾秒（到頂會往回走）
-  swing: 0.12, flyTime: [0.6, 1.25],             // 先甩竿，浮標再飛出去；最近、最遠各飛幾秒
+  swing: [0.2, 0.38], flyTime: [0.6, 1.25],      // 先甩竿，浮標再飛出去；最近、最遠各要幾秒
   footX: 238, tapPull: 0.6,                     // 竿尖正下方的水面；點一下收幾秒的線
   biteWindow: 2.4, perfect: 0.8,                // 提竿時限；前 0.8 秒算提得正好
   waitNear: [4, 9], waitFar: [8, 14],           // 附近有魚、沒魚時要等幾秒才靠過來
   nibbleGap: [1.1, 2.3],                        // 每次試探隔幾秒
-  reel: 0.07, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
-  dragSpeed: 18, pullSpeed: 22,                 // 等魚時左右帶、收線的速度（近處；越遠看起來越慢）
+  reel: 0.06, runOut: 0.045,                     // 收線與被拉走的速度（全長／秒）
+  dragSpeed: 18,                                // 等魚時左右帶的速度（近處；越遠看起來越慢）
+  grip: 0.1, turns: 1.6,                        // 搖把兩個握把相距幾公尺；平常每秒轉幾圈
   slackTime: 3.5, breakTime: 1.0,               // 太鬆、滿格各能撐幾秒
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 export const persp = y => lerp(0.22, 1, clamp((y - 100) / 110, 0, 1));         // 越遠越小
 export const long = f => Math.max(6, f.cm * 1.7 * persp(f.y));                 // 魚影在畫面上的長度
+
+// 線長模型：畫面高度換算成離岸幾公尺（透視：越靠近地平線，一個像素代表越遠），收線一圈＝兩個握把的間距 × 3.14
+export const TURN = Math.PI * P.grip;                                          // 一圈收回幾公尺
+export function metres(x, y) { const z = 702 / (y - 30); return Math.hypot(z, (x - P.footX) * z / 230, 1.6); }   // 竿尖到 (x, y) 的線長，竿尖高 1.6 公尺
 
 export const heavy = f => { const k = clamp((f.cm - 22) / 28, 0, 1); return k * k * (3 - 2 * k); };  // 多重：0 一下就拔出水面，1 要慢慢拖上來
 export const loadTime = f => 0.26 + heavy(f) * 1.1;                                // 竿子被壓彎、魚還在水面的時間
@@ -80,13 +85,14 @@ export class Fishing {
     const far = 0.25 + 0.75 * persp(b.y), x0 = b.x, y0 = b.y;
     this.pull = this.lead ? 0 : Math.max(0, this.pull - dt);                      // 左右帶的時候先不收
     this.reeling = !this.lead && (this.pull > 0 || (this.held && !!this.tap && (!this.tap.near || this.tap.t > 0.35)));
-    this.rush = this.reeling && this.held ? Math.min(2.6, (this.rush || 1) + dt * 0.9) : 1;                // 一直按著會越收越快，方便接著再拋
+    this.rush = this.reeling && this.held ? Math.min(2.2, (this.rush || 1) + dt * 0.9) : 1;                // 一直按著會越收越快，方便接著再拋
     this.spin += ((this.reeling ? 1 : 0) - this.spin) * Math.min(1, 7 * dt);
     if (this.lead) { const dx = this.lead.x - b.x; b.x = clamp(b.x + Math.sign(dx) * Math.min(P.dragSpeed * far, Math.abs(dx) * 1.5) * dt, P.minX, P.maxX); }
     else if (this.spin > 0.05) {
-      const dx = P.footX - b.x, dy = P.nearY + 6 - b.y, d = Math.hypot(dx, dy), v = P.pullSpeed * far * this.spin * this.rush;
+      const dx = P.footX - b.x, dy = P.nearY + 6 - b.y, d = Math.hypot(dx, dy), ux = dx / (d || 1), uy = dy / (d || 1);
+      const v = P.turns * TURN * this.spin * this.rush / Math.max(0.01, metres(b.x, b.y) - metres(b.x + ux, b.y + uy));   // 每秒收回的公尺數，換成畫面上的像素
       if (d < 3) { this.reeling = false; this.fish = null; this.go('lift'); this.emit('lift', { x: b.x, y: b.y }); return; }
-      b.x += dx / d * v * dt; b.y += dy / d * v * dt;
+      b.x += ux * v * dt; b.y += uy * v * dt;
     }
     b.v = Math.hypot(b.x - x0, b.y - y0) / dt;
     if (b.v > 2 && (this.wake = (this.wake || 0) - dt) < 0) { this.wake = 0.7; this.emit('wake', { x: b.x, y: b.y }); }
@@ -140,9 +146,11 @@ export class Fishing {
     this.target = { x: this.aimX, y: lerp(P.nearY, P.farY, this.power) };
   }
 
-  get fly() { return lerp(...P.flyTime, clamp((P.nearY - this.target.y) / (P.nearY - P.farY), 0, 1)); }   // 越遠飛越久
+  get far() { return clamp((P.nearY - this.target.y) / (P.nearY - P.farY), 0, 1); }   // 目標多遠：0 最近，1 最遠
+  get fly() { return lerp(...P.flyTime, this.far); }                                  // 越遠飛越久
+  get swing() { return lerp(...P.swing, this.far); }                                  // 越遠甩得越大
   do_cast() {
-    if (this.t < P.swing + this.fly) return;
+    if (this.t < this.swing + this.fly) return;
     this.bob = { ...this.target, dip: 0, v: 0 }; this.lead = null; this.pull = 0; this.spin = 0; this.go('wait'); this.emit('splash', { ...this.bob, big: false });
     let best = null, bd = 95;
     for (const f of this.school) {
@@ -195,7 +203,8 @@ export class Fishing {
     else k.tension += (run ? (0.2 - k.tension) * 1.2 : -0.16) * dt;
     k.tension = clamp(k.tension, 0, 1);
     // 距離：喘息時收得快；魚用力時按住只能僵持，一點線都收不回來，放開會被拉走
-    k.dist += (this.held ? run ? 0 : -P.reel * lerp(1.35, 1, k.st) : run ? P.runOut * k.str : 0) * dt;
+    k.dist += (this.held ? run ? 0 
+      : -P.reel * lerp(1.35, 1, k.st) * lerp(1.5, 0.72, clamp(k.dist, 0, 1)) * (1.2 - 0.4 * k.tension) : run ? P.runOut * k.str : 0) * dt;
     k.dist = clamp(k.dist, 0, 1.15);
     k.st = Math.max(0, k.st - (0.02 + 0.085 * k.tension) / k.max * dt);
     k.slack = k.tension < 0.04 ? k.slack + dt : 0;
