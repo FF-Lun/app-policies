@@ -22,7 +22,7 @@ button{font:24px/1 Cubic,"PingFang TC",sans-serif;min-height:48px;padding:0 20px
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{transform:translateY(2px)}
 #tools{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}.left #tools{left:auto;right:12px}
 #tools{transition:opacity .2s}#tools.dim{opacity:.25}
-@media(max-aspect-ratio:1/1){#tools.away{opacity:0;pointer-events:none}}
+@media(max-aspect-ratio:1/1){#tools.away{opacity:0;pointer-events:none;transition:none}}
 #tools button{background:#2b1a14b8;color:#fff;border:0;padding:0 12px}
 #card{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:#12263499}
 #card:not([hidden]){animation:in .8s ease both}@keyframes in{0%{opacity:0}}
@@ -32,7 +32,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{tra
 #cm{margin:4px 0;font-size:36px;line-height:1.1;color:var(--red)}
 #best{margin:0}#best.new{color:#2f6b3c}#note{margin:8px 0 14px}
 #again{width:100%;min-height:54px;background:var(--red);color:#fff}
-@media(max-aspect-ratio:1/1){#tools{bottom:auto;top:calc(176px + env(safe-area-inset-top));flex-direction:row}}
+@media(max-aspect-ratio:1/1){#tools{bottom:auto;top:calc(164px + clamp(0px,5vh,60px) + env(safe-area-inset-top));flex-direction:row}}
 #say.off{opacity:0!important}
 @media(min-aspect-ratio:1/1){#top{align-items:flex-start;text-align:left}.left #top{align-items:flex-end;text-align:right}}
 @media(max-height:480px){h1{font-size:36px}#top{gap:4px;padding:8px}#say{padding:3px 12px}#card>div{padding:12px 18px;width:min(620px,100%);display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;align-items:center}#pic{grid-row:1/5;height:180px}#card h2{margin:0}#note{grid-column:1/-1;margin:4px 0 8px}#again{grid-column:1/-1}}
